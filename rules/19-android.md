@@ -65,12 +65,25 @@ it says the App Store) live in a hand-kept file beside it.
 - Sign-in is Google only on Android; Biome stays off `android/`.
 - A debug build opens a page from its fixtures through an intent extra, as the iOS harness does
   with a launch argument: screenshots never wait on a sign-in.
-- CI: `build-android` on every change under `android/` or to the shared GraphQL documents;
-  `release-android` on the release tag `v<version>`, to Play's internal track.
+- CI: `build-android` on every change under `android/` or to the shared GraphQL documents
+  (components check, Android Lint, unit tests, debug build); `release-android` on the release
+  tag `v<version>`, to Play's internal track, runs the same lint and tests first.
 - The `android` stack ships the components check and `release-android.yml`. The app, its
   Gradle setup and `build-android` are written in the project. The release workflow expects the
   Gradle file to read `-PversionName` / `-PversionCode`, and the upload key from the environment
   (`UPLOAD_KEYSTORE`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`).
+
+## Lint
+
+- Android Lint is the Android linter: `./gradlew :app:lintDebug` runs before every commit that
+  touches `android/`, beside the unit tests, and in `build-android` and `release-android`. An
+  error fails the build (`abortOnError`, the default); a lint error is never discovered from a
+  red pipeline, nor left undiscovered because no pipeline runs lint.
+- No baseline file: a baseline hides the errors it records, and they are never fixed. An error
+  is fixed at its cause.
+- A check that is wrong for the project is disabled alone, in `lint { disable += "<Id>" }` of
+  `app/build.gradle.kts`, each with a comment saying why. Never `abortOnError = false`, never
+  `checkReleaseBuilds = false`, never a blanket `ignoreWarnings`.
 
 ## Google Play
 

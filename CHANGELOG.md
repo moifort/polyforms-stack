@@ -11,6 +11,30 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.12.0 (2026.11.25)
+
+Android Lint is part of the verification and of CI.
+
+### New
+- `19-android`, **Lint**: `./gradlew :app:lintDebug` runs before every commit touching
+  `android/` and in `build-android` and `release-android`; errors are fixed at their cause, no
+  baseline file, and a check wrong for the project is disabled alone with its reason.
+
+### Changed
+- `templates/android/.github/workflows/release-android.yml`: a `Lint` step before the unit tests.
+- `01-workflow`: the verification table has an Android row (lint, unit tests, debug build,
+  components check). `12-ci`: `release-android` lists the lint.
+
+### Upgrade
+- `android-lint` (review): run `./gradlew :app:lintDebug` in `android/` and fix every error at
+  its cause (one check disabled at a time in `app/build.gradle.kts` `lint { disable += "<Id>" }`,
+  with a comment, never a baseline); add a `Lint` step (`./gradlew :app:lintDebug`,
+  `working-directory: android`) before the unit tests in `.github/workflows/build-android.yml`
+  and `release-android.yml`; write `./gradlew :app:lintDebug :app:testDebugUnitTest
+  :app:assembleDebug` as the Android check in `CLAUDE.md` and the Android guide. Check with
+  `grep -n lintDebug .github/workflows/*android*.yml` (both files), `./gradlew :app:lintDebug`
+  green, then the next Build Android run shows its `Lint` step green.
+
 ## 0.11.0 (2026.11.25)
 
 One tag releases every app of a project; Android ships to Google Play from it.
