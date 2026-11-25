@@ -9,12 +9,12 @@ where a feature is designed, built and validated; Android follows.
   Kotlin port, no string regeneration, even when the iOS change is validated. The only Android
   code happens at release time. Building Android to check that a shared `.graphql` edit still
   compiles is allowed; changing `android/` to make it compile waits for the release too.
-- When a release is asked for, before tagging `ios-v*`: list the iOS commits since the previous
-  release (`git log ios-v<previous>..HEAD -- ios shared`), port each one to the Kotlin file of the
+- When a release is asked for, before tagging `v<version>`: list the iOS commits since the previous
+  release (`git log <previous tag>..HEAD -- ios shared`), port each one to the Kotlin file of the
   same name, regenerate the strings, build and test Android, capture the changed screens on the
   emulator, then install the build on the person's own Android phone and wait for them to test it
-  and validate. Only after that yes are both releases cut with the same version (`ios-v*` and
-  `android-v*`). No release is cut while Android lags or is unvalidated.
+  and validate. Only after that yes are both releases cut with the same version, by the one tag
+  `v<version>` ([05-release.md](05-release.md)). No release is cut while Android lags or is unvalidated.
 - The project's `docs/android-guide.md` holds the mapping table and the stack versions.
 
 ## The mirror
@@ -66,6 +66,22 @@ it says the App Store) live in a hand-kept file beside it.
 - A debug build opens a page from its fixtures through an intent extra, as the iOS harness does
   with a launch argument: screenshots never wait on a sign-in.
 - CI: `build-android` on every change under `android/` or to the shared GraphQL documents;
-  `release-android` on an `android-v*` tag, to a Play track.
-- The `android` stack ships the components check only: the app, its Gradle setup and these two
-  workflows are written in the project, no template ships them yet.
+  `release-android` on the release tag `v<version>`, to Play's internal track.
+- The `android` stack ships the components check and `release-android.yml`. The app, its
+  Gradle setup and `build-android` are written in the project. The release workflow expects the
+  Gradle file to read `-PversionName` / `-PversionCode`, and the upload key from the environment
+  (`UPLOAD_KEYSTORE`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`).
+
+## Google Play
+
+- Publish under an **organisation** account (D-U-N-S, free): a personal account created after
+  2023-11-13 cannot reach production before a closed test with 12 testers opted in for 14 days
+  in a row, and shows its owner's home address once the app sells anything.
+- Play App Signing holds the app signing key; the upload key is generated on the machine, kept
+  out of git, and reaches CI as base64 in a secret. The SHA-1 and SHA-256 of the debug, upload
+  and Play signing keys go to Firebase (Google sign-in) and to the App Links `assetlinks.json`.
+- Play takes only drafts until the first release is rolled out by hand in the Console; the
+  workflow reads the repository variable `PLAY_RELEASE_STATUS` (`completed` once that is done).
+  Production is always a draft, promoted by hand.
+- Subscriptions go through Play Billing; the server verifies a purchase token with the Play
+  Developer API and records which store sold the entitlement, shared with iOS.

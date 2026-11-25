@@ -11,6 +11,36 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.11.0 (2026.11.25)
+
+One tag releases every app of a project; Android ships to Google Play from it.
+
+### New
+- `templates/android/.github/workflows/release-android.yml`: on the release tag, checks the
+  version against `CHANGELOG.md`, runs the components check and the unit tests, builds a signed
+  App Bundle with R8 and uploads it with its mapping to Play's internal track, the changelogs'
+  first section as "What's new" in each language. Play takes drafts until the first release is
+  rolled out by hand; the repository variable `PLAY_RELEASE_STATUS` says when it no longer has to.
+- `19-android`, **Google Play**: organisation account (a personal one waits on a 14-day closed
+  test with 12 testers), Play App Signing with an upload key out of git, the fingerprints for
+  sign-in and App Links, Play Billing verified by the server.
+
+### Changed
+- `05-release`, `12-ci`, `19-android`, the `appstore` skill: a release is the tag `v<version>`,
+  for iOS and Android at once, not `ios-v<version>`. `ios-v*` / `android-v*` rerun one platform.
+- `templates/ios` `release-ios.yml` triggers on `v*` and `ios-v*`; `testflight-ios.yml` and
+  `templates/backend/scripts/deprecations.ts` recognise either tag of a shipped version. The
+  GitHub release is titled with the bare version.
+
+### Upgrade
+- `one-release-tag` (review): in `release-ios.yml` trigger on `['v*', 'ios-v*']` and strip both
+  prefixes from the tag, the submit job keyed on `github.ref_type == 'tag'`, release title
+  `"$MARKETING"`; in `testflight-ios.yml` and `scripts/deprecations.ts` accept `v<version>` or
+  `ios-v<version>`; Android projects take the `release-android.yml` template or make theirs
+  trigger on `v*`; rewrite the release instructions in `CLAUDE.md`. Check with
+  `grep -rn "ios-v" .github/workflows scripts` (only the fallbacks), then tag the next release
+  `v<version>` and watch both workflows.
+
 ## 0.10.1 (2026.11.19)
 
 iOS builds are made with Xcode 27.
