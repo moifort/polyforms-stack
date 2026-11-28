@@ -13,8 +13,8 @@ section as its message.
 
 ## 0.13.0 (2026.11.28)
 
-A nightly code audit on a server, whose fixes reach `main` through pull requests that run every
-check.
+A nightly code audit and a nightly Android catch-up on a server, whose changes reach `main`
+through pull requests that run every check.
 
 ### New
 - `routines/nightly-audit.md` (runtime `server`, every night at 2:00): an Opus session audits one
@@ -24,10 +24,18 @@ check.
   most), merges it once every check is green, then watches `main` to the end of its deploy and
   fixes forward or reverts a red. Never a visible UI change, a data migration or a paid call;
   never a direct push to `main`; at most three open audit pull requests.
+- `routines/android-catch-up.md` (stack `android`, runtime `server`, every night at 4:00): an
+  Opus session ports to Kotlin the iOS commits of `main` since its last pass, one commit per iOS
+  commit (`Ports <sha>`), in one `claude/android-<date>` pull request; CI builds, lints and tests
+  it (eight rounds at most), it merges once all green and watches `main`. One open catch-up pull
+  request at a time.
 - Runtime `server`: a Docker host running Claude Code with Remote Control (no Xcode, no Android
   SDK), whose launcher opens a named session in tmux.
 
 ### Changed
+- `19-android`: Android catches up every night through `android-catch-up` where the project
+  runs it, and before every release; feature and fix work still leaves `android/` alone, and the
+  release still waits for the person's test on their phone.
 - `build-ios` runs on every pull request touching `ios/`, the schema or the workflow, with a
   per-pull-request concurrency group: a pull request runs every check, only `deploy` waits for
   `main` (`12-ci`).
@@ -36,10 +44,10 @@ check.
 - `ios-build-on-pull-request` (safe): add the `pull_request` trigger and the concurrency group to
   `.github/workflows/build-ios.yml` as the template has them. Check with the migration's `check`
   command, then the next pull request touching `ios/` shows `Build / 📱 iOS`.
-- The audit routine needs nothing. To run it, install it on the project's server: fill the
-  placeholders, give it a data directory and the launcher, schedule it at night with Opus. Check
-  with one manual run: the report lists a slice, and any session it starts shows in the Claude
-  app with its pull request.
+- The two routines need no migration. To run one, install it on the project's server: fill the
+  placeholders, give it a data directory (and the audit its launcher), schedule it at night with
+  Opus, the catch-up after the audit. Check with one manual run: the audit's report lists a
+  slice; the catch-up's lists the iOS commits ported or skipped, with its pull request.
 
 ## 0.12.0 (2026.11.25)
 

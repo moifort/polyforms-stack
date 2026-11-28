@@ -3,14 +3,18 @@
 Applies to a project with an Android app. The Android app is a mirror of the iOS app: iOS is
 where a feature is designed, built and validated; Android follows.
 
-## Android follows iOS, and catches up before every release
+## Android follows iOS, and catches up every night and before every release
 
 - `android/` is never where a feature starts, and never edited during feature or fix work: no
-  Kotlin port, no string regeneration, even when the iOS change is validated. The only Android
-  code happens at release time. Building Android to check that a shared `.graphql` edit still
-  compiles is allowed; changing `android/` to make it compile waits for the release too.
+  Kotlin port, no string regeneration, even when the iOS change is validated. Android code is
+  written by the nightly `android-catch-up` routine (where the project runs it) and at release
+  time, nowhere else. Building Android to check that a shared `.graphql` edit still compiles is
+  allowed; changing `android/` to make it compile waits for the catch-up or the release.
+- The nightly catch-up ports the iOS commits of `main` since its last pass into one pull request,
+  lets CI build, lint and test it, and merges it once every check is green. It shortens the
+  release port; it does not replace the person's test on their phone.
 - When a release is asked for, before tagging `v<version>`: list the iOS commits since the previous
-  release (`git log <previous tag>..HEAD -- ios shared`), port each one to the Kotlin file of the
+  release (`git log <previous tag>..HEAD -- ios shared`), port each one the catch-up has not to the Kotlin file of the
   same name, regenerate the strings, build and test Android, capture the changed screens on the
   emulator, then install the build on the person's own Android phone and wait for them to test it
   and validate. Only after that yes are both releases cut with the same version, by the one tag
