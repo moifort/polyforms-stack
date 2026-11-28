@@ -16,10 +16,13 @@ The routine runs on a server (a Docker host with Claude Code and Remote Control,
 Android SDK). Every session it starts shows up in the Claude app under that host's environment.
 
 ## Standing authorisation
-The person authorised this routine to push branches named `claude/audit-<date>-<slug>` and to open
-pull requests from them, so that CI builds what the server cannot. Nothing else: never push or
-merge to `main`, never tag, never deploy, never touch a branch another session made. Every other
-rule of the project's `CLAUDE.md` and of the stack rules applies.
+The person authorised this routine to push branches named `claude/audit-<date>-<slug>`, to open
+pull requests from them, and to **merge such a pull request once every one of its checks is
+green**, then to watch `main` to the end of its deploy. A pull request runs every check (tests,
+typecheck, linter, schema, the iOS and the Android builds) and deploys nothing; only the merge
+reaches production. Nothing else: never push to `main` directly, never merge a red, pending or
+partial pull request, never tag, never deploy by hand, never touch a branch another session made.
+Every other rule of the project's `CLAUDE.md` and of the stack rules applies.
 
 ## State between nights
 `<data dir>/state.md` (the host gives the directory, persistent across runs) holds the areas
@@ -32,7 +35,9 @@ in it is never reported twice; a pull request the person closed unmerged marks i
 - `git fetch origin`. For each `claude/audit-*` pull request (`gh pr list --state all --search
   "head:claude/audit-"`): CI result, merged or not, review comments. A session still running is
   left alone (`tmux ls`).
-- A pull request merged: its worktree and local branch are removed if left behind.
+- A pull request merged: its worktree and local branch are removed if left behind, and the
+  `main` runs of its merge commit are checked; a red one its session did not fix is reported at
+  the top.
 - A pull request red for more than one night with its session gone: one new coding session on
   the same branch picks it up (step 3), with the failing log in its brief.
 - **Never more than 3 open `claude/audit-*` pull requests.** At the cap, no new coding session
@@ -77,25 +82,37 @@ git -C {{CODE_DIR}}/{{REPO_NAME}} worktree add build/wt-audit-<date>-<slug> -b c
 The brief is self-contained (the session knows nothing of this one) and says:
 1. The finding: severity, `file:line`, the problem, the expected fix, how to prove it (the test).
 2. Work only in this worktree, on this branch. Read `CLAUDE.md` and follow it, except that
-   pushing **this branch** is authorised. Work inline, never a subagent.
+   pushing **this branch** and merging its pull request once all green (step 7) are authorised.
+   Work inline, never a subagent.
 3. Test first where the code is testable. Verify what runs here before each push: typecheck,
    the three test families separately, the linter, the schema check when the schema changed.
 4. If the project ports every change to Android, port it in the same branch.
 5. Commit (conventional commit, English, body with the cause, `Co-Authored-By` trailer), push
    the branch, open the pull request (`gh pr create`, title the commit's, body with the finding
    and `Found by the nightly audit`).
-6. **The code this host cannot build is built by CI.** For an iOS change, start the app build on
-   the branch: `gh workflow run build-ios.yml --ref claude/audit-<date>-<slug>`, then watch it
-   (`gh run list --branch claude/audit-<date>-<slug>`, `gh run watch <id>`). The Android build
-   and the server tests start by themselves on the pull request. A red run: read
-   `gh run view <id> --log-failed`, fix the cause, commit, push, run again. At most **6 rounds**;
-   still red after that, stop and say so in the pull request with the last error.
-7. Green: comment on the pull request with the runs that passed, remove the worktree
-   (`git worktree remove`), and stop. Never merge.
+6. **The code this host cannot build is built by CI.** Every check starts by itself on the pull
+   request (the iOS build when `ios/` changed, the Android build when `android/` or a `.graphql`
+   changed). Watch them with `gh pr checks <number> --watch`. A red check: read
+   `gh run view <id> --log-failed`, fix the cause, commit, push, watch again. At most **6
+   rounds**; still red after that, stop and say so in the pull request with the last error, and
+   do not merge.
+7. **All green: merge.** Every check listed by `gh pr checks` passed, none pending or skipped by
+   an error. `main` moved meanwhile: `git fetch origin && git rebase origin/main`, push
+   (`--force-with-lease`, this branch only) and watch the checks again; a conflicting rebase is
+   aborted and reported, never forced. Then `gh pr merge <number> --squash --delete-branch`.
+8. **Watch `main` to the end.** The merge commit starts the `main` workflows (deploy with its
+   tests, schema, anything else): find them by `headSha` (`gh run list --branch main --json
+   databaseId,headSha,name,status,conclusion`) and watch each to its conclusion. All green: say so
+   in a comment on the pull request with the runs. One red: read its log; a cause in this change
+   is fixed forward at once on a new `claude/audit-<date>-<slug>-fix` branch through the same
+   steps 5 to 8; a fix not green within 2 rounds, or production broken meanwhile, is reverted
+   instead (`git revert` of the merge commit on a branch, its own pull request, merged once
+   green). A red unrelated to this change is reported, not touched.
+9. Remove the worktree (`git worktree remove`) and stop.
 
 ## 4. Report
 In this session, in the person's language, short:
-- last night's pull requests: merged, waiting for review (with links), red;
+- last night's pull requests: merged and green on `main`, red and why, reverted (with links);
 - tonight's slice and its findings by severity, each with `file:line` and one sentence;
 - the coding sessions started (name, branch) and the findings left to the person, with why
   (UI, migration, cost);

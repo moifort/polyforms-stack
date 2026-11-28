@@ -13,22 +13,31 @@ section as its message.
 
 ## 0.13.0 (2026.11.28)
 
-A nightly code audit on a server: Opus audits and codes, CI builds what the server cannot.
+A nightly code audit on a server, whose fixes reach `main` through pull requests that run every
+check.
 
 ### New
 - `routines/nightly-audit.md` (runtime `server`, every night at 2:00): an Opus session audits one
   slice of the code per night (rotating, state kept between nights), reports its findings, and
   starts at most two Opus coding sessions for the safe ones. Each works in a worktree on a
-  `claude/audit-<date>-<slug>` branch, opens a pull request and fixes what CI reports (the iOS
-  build started with `gh workflow run build-ios.yml --ref <branch>`), six rounds at most. Never a
-  visible UI change, a data migration or a paid call; never `main`; at most three open audit
-  pull requests.
+  `claude/audit-<date>-<slug>` branch, opens a pull request, fixes what CI reports (six rounds at
+  most), merges it once every check is green, then watches `main` to the end of its deploy and
+  fixes forward or reverts a red. Never a visible UI change, a data migration or a paid call;
+  never a direct push to `main`; at most three open audit pull requests.
 - Runtime `server`: a Docker host running Claude Code with Remote Control (no Xcode, no Android
   SDK), whose launcher opens a named session in tmux.
 
+### Changed
+- `build-ios` runs on every pull request touching `ios/`, the schema or the workflow, with a
+  per-pull-request concurrency group: a pull request runs every check, only `deploy` waits for
+  `main` (`12-ci`).
+
 ### Upgrade
-- Nothing to do. To run it, install the routine on the project's server: fill the placeholders,
-  give it a data directory and the launcher, schedule it at night with Opus as its model. Check
+- `ios-build-on-pull-request` (safe): add the `pull_request` trigger and the concurrency group to
+  `.github/workflows/build-ios.yml` as the template has them. Check with the migration's `check`
+  command, then the next pull request touching `ios/` shows `Build / 📱 iOS`.
+- The audit routine needs nothing. To run it, install it on the project's server: fill the
+  placeholders, give it a data directory and the launcher, schedule it at night with Opus. Check
   with one manual run: the report lists a slice, and any session it starts shows in the Claude
   app with its pull request.
 
