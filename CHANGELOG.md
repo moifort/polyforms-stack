@@ -11,6 +11,27 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.13.0 (2026.11.28)
+
+A nightly code audit on a server: Opus audits and codes, CI builds what the server cannot.
+
+### New
+- `routines/nightly-audit.md` (runtime `server`, every night at 2:00): an Opus session audits one
+  slice of the code per night (rotating, state kept between nights), reports its findings, and
+  starts at most two Opus coding sessions for the safe ones. Each works in a worktree on a
+  `claude/audit-<date>-<slug>` branch, opens a pull request and fixes what CI reports (the iOS
+  build started with `gh workflow run build-ios.yml --ref <branch>`), six rounds at most. Never a
+  visible UI change, a data migration or a paid call; never `main`; at most three open audit
+  pull requests.
+- Runtime `server`: a Docker host running Claude Code with Remote Control (no Xcode, no Android
+  SDK), whose launcher opens a named session in tmux.
+
+### Upgrade
+- Nothing to do. To run it, install the routine on the project's server: fill the placeholders,
+  give it a data directory and the launcher, schedule it at night with Opus as its model. Check
+  with one manual run: the report lists a slice, and any session it starts shows in the Claude
+  app with its pull request.
+
 ## 0.12.0 (2026.11.25)
 
 Android Lint is part of the verification and of CI.
