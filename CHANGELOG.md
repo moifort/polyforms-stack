@@ -11,6 +11,27 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.14.0 (2026.11.28)
+
+The Sentry autofix moves to the server, at night, and reaches `main` through pull requests.
+
+### Changed
+- `routines/sentry-autofix.md`: runtime `server` (was `cloud`), every night at 1:00 (was every
+  six hours). Every fix, backend or app, goes on a `claude/sentry-<short-id>` branch and a pull
+  request labelled `sentry`; it is merged once every check is green **and** a check builds or tests
+  the code it changes (an iOS fix needs `Build / 📱 iOS` on the pull request), then `main` is
+  watched to the end of Deploy before the issue is resolved in the next release. Never a direct
+  push to `main`. A repository whose pull requests build nothing for the changed code keeps the
+  pull request open for the person. State and the Sentry token live in the routine's data
+  directory; a lock guards against overlapping nights.
+- `16-routines`: the Sentry triage row says so.
+
+### Upgrade
+- Nothing to do in a project. On the machine that ran the six-hourly routine: install it on the
+  server (fill `{{CODE_DIR}}`, give it a data directory holding `sentry.env` with
+  `SENTRY_AUTH_TOKEN`, mode 600, schedule it at 1:00 with Opus), then disable the old task. Check
+  with one manual run: its report lists every Sentry project of the organisation, mapped or not.
+
 ## 0.13.0 (2026.11.28)
 
 A nightly code audit and a nightly Android catch-up on a server, whose changes reach `main`
