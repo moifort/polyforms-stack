@@ -11,6 +11,30 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.18.2 (2026.11.30)
+
+The nightly end-to-end suite covers two readers on one phone, being offline, and the screens a
+test account cannot reach, without paying more than once.
+
+### Changed
+- `routines/e2e-nightly.md`, "The setup this routine assumes": what a flow may cost is now
+  "nothing after the first night", with the rule for pages the model describes once (one fixed
+  entry) and for shared catalogues (never built nor written by the test); new paragraphs on
+  what a test account cannot reach (debug previews for the wall, the live Premium sheet), on
+  switching accounts without clearing the app, and on the phone always put back (airplane mode
+  undone by the script's exit trap and before the journeys); the monkey's pictures (a system
+  screenshot a random gesture takes) are deleted after it.
+
+### Upgrade
+- **safe** — in the script that runs the night (`e2e/android/run.sh` in Shiori), the exit trap
+  and the start of the run turn airplane mode off and Wi-Fi on
+  (`adb shell cmd connectivity airplane-mode disable; adb shell svc wifi enable`), and after the
+  monkey every file of `/sdcard/Pictures` and `/sdcard/DCIM` newer than a marker touched before
+  it is deleted and unindexed (`find … -newer /sdcard/Download/.e2e-monkey-start`). Copy the
+  four changed paragraphs into the routine's prompt on the server
+  (`/srv/stack/holyclaude/taches/<app>-e2e-android/prompt.md`). Check:
+  `grep -n airplane-mode e2e/android/run.sh` shows two lines, `grep -n e2e-monkey-start` two.
+
 ## 0.18.1 (2026.11.30)
 
 The nightly end-to-end report says where the night's time went.

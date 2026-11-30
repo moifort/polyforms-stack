@@ -35,17 +35,34 @@ language.
   (`TEST_USER_EMAILS`): Premium from their first request, left out of the admin metrics and of
   the daily-health activity. B takes part in the nightly passes like any subscriber (a few
   cents a month), so A's journeys over B's shelves find its recommendations filled.
-- **What the flows may cost.** At most one paid AI call a night, and only on the first night:
+- **What the flows may cost.** Nothing after the first night. A flow calls only the paths that
+  call no paid API (a book typed in by hand), or a call paid once for every reader and kept:
   the scan flow sends the same image bytes every night, so the server's scan cache answers
-  after that. Any other flow uses the paths that call no paid API (a book typed in by hand).
-  Count it in the commit that adds a flow (CLAUDE.md, "Paid API calls").
+  after that; a page the model describes once for everyone (an announced volume, a person) is
+  opened only on one fixed entry, never "the first" of a list that moves. A page that would
+  build a shared catalogue for a name typed by the test (an uncatalogued series) is never
+  opened, and nothing the test does may write to a shared catalogue. Count it in the commit
+  that adds a flow (CLAUDE.md, "Paid API calls").
+- **What a test account cannot reach.** Test accounts are Premium by email, so a subscription
+  wall or a quota gate is captured through the debug build's previews (an intent extra), on
+  fixture data, and its live counterpart (the Premium sheet, restoring purchases) checked as
+  it is. A screen debug builds skip (a forced-update gate) is left out and said so.
+- **Two readers on one phone.** At least one flow switches accounts the way a reader does:
+  signed out from the profile, the app not cleared, the other account picked; then it checks
+  that nothing of the first (snapshots, figures, titles, a book hidden from friends) shows on
+  the second.
+- **The phone always back as it was.** A flow that changes the phone's state (airplane mode
+  for the offline journey) is undone by the script's exit trap and again before the journeys,
+  so a failed or killed night never leaves the phone offline.
 - **Clean production.** The last flow deletes A, which wipes everything it created; the first
   flow deletes whatever A a failed night left. B is never deleted.
 - **A screen library.** Every journey captures each screen it opens; the run replaces one
   folder of PNGs every night (never a pile of nights), for visual and UX reviews.
 - **Monkey testing.** After the journeys, `adb shell monkey` restricted to the e2e package,
   system keys off, camera permission revoked (no paid scan), a seed taken from the date so a
-  crash replays; a crash or an ANR fails the night with its stack.
+  crash replays; a crash or an ANR fails the night with its stack. Every picture it leaves in
+  the gallery (a random gesture can take a system screenshot) is deleted right after it: a
+  journey that picks the newest photo would otherwise scan it the next night, and pay.
 
 ## When it runs
 Chained on the Android catch-up: that routine's last step writes a dated marker
