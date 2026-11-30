@@ -74,7 +74,12 @@ Aggregate figures only: never a name, an email, a user id or an IP address in th
 
 ## 3. Monitoring
 - CI: `gh run list --repo moifort/{{REPO_NAME}} --limit 30 --json databaseId,name,headSha,status,conclusion,createdAt`:
-  any failed run on main in 24 h, Deploy first, including its migrations step.
+  any failed run on main in 24 h, Deploy first, including its migrations step, and every
+  scheduled or manual workflow (TestFlight included). Repairing a red is the
+  [ci-autofix](ci-autofix.md) routine's job, not this one's: a workflow whose latest run on main
+  is still red more than an hour after it failed is a finding at the top of the report, with
+  what ci-autofix did about it (its open `claude/ci-*` pull request, its `decision` issue, or
+  nothing: then it missed it).
 - Cloud Scheduler, every job, never one summary line:
   `gcloud scheduler jobs list --project={{APP_SLUG}}-polyforms --location=europe-west3 --format=json`
   gives each job's schedule, state, last attempt time and status. Its runs over 8 days come from
@@ -88,7 +93,7 @@ Aggregate figures only: never a name, an email, a user id or an IP address in th
   finding; documents not due yet because of a long cadence are a figure, said in plain words,
   since that is what readers see as "nothing new".
 - The app configuration endpoint on the production host answers 200.
-- App Store and TestFlight are out of scope.
+- App Store review and listing are out of scope; a red TestFlight or Release workflow is not.
 
 ## 4. Fix
 For each real problem with a clear cause in code: fix it following the rules, verify (typecheck,
@@ -103,7 +108,7 @@ Terraform or secret change, anything with an unclear cause, and anything that wo
 calls (state its cost).
 
 ## 4b. The other routines
-List the last run of every other routine of this account (Sentry triage, upgrades,
+List the last run of every other routine of this account (Sentry triage, CI autofix, upgrades,
 deprecations). One that missed two cadences is a finding at the top of the report.
 
 ## 5. Report (short)

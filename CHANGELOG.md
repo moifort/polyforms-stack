@@ -11,6 +11,41 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.18.0 (2026.11.30)
+
+A workflow left red on `main` is repaired without anyone watching: a scheduled TestFlight, a
+deploy, a manual build, a release tag.
+
+### New
+- `routines/ci-autofix.md` (scope machine, runtime server, every 30 minutes): a shell gate
+  (appendix of the routine, no Claude) lists each repository's runs and starts a session only
+  when the latest run of a workflow on the default branch or a release tag is red, finished more
+  than 20 minutes ago (the pushing session fixes first), never handed before, at most 3 times
+  per workflow and commit. The Opus session diagnoses the log: a transient failure is rerun once;
+  a code failure is fixed in a `claude/ci-<run id>` pull request, merged only once a run of the
+  branch exercised the failed job (the failed workflow itself dispatched on the branch with its
+  no side effect input when the pull request checks do not, for instance a Release-only compile
+  error), then the failed workflow runs again on `main` until green; an infrastructure or account
+  failure (secret, certificate, quota, agreement) becomes a `decision` issue. Never a check
+  weakened to get green, never a tag moved or created.
+
+### Changed
+- `routines/daily-health.md`: CI covers the scheduled and manual workflows too (TestFlight
+  included, no longer out of scope); a workflow still red on main an hour after it failed is a
+  finding at the top, with what ci-autofix did about it. Its routine watch lists CI autofix.
+- `16-routines`: the CI autofix row, and the rule that no workflow stays red on `main`.
+
+### Upgrade
+- Nothing to do in a project.
+- On the server that runs the machine routines: install `ci-autofix` (fill `{{CODE_DIR}}`, give it
+  a data directory), copy the appendix script as its gate, and schedule it every 30 minutes with
+  the gate as the start condition (systemd: a timer `OnCalendar=*:00/30`, and
+  `ExecCondition=<gate>` in the service, so a green tick sends nothing). Opus. Check: run the gate
+  by hand with `CI_AUTOFIX_REPOS` set to one repository; it exits 1 when every latest run is
+  green, and 0 with `pending.json` listing a red one otherwise; run it again at once and it
+  exits 1 (already handed).
+- On the machine of the daily health routine: nothing, the next sync carries its new prompt.
+
 ## 0.17.0 (2026.11.30)
 
 Every night, once the Android catch-up has finished, a real Android phone runs the app's main
