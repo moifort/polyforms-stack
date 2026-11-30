@@ -1,0 +1,74 @@
+---
+id: e2e-nightly
+scope: project
+runtime: server
+cadence: "after android-catch-up, 0 7 * * * as a fallback"
+title: "{{APP_NAME}} Android E2E tests (nightly, after the catch-up)"
+---
+
+Nightly end-to-end tests of {{APP_NAME}} on a real Android phone (repository
+`{{CODE_DIR}}/{{REPO_NAME}}`). This session runs on Opus. The tests themselves are a script and
+Maestro flows, deterministic and versioned in the repository: the session does not drive the
+phone, it runs the script, reads what it wrote, analyses a failure and reports in the person's
+language.
+
+## The setup this routine assumes
+- **A test phone on USB to the server** (the Docker host of the routines), on a powered hub,
+  charge limited to 80 %, no screen lock, "Stay awake" off: the script wakes it for the run and
+  puts it back to sleep. The container reaches it through the USB bus mounted as a volume
+  (`/dev/bus/usb`, device cgroup rule `c 189:* rmw`) and a host udev rule giving the vendor id
+  mode 0666. adb, a Java 21 runtime and the Maestro CLI live in the persistent tools volume
+  (`/opt/outils/{android,jre21,maestro}`), adb's key in the routine's data directory, so the
+  phone's "always allow" survives a container rebuild.
+- **A test build beside the owner's**: the `e2e` build type (debug, `applicationIdSuffix
+  ".e2e"`, its own launcher name and Firebase app, signed with the debug key Firebase trusts),
+  built by Build Android on every push to `main` and on demand, kept as the artifact
+  `<app>-e2e-apk`. The owner's own install on the phone is never opened, read or touched.
+- **Test accounts, against production.** Two test Google accounts the person created (never the
+  routine): A on the phone, B its friend, passive. Their uids are in the server's test list
+  (left out of the admin metrics and of the daily-health activity) and in the comp list when
+  the app needs Premium.
+- **What the flows may cost.** At most one paid AI call a night, and only on the first night:
+  the scan flow sends the same image bytes every night, so the server's scan cache answers
+  after that. Any other flow uses the paths that call no paid API (a book typed in by hand).
+  Count it in the commit that adds a flow (CLAUDE.md, "Paid API calls").
+- **Clean production.** Every flow deletes what it creates; the first flow purges what a
+  failed night left (books whose title starts with `E2E`), the last checks nothing is left.
+
+## When it runs
+Chained on the Android catch-up: that routine's last step writes a dated marker
+(`<data dir of android-catch-up>/done`), a systemd path unit on the host starts this routine
+as soon as it changes, so the APK tested is the one of `main` after tonight's port. Every
+night, even when nothing was ported: a server deploy can break the app too. A fallback timer
+at 7:00 starts it on the last APK of `main` if the catch-up never finished, and the report
+says so. A guard on the service (`ExecCondition` on a `last-run` date) keeps it to one run a
+day, whichever trigger comes first.
+
+## Steps
+1. Fetch, and run the script from a detached worktree of `origin/main` (the main checkout is
+   shared with other sessions): `e2e/android/run.sh`, 40 minutes at most. It writes
+   `<data dir>/runs/latest/report.md` with `junit.xml`, `maestro.log` and the screenshots of
+   every failed step. Exit 0 all green, 1 a flow failed, 2 the run could not start.
+2. Exit 2: say why in one line at the top (phone unplugged, debugging not authorised,
+   battery, no APK) and what the person must do. Stop.
+3. A failed flow: open its screenshots and the end of `maestro.log`, run it once more alone
+   (`run.sh --no-install <flow>`), and file it under one of:
+   - **the app**: the screen, what the flow expected, what is on screen, the likely commit;
+   - **the server**: the API error, the request, the likely commit;
+   - **the test**: a label renamed by a port, a timing. Fix the flow in a pull request
+     `claude/e2e-<date>` that touches only `e2e/`, merge it once every check is green;
+   - **the environment**: phone asleep, a system dialog, the network.
+   Green on the second run: flaky, said so, not a failure.
+4. After a failure, run the cleanup flow once and list what it could not remove.
+
+## Standing authorisation
+Push `claude/e2e-<date>` branches touching only `e2e/`, open the pull request, merge it once
+every check is green. Never touch the app, the server or `android/`, never push to `main`,
+never tag, never deploy, never resolve Sentry issues: an app or server bug is reported with
+its evidence, not fixed here.
+
+## Report
+Short, in the person's language: the verdict in one line, the APK tested (commit of `main`)
+and whether the catch-up had finished, the table of flows, and for each failure its category,
+its evidence and the screenshot (sent as a file when the session can). A flow red two nights
+in a row is said so.

@@ -85,3 +85,12 @@ Short, in the person's language: the iOS commits ported and skipped (with why), 
 and its outcome (merged and green on `main`, red, reverted), how far Android now lags (`git log
 --oneline <ported-up-to>..origin/main -- ios shared | wc -l`), and anything that failed. Android
 screens changed tonight are listed: the person tests them on their phone before the next release.
+
+## 6. Hand over to the end-to-end tests
+Last of all, every night, whatever happened above (merged and green on `main`, nothing to port,
+or stopped red), when the project runs the [e2e-nightly](e2e-nightly.md) routine: write the
+marker that starts it, today's date on the first line and how the night ended on the second:
+`printf '%s\n%s\n' "$(date +%F)" "<merged <sha> | nothing to port | red, PR #<n> open>" >
+<data dir>/done`. When a pull request was merged, write it only once Build Android of the merge
+commit on `main` is green, so the tests install the APK of `main` after the port. The host
+starts the tests as soon as the file changes; never run them from this session.

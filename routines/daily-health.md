@@ -68,7 +68,9 @@ Aggregate figures only: never a name, an email, a user id or an IP address in th
 - Say plainly whether activity is rising, stable or falling, and whether a drop looks like an
   outage (5xx, failed jobs) or just usage. Bursts of hundreds of requests from one build a minute
   apart, often a simulator's Darwin version, are automated runs (captures, end-to-end tests), not
-  users: say so rather than counting them.
+  users: say so rather than counting them. Requests whose user agent names the `.e2e`
+  application id come from the nightly Android E2E run ([e2e-nightly](e2e-nightly.md)) on the
+  test accounts: left out of the activity, like those accounts are left out of the admin metrics.
 
 ## 3. Monitoring
 - CI: `gh run list --repo moifort/{{REPO_NAME}} --limit 30 --json databaseId,name,headSha,status,conclusion,createdAt`:

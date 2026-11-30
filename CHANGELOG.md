@@ -11,6 +11,54 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.17.0 (2026.11.30)
+
+Every night, once the Android catch-up has finished, a real Android phone runs the app's main
+journeys against production with test accounts.
+
+### New
+- `routines/e2e-nightly.md` (android stack): Maestro flows versioned in the project
+  (`e2e/android/flows/`) run by `e2e/android/run.sh` on a test phone plugged into the routines'
+  server; Opus only reads the report, sorts a failure (app, server, test, environment) and may
+  fix a flow in a `claude/e2e-<date>` pull request. The phone runs the project's `e2e` build
+  (application id `<package>.e2e`, its own Firebase app) beside the owner's install, signs in a
+  test account, and every flow deletes what it creates. At most one paid AI call ever: the scan
+  flow sends the same image every night and the scan cache answers after the first.
+
+### Changed
+- `routines/android-catch-up.md`: a last step writes the dated marker `<data dir>/done`
+  (date, how the night ended) that starts the E2E tests, after the merge commit's Build Android
+  is green, every night, nothing ported included.
+- `routines/daily-health.md`: requests from the `.e2e` application id are the E2E run, not
+  users.
+
+### Upgrade
+- Nothing to do for a project without the android stack.
+- With it, when the person wants the nightly tests (they need a phone on the server, so the
+  routine is opt in): reproduce Shiori's setup, in this order.
+  1. Server: mount `/dev/bus/usb` into the routines' container with the device cgroup rule
+     `c 189:* rmw`, add the host udev rule `SUBSYSTEM=="usb", ATTR{idVendor}=="<vendor>",
+     MODE="0666"`, and put adb (Debian `adb` with its libraries, extracted), a Java 21 runtime
+     and the Maestro CLI under the persistent tools volume. Check: `adb devices` in the
+     container lists the phone as `device` after the person allowed the key.
+  2. Android: an `e2e` build type in `android/app/build.gradle.kts` (`initWith(debug)`,
+     `applicationIdSuffix = ".e2e"`, debug signing), `src/e2e/AndroidManifest.xml` relabelling
+     the app, `/app/src/e2e/google-services.json` in `android/.gitignore`. Check:
+     `./gradlew :app:assembleE2e`.
+  3. Infra: a second `google_firebase_android_app` for `<package>.e2e` with the debug SHA-1,
+     its config written to `android/app/src/e2e/google-services.json`; after the deploy, its
+     config as the secret `ANDROID_E2E_GOOGLE_SERVICES_JSON`, and the debug keystore as
+     `ANDROID_DEBUG_KEYSTORE`. Build Android, on `main` and `workflow_dispatch`, builds
+     `assembleE2e` with them and uploads `shiori-e2e-apk`. Check: the artifact is on the last
+     green run of `main`.
+  4. Server: a test user list (`NITRO_TEST_USER_IDS`, repository variable `TEST_USER_IDS`)
+     taken off the admin account counts, with an integration test.
+  5. Repository: `e2e/android/{run.sh,flows/,assets/,README.md}` copied from Shiori and adapted
+     to the app's labels.
+  6. Routines: the step 6 marker in the project's android-catch-up prompt, the e2e-nightly task,
+     a host path unit on the marker, a 7:00 fallback timer and the one-run-a-day
+     `ExecCondition`. Check: a manual run leaves production clean and writes a readable report.
+
 ## 0.16.0 (2026.11.30)
 
 A Release-only compile error is caught on the Mac before the commit, and named at the top of a
