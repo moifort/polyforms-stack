@@ -101,6 +101,15 @@ A comment the person sends to Claude from the board is a ticket, handled in a se
    behind. It hands out tickets, checks them, recycles the reserves and keeps the checkout
    clean. It edits no app code, builds nothing and opens no simulator; the only files it writes
    are the rules and docs that describe this workflow.
+   - **The parent prepares every ticket before handing it out.** The most capable model is
+     there to understand the need, so that the child only has to do the work. It reads the
+     request, its capture and the code or artboard concerned (read-only: no build, no render),
+     and asks the person, before dispatching, any question whose answer changes the work. The
+     brief carries the person's own words, the need restated, what is seen against what is
+     expected, the files and functions involved, the likely cause or approach marked as a
+     hypothesis to verify, the rules and past decisions that apply, what must not change, and
+     what done looks like. A request relayed word for word is a ticket not prepared. The child
+     starts from the brief, verifies its lead and says so when the code contradicts it.
    - **Children run on a strong model too (Opus), never the mid-tier one.** The parent sets it
      (`set_session_model`) and raises one child to the most capable model only for a hard
      ticket: a performance hunt, a bug that crosses features, a data migration. It puts the

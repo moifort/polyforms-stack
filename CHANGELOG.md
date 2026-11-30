@@ -11,6 +11,22 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.15.0 (2026.11.30)
+
+The orchestrating session prepares each ticket before a child codes it.
+
+### Changed
+- `18-design`, board comments rule 8: the parent, on the most capable model, analyses the
+  request and the code concerned (read-only) and writes a brief that carries the person's
+  words, the need, seen against expected, the files, a lead marked as a hypothesis, the rules
+  that apply and what done looks like. It asks the person first when an ambiguity changes the
+  work. The child verifies the lead rather than taking it as given.
+
+### Upgrade
+- `orchestrator-prepares-tickets` (review): only a project with reserve sessions. Add the rule
+  to the project's workflow (`CLAUDE.md`, `docs/board.md`) with the brief's sections, and the
+  "brief is prepared, not gospel" bullet to `docs/reserve-brief.md`.
+
 ## 0.14.0 (2026.11.28)
 
 The Sentry autofix moves to the server, at night, and reaches `main` through pull requests.
