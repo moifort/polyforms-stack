@@ -11,6 +11,25 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.18.1 (2026.11.30)
+
+The nightly end-to-end report says where the night's time went.
+
+### Changed
+- `routines/e2e-nightly.md`: the report gives each scenario's time and the night's times (start,
+  end, total, and each phase: phone and install, journeys, monkey, deletion of the throwaway
+  account), and says when a flow or a phase took half as long again as on the previous nights.
+  The run may take 60 minutes (was 40): the suite grows by up to two flows a night.
+
+### Upgrade
+- **safe** — the script that runs the night (`e2e/android/run.sh` in Shiori) writes a `## Time`
+  section in `report.md`: the run's start (`run_start=$(date +%s)` before the phone step), a
+  `phase_done <label>` after the install, the journeys, the monkey and the deletion, and the
+  total and each phase printed before the screen count. Then copy the new Report paragraph and
+  the 60-minute bound into the routine's prompt on the server
+  (`/srv/stack/holyclaude/taches/<app>-e2e-android/prompt.md`, read-only inside the container).
+  Check: `grep -n '## Time' e2e/android/run.sh` and the next night's report shows the section.
+
 ## 0.18.0 (2026.11.30)
 
 No CI stays red and no dependency update waits: a server routine repairs every red workflow,

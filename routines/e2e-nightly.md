@@ -58,7 +58,7 @@ day, whichever trigger comes first.
 
 ## Steps
 1. Fetch, and run the script from a detached worktree of `origin/main` (the main checkout is
-   shared with other sessions): `e2e/android/run.sh`, 40 minutes at most. It writes
+   shared with other sessions): `e2e/android/run.sh`, 60 minutes at most. It writes
    `<data dir>/runs/latest/report.md` with `junit.xml`, `maestro.log` and the screenshots of
    every failed step. Exit 0 all green, 1 a flow failed, 2 the run could not start.
 2. Exit 2: say why in one line at the top (phone unplugged, debugging not authorised,
@@ -85,6 +85,8 @@ its evidence, not fixed here.
 ## Report
 Clear and short, in the person's language: the verdict in one line; the APK tested (commit of
 `main`) and whether the catch-up had finished; every scenario as a checklist with its title,
-passed, failed or flaky; for each failure what broke in one sentence, its category and its
+passed, failed or flaky, with its time; the night's times (start, end, total, and each phase:
+phone and install, journeys, monkey, deletion of A), a flow or a phase that took half as long
+again as on the previous nights said so; for each failure what broke in one sentence, its category and its
 screenshot (sent as a file when the session can); what was fixed tonight; the flows added; the
 journeys still missing. A flow red two nights in a row is said so.
