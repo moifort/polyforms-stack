@@ -24,16 +24,23 @@ language.
   ".e2e"`, its own launcher name and Firebase app, signed with the debug key Firebase trusts),
   built by Build Android on every push to `main` and on demand, kept as the artifact
   `<app>-e2e-apk`. The owner's own install on the phone is never opened, read or touched.
-- **Test accounts, against production.** Two test Google accounts the person created (never the
-  routine): A on the phone, B its friend, passive. Their uids are in the server's test list
-  (left out of the admin metrics and of the daily-health activity) and in the comp list when
-  the app needs Premium.
+- **Test accounts, against production, the whole lifecycle every night.** Two test Google
+  accounts, A and B, both on the phone (added once by the person, who types their passwords;
+  the routine never does). Each night the flows sign B then A up, make them friends through an
+  invitation link, run every journey on A, then delete both accounts from the app: sign-up and
+  account deletion are tested too, and nothing is left. Switching account is a tap in Google's
+  account picker, no password. Since a deleted account comes back under a new uid, the server
+  knows the test accounts by **sign-in email** (`TEST_USER_EMAILS`): Premium from their first
+  request, left out of the admin metrics and of the daily-health activity.
 - **What the flows may cost.** At most one paid AI call a night, and only on the first night:
   the scan flow sends the same image bytes every night, so the server's scan cache answers
   after that. Any other flow uses the paths that call no paid API (a book typed in by hand).
   Count it in the commit that adds a flow (CLAUDE.md, "Paid API calls").
-- **Clean production.** Every flow deletes what it creates; the first flow purges what a
-  failed night left (books whose title starts with `E2E`), the last checks nothing is left.
+- **Clean production.** The last flows delete both accounts, which wipes everything they
+  created; the first flow deletes whatever account a failed night left signed up.
+- **Monkey testing.** After the journeys, `adb shell monkey` restricted to the e2e package,
+  system keys off, camera permission revoked (no paid scan), a seed taken from the date so a
+  crash replays; a crash or an ANR fails the night with its stack.
 
 ## When it runs
 Chained on the Android catch-up: that routine's last step writes a dated marker

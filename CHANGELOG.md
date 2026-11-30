@@ -22,7 +22,8 @@ journeys against production with test accounts.
   server; Opus only reads the report, sorts a failure (app, server, test, environment) and may
   fix a flow in a `claude/e2e-<date>` pull request. The phone runs the project's `e2e` build
   (application id `<package>.e2e`, its own Firebase app) beside the owner's install, signs in a
-  test account, and every flow deletes what it creates. At most one paid AI call ever: the scan
+  test account. The whole lifecycle runs every night: sign-up of both test accounts, friendship,
+  the journeys, monkey testing, then deletion of both accounts. At most one paid AI call ever: the scan
   flow sends the same image every night and the scan cache answers after the first.
 
 ### Changed
@@ -51,8 +52,13 @@ journeys against production with test accounts.
      `ANDROID_DEBUG_KEYSTORE`. Build Android, on `main` and `workflow_dispatch`, builds
      `assembleE2e` with them and uploads `shiori-e2e-apk`. Check: the artifact is on the last
      green run of `main`.
-  4. Server: a test user list (`NITRO_TEST_USER_IDS`, repository variable `TEST_USER_IDS`)
-     taken off the admin account counts, with an integration test.
+  4. Server: the test accounts by sign-in email (`NITRO_TEST_USER_EMAILS`, repository variable
+     `TEST_USER_EMAILS`), since the nightly run deletes them and their uid changes: Premium
+     from the first request through the TestFlight grant path (no App Store Connect call), and
+     taken off the admin account counts through one Firebase Auth lookup. The comp list gains
+     the same by email (`NITRO_PREMIUM_USER_EMAILS`, `PREMIUM_USER_EMAILS`), usable before the
+     account exists; `PREMIUM_USER_IDS` stays for Apple relay addresses. Integration tests for
+     both. Check: a listed email signing up lands past the paywall.
   5. Repository: `e2e/android/{run.sh,flows/,assets/,README.md}` copied from Shiori and adapted
      to the app's labels.
   6. Routines: the step 6 marker in the project's android-catch-up prompt, the e2e-nightly task,
