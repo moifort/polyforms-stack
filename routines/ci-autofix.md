@@ -39,11 +39,10 @@ scheduler's start condition (a systemd `ExecCondition`: exit 1 skips the pass, a
 ## Standing authorisation
 The person authorised this routine, without asking them, to:
 
-- **push a fix directly to the default branch** when every line it changes is verified on this
-  host (server code, scripts, tests, workflow files, configuration): typecheck, the test families,
-  linter and schema check as the project prescribes, all green here before the push;
-- push a branch `claude/ci-<run id>` and open a pull request from it for **any change this host
-  cannot build** (an iOS app, an Android app, any compiled app): CI builds it;
+- push a branch `claude/ci-<run id>` and open a pull request from it for **every fix**, server
+  code included: the pull request runs every check before anything reaches the default branch
+  ([04-push.md](../rules/04-push.md#who-pushes-to-main)); never a direct push to the default
+  branch;
 - push fixes onto a dependency pull request's branch, and onto a red branch of a routine whose
   session is gone (step 5);
 - **merge any dependency pull request, minor or major, once every one of its checks is green**,
@@ -51,7 +50,7 @@ The person authorised this routine, without asking them, to:
 - rerun a failed run (`gh run rerun`), start a workflow by hand on the default branch or on a
   branch of its own (`gh workflow run`), open or comment on issues labelled `decision`.
 
-Nothing else: never tag, never release, never deploy by hand, never terraform, migrate or touch a
+Nothing else: never push to the default branch directly, never tag, never release, never deploy by hand, never terraform, migrate or touch a
 secret, never force-push a branch it did not create. Every rule of each project's `CLAUDE.md` and
 of the stack rules applies: language, commit style, changelog never touched, verification before
 commit, deprecate rather than remove an API field.
@@ -114,13 +113,9 @@ step that failed, and the annotations at the top of the run (an Xcode error is t
 3. Verify what runs here, as the project prescribes. Never push a fix that fails a check run here.
 4. Commit: conventional commit, English, body with the cause and the run's URL, then the
    `Co-Authored-By` trailer.
-5. **Where it goes**:
-   - every changed line verified here: rebase on the default branch and push it there directly
-     (`git push origin HEAD:<default branch>`; refused because the branch moved, rebase and push
-     again, never force); then step 4.3;
-   - anything this host cannot build (app code): push the branch, open a pull request
-     (`gh pr create --label ci`, create the label if missing; body: the failed run, the cause, the
-     fix, where else it was looked for, how it was verified); then step 4.
+5. Push the branch and open a pull request (`gh pr create --label ci`, create the label if
+   missing; body: the failed run, the cause, the fix, where else it was looked for, how it was
+   verified); then step 4.
 
 ## 4. Verify, merge, run again
 1. **Merge only what a run of the branch really exercised**: the job that failed must have run
@@ -130,7 +125,8 @@ step that failed, and the annotations at the top of the run (an Xcode error is t
    (`gh workflow run <file> --ref claude/ci-<run id> -f <input>`, for instance an upload skipped)
    and watch it. When nothing on a branch can exercise the job, the pull request stays open for
    the person, labelled `ci`, and the report says so.
-2. `gh pr checks <n> --watch`. Red: read the log, fix, commit, push, watch again. At most
+2. `gh pr checks <n> --watch`, once every workflow the change triggers has reported (an empty
+   list is not green). Red: read the log, fix, commit, push, watch again. At most
    **4 rounds**; still red, leave the pull request open with the last error in a comment, open a
    `decision` issue, move on. All green: the default branch moved meanwhile, rebase on it, push
    (`--force-with-lease`, this branch only), watch again; a conflicting rebase is aborted and
@@ -145,7 +141,7 @@ step that failed, and the annotations at the top of the run (an Xcode error is t
      (`gh run rerun`); a code fix on the default branch does not reach the tag, so the report says
      a new release tag is needed and a `decision` issue asks for it.
    Red again on a new cause: back to step 2, the same caps apply. A red the fix caused is fixed
-   forward, or reverted (directly, or by a pull request for app code) if not green within 2 rounds.
+   forward, or reverted, each through a pull request, if not green within 2 rounds.
 4. Remove the worktree.
 
 ## 5. The daily round
@@ -162,7 +158,7 @@ Only when `daily` is true. For every repository:
      the pull request's branch (the code the new version requires, a workflow input a new major
      renamed), verified, pushed, watched, merged once green. A version that cannot work here (a
      peer it breaks, a runtime it drops) gets an `allowedVersions` bound in the Renovate
-     configuration with its reason, pushed as in step 3.5, and the pull request is closed with
+     configuration with its reason, through a pull request as in step 3.5, and the pull request is closed with
      that reason;
    - conflicting: tick the rebase box in the pull request body (`- [ ] <!-- rebase-check -->`
      becomes `- [x] <!-- rebase-check -->`) and leave it to the next Renovate run.
@@ -178,15 +174,14 @@ Only when `daily` is true. For every repository:
 
 ## Limits
 - At most 3 new pull requests per pass across all repositories, the deploy and release workflows
-  first; at most 3 open `claude/ci-*` pull requests per repository; at most 3 direct pushes to a
-  default branch per pass.
+  first; at most 3 open `claude/ci-*` pull requests per repository.
 - Never touch infrastructure, secrets or migrations to make a run green. Never comment on a design
   board.
 
 ## Report (short, scannable)
 Starts with what needs the person (`decision` issues, pull requests waiting for them, a release
 tag needed). Then one block per run handled: repository, workflow, how it started, the cause in
-one sentence, what was done (commit, pull request, rerun, issue), the result of the run again.
+one sentence, what was done (pull request, rerun, issue), the result of the run again.
 On a daily round, the dependency updates merged (minor ones on one line each: package, from, to)
 and, for **each major merged**: the package, `from → to`, why it was taken (a security fix, the
 end of support of the old major, a feature or fix the project needs, or simply the current

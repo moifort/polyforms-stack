@@ -9,7 +9,7 @@ title: "{{APP_NAME}} health (daily at noon)"
 Daily production health pass for {{APP_NAME}} (repository `{{CODE_DIR}}/{{REPO_NAME}}`, GCP project
 `{{APP_SLUG}}-polyforms`, region `europe-west3`, backend Cloud Function gen 2 `{{APP_SLUG}}-server`,
 request logs under `resource.type="cloud_run_revision"`). Analyse the last 24 hours of costs,
-performance, user activity and monitoring, fix what is broken in code, push to main, watch CI.
+performance, user activity and monitoring, fix what is broken in code through a pull request, merge it once CI is green, watch `main`.
 Report in the person's language.
 
 Error logs are out of scope: every `warn` and `error` goes to Sentry and to the `sentry-autofix`
@@ -98,9 +98,11 @@ Aggregate figures only: never a name, an email, a user id or an IP address in th
 ## 4. Fix
 For each real problem with a clear cause in code: fix it following the rules, verify (typecheck,
 the three test families separately, linter, schema check if the schema changed, an app build for
-app changes), commit without asking (conventional commits, English, explicit pathspec,
-`Co-Authored-By` trailer), push directly to main (authorised for this routine), watch every CI
-run for the commit until green, fix forward on failure. Never touch the changelogs, never deploy or
+app changes), commit without asking (conventional commits, English, `Co-Authored-By` trailer) on a
+`claude/health-<date>` branch in a worktree, push it and open a pull request; fix what its checks
+report, merge it once every check is green (`gh pr merge --squash --delete-branch`), then watch
+every run of the merge commit on main, Deploy included, and fix forward the same way on failure.
+Never push to main directly ([04-push.md](../rules/04-push.md#who-pushes-to-main)). Never touch the changelogs, never deploy or
 terraform from the machine, never run migrations by hand.
 
 Only propose, never apply: anything that changes what users see or can do, any infrastructure,

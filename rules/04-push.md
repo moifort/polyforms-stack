@@ -3,6 +3,22 @@
 A push never starts on its own: only when the person asks for it explicitly. Then this checklist
 applies in order, then the push, then the watch, then the cleanup.
 
+## Who pushes to main
+
+**Only the person's own development sessions, on their own computer, push to `main` directly.**
+Every scheduled routine, on a server, in the cloud or on the desktop, reaches `main` through a
+pull request: it pushes a `claude/<routine>-*` branch, opens the pull request so every check
+runs (tests, typecheck, linter, schema, the app builds), merges it once every check is green, then
+watches `main` to the end of its deploy. A direct push only runs what `main` runs, and on a
+project whose `main` deploys, it ships before anything checked it. The aim, later, is pull
+requests for everyone and no direct push to `main` at all.
+
+A pull request is only worth its checks: every guard `main` runs before it deploys runs on the
+pull request too (typecheck, linter, the three test families, the production build, the schema
+check, the app builds in the configuration the release compiles), so green on the pull request
+means green on `main`. A check list still empty is not green: wait until every workflow the
+change triggers has reported (`gh pr checks <n> --watch`), then merge.
+
 ## Before
 
 1. **Generated code.** If an API contract moved, regenerate and commit the produced files, so the

@@ -14,7 +14,9 @@ section as its message.
 ## 0.18.0 (2026.11.30)
 
 No CI stays red and no dependency update waits: a server routine repairs every red workflow,
-whatever started it, and merges the green dependency pull requests, majors included.
+whatever started it, and merges the green dependency pull requests, majors included. Every
+scheduled routine now reaches `main` through a pull request that runs every check; only the
+person's own development sessions push to `main` directly.
 
 ### New
 - `routines/ci-autofix.md`, "CI and pull requests" (scope machine, runtime server): a shell gate
@@ -22,10 +24,10 @@ whatever started it, and merges the green dependency pull requests, majors inclu
   latest run of a workflow on the default branch or a release tag is red (finished more than 20
   minutes ago, never handed before, at most 3 times per workflow and commit), or once a day for
   the daily round. The Opus session diagnoses the log: a transient failure is rerun once; a code
-  failure is fixed, pushed straight to `main` when every changed line is verified on the server,
-  through a `claude/ci-<run id>` pull request for app code it cannot build (merged only once a run
-  of the branch exercised the failed job, for instance the release workflow with its upload
-  skipped for a Release-only compile error); then the failed workflow runs again until green. An
+  failure is fixed through a `claude/ci-<run id>` pull request, merged once every check is green
+  and a run of the branch exercised the failed job (for instance the release workflow with its
+  upload skipped for a Release-only compile error); then the failed workflow runs again until
+  green. An
   infrastructure or account failure (secret, certificate, quota, agreement) becomes a `decision`
   issue. The daily round also covers every branch and open pull request: it merges every green
   dependency pull request, minor or major, repairs the red ones, and reports for each major
@@ -33,6 +35,16 @@ whatever started it, and merges the green dependency pull requests, majors inclu
   green, never a tag moved or created, never a person's branch touched.
 
 ### Changed
+- `04-push`, new section "Who pushes to main": only the person's own development sessions push
+  to `main` directly; every scheduled routine goes through a pull request, merges it once every
+  check is green (an empty check list is not green), and watches `main` after. A pull request
+  runs every guard `main` runs before it deploys. Pull requests for everyone is the later aim.
+- `routines/daily-health.md` and `routines/deprecations.md`: their fixes go through a
+  `claude/health-<date>` or `claude/deprecations-<date>` pull request, no longer a direct push.
+- `templates/ios/.github/workflows/build-ios.yml`: a pull request also compiles the app in
+  Release (for the simulator, unsigned, its own derived data). Every other pull request build
+  compiled Debug, so a `#if DEBUG` symbol used outside its block reached `main` and broke the
+  nightly TestFlight archive.
 - `templates/base/renovate.json`: `rebaseWhen: conflicted` and `platformAutomerge: false`; majors
   automerge once green, like the rest. Renovate rebased every update branch each night because
   automerge was on, which restarted the checks after its own run: it never saw them green, and
@@ -47,6 +59,11 @@ whatever started it, and merges the green dependency pull requests, majors inclu
   and the rule that no workflow stays red on `main`.
 
 ### Upgrade
+- `pr-compiles-release` (safe): the iOS pull request build compiles Release too. Check: the
+  migration's `grep` command finds the step.
+- Scheduled tasks installed from earlier versions that push to `main` (daily health, deprecations,
+  any task of the machine's own): their prompt now says pull request, merge once green. Check:
+  `grep -il "push.*directly to main\|straight to .main." <each task prompt>` finds nothing.
 - `renovate-merges-itself` (safe): `renovate.json` rebases only on conflict, merges itself, and
   automerges majors. Check: the migration's `jq` command answers `true`.
 - On the server that runs the machine routines: install `ci-autofix` (fill `{{CODE_DIR}}`, give it
