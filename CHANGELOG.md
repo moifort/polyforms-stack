@@ -89,7 +89,7 @@ journeys against production with test accounts.
   (application id `<package>.e2e`, its own Firebase app) beside the owner's install, signs in a
   test account. A permanent account B holds a copy of a real library; a throwaway account A
   signs up every night, takes B's invitation, runs the journeys and the monkey pass, and is
-  deleted. Test accounts are known by email and left out of every paid pass. Each night replaces
+  deleted. Test accounts are known by email and left out of the admin metrics. Each night replaces
   a library of screenshots, and the session reports as QA (checklist, fixes, flows added,
   journeys missing). At most one paid AI call ever: the scan
   flow sends the same image every night and the scan cache answers after the first.

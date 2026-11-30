@@ -32,10 +32,9 @@ language.
   it, every journey runs on A, A looks at B's shelves, then A is deleted from the app, so
   sign-up and deletion are tested too. Switching account is a tap in Google's account picker.
   Since A comes back under a new uid, the server knows the test accounts by **sign-in email**
-  (`TEST_USER_EMAILS`): Premium from their first request, left out of the admin metrics, of
-  the daily-health activity and of **every paid pass** (the scheduled AI passes read the
-  subscribers list, which leaves them out). AI-made screens stay empty for them and must
-  simply render; the person checks those with their own account.
+  (`TEST_USER_EMAILS`): Premium from their first request, left out of the admin metrics and of
+  the daily-health activity. B takes part in the nightly passes like any subscriber (a few
+  cents a month), so A's journeys over B's shelves find its recommendations filled.
 - **What the flows may cost.** At most one paid AI call a night, and only on the first night:
   the scan flow sends the same image bytes every night, so the server's scan cache answers
   after that. Any other flow uses the paths that call no paid API (a book typed in by hand).
