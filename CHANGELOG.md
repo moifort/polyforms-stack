@@ -87,8 +87,11 @@ journeys against production with test accounts.
   server; Opus only reads the report, sorts a failure (app, server, test, environment) and may
   fix a flow in a `claude/e2e-<date>` pull request. The phone runs the project's `e2e` build
   (application id `<package>.e2e`, its own Firebase app) beside the owner's install, signs in a
-  test account. The whole lifecycle runs every night: sign-up of both test accounts, friendship,
-  the journeys, monkey testing, then deletion of both accounts. At most one paid AI call ever: the scan
+  test account. A permanent account B holds a copy of a real library; a throwaway account A
+  signs up every night, takes B's invitation, runs the journeys and the monkey pass, and is
+  deleted. Test accounts are known by email and left out of every paid pass. Each night replaces
+  a library of screenshots, and the session reports as QA (checklist, fixes, flows added,
+  journeys missing). At most one paid AI call ever: the scan
   flow sends the same image every night and the scan cache answers after the first.
 
 ### Changed

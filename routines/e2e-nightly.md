@@ -24,20 +24,26 @@ language.
   ".e2e"`, its own launcher name and Firebase app, signed with the debug key Firebase trusts),
   built by Build Android on every push to `main` and on demand, kept as the artifact
   `<app>-e2e-apk`. The owner's own install on the phone is never opened, read or touched.
-- **Test accounts, against production, the whole lifecycle every night.** Two test Google
-  accounts, A and B, both on the phone (added once by the person, who types their passwords;
-  the routine never does). Each night the flows sign B then A up, make them friends through an
-  invitation link, run every journey on A, then delete both accounts from the app: sign-up and
-  account deletion are tested too, and nothing is left. Switching account is a tap in Google's
-  account picker, no password. Since a deleted account comes back under a new uid, the server
-  knows the test accounts by **sign-in email** (`TEST_USER_EMAILS`): Premium from their first
-  request, left out of the admin metrics and of the daily-health activity.
+- **Test accounts, against production.** Two test Google accounts, both on the phone (added
+  once by the person, who types their passwords; the routine never does). **B is permanent**
+  and holds a one-time copy of a real reader's library (a dry-run-first script with the
+  person's own gcloud session; never connections, friendships, subscriptions or AI-made
+  content). **A lives one night**: B shares an invitation, A signs up from nothing and pastes
+  it, every journey runs on A, A looks at B's shelves, then A is deleted from the app, so
+  sign-up and deletion are tested too. Switching account is a tap in Google's account picker.
+  Since A comes back under a new uid, the server knows the test accounts by **sign-in email**
+  (`TEST_USER_EMAILS`): Premium from their first request, left out of the admin metrics, of
+  the daily-health activity and of **every paid pass** (the scheduled AI passes read the
+  subscribers list, which leaves them out). AI-made screens stay empty for them and must
+  simply render; the person checks those with their own account.
 - **What the flows may cost.** At most one paid AI call a night, and only on the first night:
   the scan flow sends the same image bytes every night, so the server's scan cache answers
   after that. Any other flow uses the paths that call no paid API (a book typed in by hand).
   Count it in the commit that adds a flow (CLAUDE.md, "Paid API calls").
-- **Clean production.** The last flows delete both accounts, which wipes everything they
-  created; the first flow deletes whatever account a failed night left signed up.
+- **Clean production.** The last flow deletes A, which wipes everything it created; the first
+  flow deletes whatever A a failed night left. B is never deleted.
+- **A screen library.** Every journey captures each screen it opens; the run replaces one
+  folder of PNGs every night (never a pile of nights), for visual and UX reviews.
 - **Monkey testing.** After the journeys, `adb shell monkey` restricted to the e2e package,
   system keys off, camera permission revoked (no paid scan), a seed taken from the date so a
   crash replays; a crash or an ANR fails the night with its stack.
@@ -66,7 +72,10 @@ day, whichever trigger comes first.
      `claude/e2e-<date>` that touches only `e2e/`, merge it once every check is green;
    - **the environment**: phone asleep, a system dialog, the network.
    Green on the second run: flaky, said so, not a failure.
-4. After a failure, run the cleanup flow once and list what it could not remove.
+4. After a failure, run the deletion flow once so A is gone.
+5. **QA.** From tonight's screens and the day's commits, list the journeys the suite does not
+   cover yet, most valuable first, and add at most two flows a night (each green twice, no
+   paid call) in the same kind of pull request.
 
 ## Standing authorisation
 Push `claude/e2e-<date>` branches touching only `e2e/`, open the pull request, merge it once
@@ -75,7 +84,8 @@ never tag, never deploy, never resolve Sentry issues: an app or server bug is re
 its evidence, not fixed here.
 
 ## Report
-Short, in the person's language: the verdict in one line, the APK tested (commit of `main`)
-and whether the catch-up had finished, the table of flows, and for each failure its category,
-its evidence and the screenshot (sent as a file when the session can). A flow red two nights
-in a row is said so.
+Clear and short, in the person's language: the verdict in one line; the APK tested (commit of
+`main`) and whether the catch-up had finished; every scenario as a checklist with its title,
+passed, failed or flaky; for each failure what broke in one sentence, its category and its
+screenshot (sent as a file when the session can); what was fixed tonight; the flows added; the
+journeys still missing. A flow red two nights in a row is said so.
