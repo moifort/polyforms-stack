@@ -13,38 +13,51 @@ section as its message.
 
 ## 0.18.0 (2026.11.30)
 
-A workflow left red on `main` is repaired without anyone watching: a scheduled TestFlight, a
-deploy, a manual build, a release tag.
+No CI stays red and no dependency update waits: a server routine repairs every red workflow,
+whatever started it, and merges the green dependency pull requests, majors included.
 
 ### New
-- `routines/ci-autofix.md` (scope machine, runtime server, every 30 minutes): a shell gate
-  (appendix of the routine, no Claude) lists each repository's runs and starts a session only
-  when the latest run of a workflow on the default branch or a release tag is red, finished more
-  than 20 minutes ago (the pushing session fixes first), never handed before, at most 3 times
-  per workflow and commit. The Opus session diagnoses the log: a transient failure is rerun once;
-  a code failure is fixed in a `claude/ci-<run id>` pull request, merged only once a run of the
-  branch exercised the failed job (the failed workflow itself dispatched on the branch with its
-  no side effect input when the pull request checks do not, for instance a Release-only compile
-  error), then the failed workflow runs again on `main` until green; an infrastructure or account
-  failure (secret, certificate, quota, agreement) becomes a `decision` issue. Never a check
-  weakened to get green, never a tag moved or created.
+- `routines/ci-autofix.md`, "CI and pull requests" (scope machine, runtime server): a shell gate
+  (appendix of the routine, no Claude) runs every 30 minutes and starts a session only when the
+  latest run of a workflow on the default branch or a release tag is red (finished more than 20
+  minutes ago, never handed before, at most 3 times per workflow and commit), or once a day for
+  the daily round. The Opus session diagnoses the log: a transient failure is rerun once; a code
+  failure is fixed, pushed straight to `main` when every changed line is verified on the server,
+  through a `claude/ci-<run id>` pull request for app code it cannot build (merged only once a run
+  of the branch exercised the failed job, for instance the release workflow with its upload
+  skipped for a Release-only compile error); then the failed workflow runs again until green. An
+  infrastructure or account failure (secret, certificate, quota, agreement) becomes a `decision`
+  issue. The daily round also covers every branch and open pull request: it merges every green
+  dependency pull request, minor or major, repairs the red ones, and reports for each major
+  merged why it was taken and what it brings, from its changelog. Never a check weakened to get
+  green, never a tag moved or created, never a person's branch touched.
 
 ### Changed
+- `templates/base/renovate.json`: `rebaseWhen: conflicted` and `platformAutomerge: false`; majors
+  automerge once green, like the rest. Renovate rebased every update branch each night because
+  automerge was on, which restarted the checks after its own run: it never saw them green, and
+  updates waited for weeks.
+- `11-ops` Dependencies: every update merges itself once green, majors included, ci-autofix as
+  the backstop; a project with staging still sends a major there first.
+- `routines/stack-upgrade.md`: only the `stack` pull requests; majors moved to ci-autofix.
 - `routines/daily-health.md`: CI covers the scheduled and manual workflows too (TestFlight
   included, no longer out of scope); a workflow still red on main an hour after it failed is a
   finding at the top, with what ci-autofix did about it. Its routine watch lists CI autofix.
-- `16-routines`: the CI autofix row, and the rule that no workflow stays red on `main`.
+- `16-routines`: the CI and pull requests row, the Upgrades row reduced to stack pull requests,
+  and the rule that no workflow stays red on `main`.
 
 ### Upgrade
-- Nothing to do in a project.
+- `renovate-merges-itself` (safe): `renovate.json` rebases only on conflict, merges itself, and
+  automerges majors. Check: the migration's `jq` command answers `true`.
 - On the server that runs the machine routines: install `ci-autofix` (fill `{{CODE_DIR}}`, give it
   a data directory), copy the appendix script as its gate, and schedule it every 30 minutes with
   the gate as the start condition (systemd: a timer `OnCalendar=*:00/30`, and
-  `ExecCondition=<gate>` in the service, so a green tick sends nothing). Opus. Check: run the gate
-  by hand with `CI_AUTOFIX_REPOS` set to one repository; it exits 1 when every latest run is
-  green, and 0 with `pending.json` listing a red one otherwise; run it again at once and it
-  exits 1 (already handed).
-- On the machine of the daily health routine: nothing, the next sync carries its new prompt.
+  `ExecCondition=<gate>` in the service, so a tick with nothing to do sends nothing). Opus. git
+  must push over HTTPS there (`gh auth setup-git`). Check: run the gate by hand with
+  `CI_AUTOFIX_REPOS` set to one repository and `CI_AUTOFIX_DAILY_HOUR=23`; it exits 1 when every
+  latest run is green, and 0 with `pending.json` listing a red one otherwise; run it again at
+  once and it exits 1 (already handed).
+- On the machine of the upgrade routine: the next sync narrows it to `stack` pull requests.
 
 ## 0.17.0 (2026.11.30)
 
