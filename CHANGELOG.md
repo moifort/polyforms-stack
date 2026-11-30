@@ -22,6 +22,9 @@ The orchestrating session prepares each ticket before a child codes it.
   that apply and what done looks like. It asks the person first when an ambiguity changes the
   work. The child verifies the lead rather than taking it as given.
 
+- `18-design`, rule 8: after every clear, compaction or resume the parent re-arms the board
+  watch and reads the open threads once; comments stopped waking it silently otherwise.
+
 ### Upgrade
 - `orchestrator-prepares-tickets` (review): only a project with reserve sessions. Add the rule
   to the project's workflow (`CLAUDE.md`, `docs/board.md`) with the brief's sections, and the

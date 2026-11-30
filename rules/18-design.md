@@ -129,7 +129,9 @@ A comment the person sends to Claude from the board is a ticket, handled in a se
      rewrites its state file (the children and their ids, the open tickets, the questions
      waiting on the person), kept outside the repository where it is read back first; then it
      clears itself (`clear_session`, `self`) and starts again from that file and the rules.
-     Nothing the parent needs may live only in its conversation.
+     Nothing the parent needs may live only in its conversation. After every clear, compaction
+     or resume it re-arms the board watch first and checks it reads as armed, then reads the
+     open threads once: the watch survives, its armed replies do not, and nothing says so.
    - **What enters the parent is kept small too.** The reserve brief is a file of the project
      (`docs/reserve-brief.md`): recycling a child sends one line pointing at it, not the text.
      One session only relays board comments to the parent. A child ends a turn only when it has
