@@ -181,6 +181,15 @@ exists, no app depends on it and the template is the shared copy.
 bun run ios:build
 ```
 
+- Before a commit that touches `ios/`, `bun run ios:release-check` compiles Release for a
+  generic device, unsigned, and prints only the error lines. Every other build (Debug, the
+  simulator, the pull request build) compiles Debug, so code that uses a `#if DEBUG` symbol
+  outside its block passes them all and breaks the nightly archive. It reuses the usual derived
+  data and waits for the shared build slot (`build/build-slot-1.lock`).
+- In CI, every `xcodebuild` step tees its log and, on failure, turns the error lines into
+  `::error` annotations with `scripts/xcode-errors.sh <log> --annotate`: they show at the top of
+  the failed run, where a truncated log view cannot hide them. The same script without
+  `--annotate` reads a downloaded job log locally.
 - Never clear the build cache to unblock a broken build; diagnose the cause.
 - A build into a fresh derived data path needs `SWIFT_ENABLE_EXPLICIT_MODULES=NO` when Sentry's
   import fails on CoreTelephony. Screenshot builds reuse the default derived data, or the

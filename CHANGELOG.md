@@ -11,6 +11,40 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.16.0 (2026.11.30)
+
+A Release-only compile error is caught on the Mac before the commit, and named at the top of a
+failed run if it reaches CI anyway.
+
+### New
+- `templates/ios/scripts/check-ios-release.sh` (`bun run ios:release-check`): compiles the app
+  in Release for a generic iOS device, unsigned, in the usual derived data, under the shared
+  build slot `build/build-slot-1.lock`; prints only the error lines and the verdict, exits 1 on
+  failure. Every other build compiles Debug, so a `#if DEBUG` symbol used outside its block
+  passed them all and broke the nightly archive (Shiori, 2026-11-30).
+- `templates/ios/scripts/xcode-errors.sh <log> [--annotate]`: the deduplicated
+  `file:line:col: error:` lines and the "build commands failed" block of an xcodebuild log, raw
+  or downloaded from GitHub; `--annotate` prints them as `::error` annotations (nine errors, then
+  the failed commands).
+
+### Changed
+- `templates/ios/.github/workflows/ios-upload.yml` (archive and export steps) and
+  `build-ios.yml` (build step): `xcodebuild … 2>&1 | tee <log> || { scripts/xcode-errors.sh
+  <log> --annotate; exit 1; }`, under the existing `set -euo pipefail`.
+- `01-workflow` verification table, `10-ios` build section, `12-ci` rules: the Release check
+  before a commit touching `ios/`, the annotations in CI.
+
+### Upgrade
+- `ios-release-check` (safe): copy `scripts/check-ios-release.sh` and `scripts/xcode-errors.sh`
+  from `templates/ios/scripts/` (executable), add `"ios:release-check":
+  "scripts/check-ios-release.sh"` to `package.json`, and in `.github/workflows/ios-upload.yml`
+  (step "Archive", step "Export a signed .ipa") and `build-ios.yml` (step "Build the app and its
+  tests") pipe the `xcodebuild` call through `tee` into a log and run
+  `scripts/xcode-errors.sh <log> --annotate` on failure, as in the template. Name the Release
+  check in the project's pre-commit list (`CLAUDE.md`). Check: `bun run ios:release-check`
+  answers "✓ Release compiles"; on a downloaded failed job log, `scripts/xcode-errors.sh
+  job.log --annotate` prints `::error file=…,line=…` lines.
+
 ## 0.15.0 (2026.11.30)
 
 The orchestrating session prepares each ticket before a child codes it.

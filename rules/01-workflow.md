@@ -37,7 +37,7 @@ A claim of success without the command output behind it has no value. Before eve
 | The API schema | `bun run schema:check`: a removal not preceded by a deprecation is refused, see [11-ops.md](11-ops.md#api-evolution) |
 | What `sync` writes (`stack/`, `.claude/skills/`, `.claude/hooks/`) | Never edited by hand: `bun run stack:check`, the last step of `bun run preflight`, fails on any difference, see [12-ci.md](12-ci.md#stack-checks) |
 | The Android app | `./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug` in `android/` and `bun scripts/check-android-components.ts`: Android Lint fails on any error, see [19-android.md](19-android.md#lint) |
-| The app | `bun run ios:build`; and after any on-screen text change, `bun run ios:strings` until it reports every string translated, see [08-copy.md](08-copy.md#localisation) |
+| The app | `bun run ios:build`, then `bun run ios:release-check` (Release, unsigned: the only local build that sees a symbol used outside its `#if DEBUG`, see [10-ios.md](10-ios.md#build-and-capture)); and after any on-screen text change, `bun run ios:strings` until it reports every string translated, see [08-copy.md](08-copy.md#localisation) |
 
 The three test families run **separately** (`bun run test:unit`, `bun run test:int`,
 `bun run test:feat`): a module mock declared in one test file serves every file of the same
