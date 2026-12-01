@@ -11,6 +11,21 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.19.0 (2026.12.01)
+
+The orchestrating session says what it thinks on every session, instead of only relaying.
+
+### New
+- `rules/18-design.md`, "Comments on the board", rule 8: the parent gives its honest opinion
+  on every ticket and every child report or question (objections, alternatives, one
+  recommendation), and the children put their recommendation and objections in their questions.
+
+### Upgrade
+- `orchestrator-gives-opinion` (safe): one paragraph in `CLAUDE.md`
+  (the orchestrator rule), `docs/board.md` and `docs/reserve-brief.md`. Check:
+  `grep -c "honest opinion" CLAUDE.md docs/board.md docs/reserve-brief.md` answers 1 or more per
+  file.
+
 ## 0.18.2 (2026.11.30)
 
 The nightly end-to-end suite covers two readers on one phone, being offline, and the screens a

@@ -110,6 +110,14 @@ A comment the person sends to Claude from the board is a ticket, handled in a se
      hypothesis to verify, the rules and past decisions that apply, what must not change, and
      what done looks like. A request relayed word for word is a ticket not prepared. The child
      starts from the brief, verifies its lead and says so when the code contradicts it.
+   - **The parent gives its honest opinion, on every session.** On each ticket it hands out
+     and each report, question or capture a child sends back, it says what it really thinks:
+     it objects when the request or the child's choice looks wrong (a rule broken, a better
+     approach, a cost, an inconsistency with what was validated), proposes an alternative and
+     recommends one option, never relaying a child's question bare nor agreeing by default.
+     The person decides; the parent makes sure they decide with its view in hand. The children
+     do the same in their own questions: every question carries their recommendation and any
+     objection to the brief.
    - **Children run on a strong model too (Opus), never the mid-tier one.** The parent sets it
      (`set_session_model`) and raises one child to the most capable model only for a hard
      ticket: a performance hunt, a bug that crosses features, a data migration. It puts the
