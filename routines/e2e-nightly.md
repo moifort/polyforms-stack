@@ -75,7 +75,7 @@ day, whichever trigger comes first.
 
 ## Steps
 1. Fetch, and run the script from a detached worktree of `origin/main` (the main checkout is
-   shared with other sessions): `e2e/android/run.sh`, 60 minutes at most. It writes
+   shared with other sessions): `android/e2e/run.sh`, 60 minutes at most. It writes
    `<data dir>/runs/latest/report.md` with `junit.xml`, `maestro.log` and the screenshots of
    every failed step. Exit 0 all green, 1 a flow failed, 2 the run could not start.
 2. Exit 2: say why in one line at the top (phone unplugged, debugging not authorised,
@@ -85,7 +85,7 @@ day, whichever trigger comes first.
    - **the app**: the screen, what the flow expected, what is on screen, the likely commit;
    - **the server**: the API error, the request, the likely commit;
    - **the test**: a label renamed by a port, a timing. Fix the flow in a pull request
-     `claude/e2e-<date>` that touches only `e2e/`, merge it once every check is green;
+     `claude/e2e-<date>` that touches only `android/e2e/`, merge it once every check is green;
    - **the environment**: phone asleep, a system dialog, the network.
    Green on the second run: flaky, said so, not a failure.
 4. After a failure, run the deletion flow once so A is gone.
@@ -94,8 +94,8 @@ day, whichever trigger comes first.
    paid call) in the same kind of pull request.
 
 ## Standing authorisation
-Push `claude/e2e-<date>` branches touching only `e2e/`, open the pull request, merge it once
-every check is green. Never touch the app, the server or `android/`, never push to `main`,
+Push `claude/e2e-<date>` branches touching only `android/e2e/`, open the pull request, merge it once
+every check is green. Never touch the app, the server or the rest of `android/`, never push to `main`,
 never tag, never deploy, never resolve Sentry issues: an app or server bug is reported with
 its evidence, not fixed here.
 

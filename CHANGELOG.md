@@ -11,6 +11,28 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.19.1 (2026.12.01)
+
+The end-to-end suite lives inside its platform's folder, beside the app it tests, as the iOS UI
+tests already do (`ios/<App>UITests/`).
+
+### Changed
+- `routines/e2e-nightly.md`: the script is `android/e2e/run.sh` (was `e2e/android/run.sh`); the
+  routine's pull requests touch only `android/e2e/`, and it never touches the rest of
+  `android/`.
+
+### Upgrade
+- **safe** — move the suite: `git mv e2e/android android/e2e`, then remove the empty `e2e/`.
+  `run.sh` finds the repository two levels up, which still holds; replace every
+  `$REPO/e2e/android/` by `$REPO/android/e2e/` in it, and every other mention of
+  `e2e/android` in the repository (`git grep -n e2e/android`: README, helper scripts,
+  workflow and Gradle comments, docs). In the Android workflow's `paths` filters, add
+  `'!android/e2e/**'` after `'android/**'` so a flow change does not rebuild the app. Copy the
+  routine's changed Steps and Standing authorisation into its prompt on the server
+  (`/srv/stack/holyclaude/taches/<app>-e2e-android/prompt.md`). Check:
+  `git grep -n e2e/android` answers nothing, `test -x android/e2e/run.sh`, and the next
+  night's report comes in.
+
 ## 0.19.0 (2026.12.01)
 
 The orchestrating session says what it thinks on every session, instead of only relaying.
