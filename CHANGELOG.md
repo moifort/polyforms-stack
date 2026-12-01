@@ -11,6 +11,35 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.20.0 (2026.12.01)
+
+A development session on the person's computer can borrow the nightly test phone, and never at
+the same time as the night run.
+
+### New
+- `routines/e2e-nightly.md`: the phone lent to a workstation. `android/e2e/remote-adb.sh`
+  (`up`, `down`, `status`, `run <cmd>`, `env`) reaches the container's adb server through an
+  SSH tunnel and a relay that lives only while the phone is borrowed (`android/e2e/adb-relay.py`),
+  on local port 5037 so adb, Gradle and Maestro need nothing set (Maestro reads no other port;
+  the workstation's own adb server is stopped for the borrow, 5038 keeps it). One lock,
+  `<data dir>/phone.lock`, held by the relay and by `run.sh`.
+
+### Changed
+- `routines/e2e-nightly.md`: `run.sh` takes the phone lock for the whole run; it waits 15
+  minutes for a borrowed phone, takes it back from a borrow two hours old or more, else exits 2
+  with "the phone is in use by a Mac session". Exit 2 lists that reason.
+
+### Upgrade
+- **review** (projects with the `android` stack and a nightly E2E run): migration
+  `e2e-phone-lock`. Copy `adb-relay.py` and `remote-adb.sh` from the reference project's
+  `android/e2e/` (set `CONTAINER`, the data directory path and the night run's pattern to the
+  project's), add the lock block (step 0) to `run.sh` before the phone step, the `adb()`
+  wrapper that closes fd 9, and `9>&-` on the Maestro call and on the `timeout ... adb
+  get-state` wait. Document it under "Running" in `android/e2e/README.md`. The task prompt on
+  the server needs no change: an exit 2 already says its reason in one line. Check:
+  `grep -q phone.lock android/e2e/run.sh`, then from the workstation `remote-adb.sh up`,
+  `remote-adb.sh run adb devices` lists the phone, and `remote-adb.sh down`.
+
 ## 0.19.1 (2026.12.01)
 
 The end-to-end suite lives inside its platform's folder, beside the app it tests, as the iOS UI

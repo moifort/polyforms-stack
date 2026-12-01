@@ -20,6 +20,21 @@ language.
   mode 0666. adb, a Java 21 runtime and the Maestro CLI live in the persistent tools volume
   (`/opt/outils/{android,jre21,maestro}`), adb's key in the routine's data directory, so the
   phone's "always allow" survives a container rebuild.
+- **The phone lent to a workstation, never shared.** A development session on the person's
+  computer may borrow the test phone as if it were on its own USB (adb, logcat, screencap,
+  Maestro, a Gradle install): `android/e2e/remote-adb.sh up` sends a small relay
+  (`android/e2e/adb-relay.py`) into the container, which relays the container's adb server on
+  the docker bridge address only, and opens an SSH tunnel to it from the workstation's port 5037,
+  adb's own, since Maestro reaches no other (it ignores `ANDROID_ADB_SERVER_PORT`): the
+  workstation's own adb server is stopped for the borrow, and another port (5038) keeps it for
+  adb and Gradle without Maestro. Nothing is published on the network: an open adb
+  port would let anyone on it drive the phone. The container's adb server is never restarted.
+  **One holder at a time**: the relay and `run.sh` take the same lock (`flock` on
+  `<data dir>/phone.lock`, the holder written in `phone.holder`). A borrow is refused while a
+  run holds the phone; the relay ends with its tunnel and after four hours in any case; a run
+  that finds the phone lent waits 15 minutes, then takes it back from a borrow two hours old or
+  more, else ends with exit 2 and says so. `run.sh` closes the lock's descriptor on every adb
+  and Maestro call, so an adb server it starts never inherits the lock.
 - **A test build beside the owner's**: the `e2e` build type (debug, `applicationIdSuffix
   ".e2e"`, its own launcher name and Firebase app, signed with the debug key Firebase trusts),
   built by Build Android on every push to `main` and on demand, kept as the artifact
@@ -79,7 +94,7 @@ day, whichever trigger comes first.
    `<data dir>/runs/latest/report.md` with `junit.xml`, `maestro.log` and the screenshots of
    every failed step. Exit 0 all green, 1 a flow failed, 2 the run could not start.
 2. Exit 2: say why in one line at the top (phone unplugged, debugging not authorised,
-   battery, no APK) and what the person must do. Stop.
+   battery, no APK, the phone lent to a workstation session) and what the person must do. Stop.
 3. A failed flow: open its screenshots and the end of `maestro.log`, run it once more alone
    (`run.sh --no-install <flow>`), and file it under one of:
    - **the app**: the screen, what the flow expected, what is on screen, the likely commit;
