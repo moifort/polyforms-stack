@@ -11,6 +11,27 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.21.0 (2026.12.02)
+
+The nightly end-to-end run covers iOS too, played on the person's Mac by the server over SSH.
+
+### New
+- `routines/e2e-nightly.md`: "The iOS side". An e2e iOS build that signs test readers in by
+  email and password (Debug + `E2E` only), a server guard on password sign-ins, iOS's own
+  throwaway reader, a forced-command SSH entry on the Mac (`run`, `results`, `status`), and a
+  second task at 5:45 that waits for the Android run, which shares B.
+
+### Upgrade
+- **review** (projects with the `ios` stack and a Mac that stays on): optional. Copy `ios/e2e/`
+  (`run.sh`, `ssh-entry.sh`, `set-test-passwords.ts`, `flows/`), the `#if DEBUG && E2E` block
+  of `ios/<App>/Shared/UITestEnvironment.swift` and its `.onOpenURL` hook, `E2ESecrets.swift.example`
+  and the `.gitignore` line from the reference project, and `server/system/auth/password-sign-in.ts`
+  with its call in the auth middleware. Turn the Email/Password provider on in
+  `infra/auth.tf`, add the iOS reader to the `TEST_USER_EMAILS` repository variable, push, then
+  run `bun ios/e2e/set-test-passwords.ts` and `ios/e2e/run.sh` twice green. On the server: the
+  key, the `authorized_keys` line, the task `<app>-e2e-ios` and its 5:45 timer. Check:
+  `ssh <mac> status` from the server's container answers, and the task's first report is ✅.
+
 ## 0.20.0 (2026.12.01)
 
 A development session on the person's computer can borrow the nightly test phone, and never at

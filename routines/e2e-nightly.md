@@ -79,6 +79,30 @@ language.
   the gallery (a random gesture can take a system screenshot) is deleted right after it: a
   journey that picks the newest photo would otherwise scan it the next night, and pay.
 
+## The iOS side (projects with the `ios` stack and a Mac left on)
+The same journeys run on iOS from the person's Mac, started by the server over SSH, after the
+Android run, as a second task of this routine (`<app>-e2e-ios`, 5:45, Opus).
+- **No Sign in with Apple in a test.** An e2e build (Debug plus the `E2E` compilation condition,
+  `$(inherited) E2E` on the `xcodebuild` command line) signs the test readers in by Firebase
+  email and password, at launch (`-e2eAccount`) and by a deep link on the running app; the
+  passwords are compiled in from a 600 file outside the repository, never passed as launch
+  arguments. The server refuses a password sign-in for any email outside `TEST_USER_EMAILS`.
+  No Release build contains the code (`#if DEBUG && E2E`).
+- **Its own throwaway reader** (`<A>+ios@…`), never Android's A: two suites deleting one account
+  break each other. B is shared, read only. The runner refuses a flow naming Android's A, and
+  the deletion flow checks the reader's profile name first.
+- **The Mac lets the server in with one forced command** (`ios/e2e/ssh-entry.sh` in
+  `authorized_keys`: `restrict,from="<server>",command=...`, the server's own key), actions
+  `run` (a separate night clone reset to `origin/main`, then `ios/e2e/run.sh`), `results` (a
+  tar of the last run and the screens) and `status`. The Mac stays on power with `sleep 0`;
+  after a reboot someone logs in once (no GUI session, no simulator: exit 2).
+- **The runner** builds once (signed locally, `CODE_SIGN_IDENTITY=-`: an unsigned simulator
+  build cannot reach the keychain), takes the build slot and the simulator lock, uses the one
+  existing simulator booted with DeviceHub open, and writes the same report as Android.
+- **The task** waits for Android's phone lock (`flock -w 5400`), runs, fetches the results,
+  reruns the whole suite once on a failure to tell flaky from broken, and reports. It changes no
+  code.
+
 ## When it runs
 Chained on the Android catch-up: that routine's last step writes a dated marker
 (`<data dir of android-catch-up>/done`), a systemd path unit on the host starts this routine
