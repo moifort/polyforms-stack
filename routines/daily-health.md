@@ -9,7 +9,7 @@ title: "{{APP_NAME}} health (daily at noon)"
 Daily production health pass for {{APP_NAME}} (repository `{{CODE_DIR}}/{{REPO_NAME}}`, GCP project
 `{{APP_SLUG}}-polyforms`, region `europe-west3`, backend Cloud Function gen 2 `{{APP_SLUG}}-server`,
 request logs under `resource.type="cloud_run_revision"`). Analyse the last 24 hours of costs,
-performance, user activity and monitoring, fix what is broken in code through a pull request, merge it once CI is green, watch `main`.
+performance, user activity, data quality and monitoring, fix what is broken in code through a pull request, merge it once CI is green, watch `main`.
 Report in the person's language.
 
 Error logs are out of scope: every `warn` and `error` goes to Sentry and to the `sentry-autofix`
@@ -72,6 +72,29 @@ Aggregate figures only: never a name, an email, a user id or an IP address in th
   application id come from the nightly Android E2E run ([e2e-nightly](e2e-nightly.md)) on the
   test accounts: left out of the activity, like those accounts are left out of the admin metrics.
 
+## 2c. Data quality
+Records a reader would see as broken: no cover, no author, the same book twice. The project's
+`scripts/data-audit.ts` reads the content collection once with the observer configuration (about
+one read per record, no paid API, no AI) and writes a JSON report; each check carries `count`,
+`byOrigin` (scan, store import, manual entry, a friend's copy…), `last48h` (the records added in
+the last two days) and a `sample`.
+
+```bash
+mkdir -p <data dir>/data-audit
+bun scripts/data-audit.ts <data dir>/data-audit/$(date +%F).json
+```
+
+- Compare every count with the previous day's file. A rise, or any record in `last48h`, means
+  something writes bad data **now**: open a few of those records (Firestore REST, single
+  documents) and find the writer in the code from their origin. A stable stock of old records is
+  a figure, not a finding.
+- Some gaps are by design (a series catalogue written only when a reader first opens it, a field
+  only one source fills): read the domain's types before calling one a defect.
+- A code cause goes through step 4 like any other. A data repair is a forward-only migration in
+  that pull request; merging or deleting a reader's records is only proposed. A check that proves
+  a false positive in the script is fixed in the script, the same way.
+- Name records by reader id and title, never an email or a name. Keep the last 14 files.
+
 ## 3. Monitoring
 - CI: `gh run list --repo moifort/{{REPO_NAME}} --limit 30 --json databaseId,name,headSha,status,conclusion,createdAt`:
   any failed run on main in 24 h, Deploy first, including its migrations step, and every
@@ -116,6 +139,7 @@ deprecations). One that missed two cadences is a finding at the top of the repor
 ## 5. Report (short)
 One-line verdict first (all fine / fixed / action needed from you). Then Costs (yesterday's total
 and per service versus the 7-day average), Performance (p50, p95, 5xx, instances), Activity
-(users and new users, sessions, requests, devices, content added, trend), Monitoring (CI, Deploy,
+(users and new users, sessions, requests, devices, content added, trend), Data (each check:
+today, yesterday, of which in 48 h, and the cause of any rise), Monitoring (CI, Deploy,
 and a table of every scheduler job: schedule, state, last run, status, runs over 8 days). Then
 "Fixed" (hashes, CI result per workflow) and "To decide".

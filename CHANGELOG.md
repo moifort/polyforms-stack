@@ -11,6 +11,28 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.22.0 (2026.12.03)
+
+The daily health pass checks the production data too: the records readers would see as broken,
+and the code still writing them.
+
+### New
+- `routines/daily-health.md`: "2c. Data quality". The project's `scripts/data-audit.ts` (no AI,
+  about one Firestore read per record, run with the observer configuration) counts records
+  without a cover, ISBN, author, page count, language or genre, duplicates for one reader, series
+  volumes the catalogue lacks and dead cover addresses (sampled), each by origin and with the
+  records of the last 48 hours. The pass compares with the previous day, traces a rise to its
+  writer in the code and fixes it through step 4; a data repair is a forward-only migration in
+  that pull request, merging or deleting records only proposed. The report gains a Data part.
+
+### Upgrade
+- **review** (projects with a server and the daily health routine): optional. Copy
+  `scripts/data-audit.ts` from the reference project and adapt its collections and checks to the
+  project's data model; run it once by hand with the observer configuration and check a few
+  records behind each count. Then re-render the health task's prompt from the routine (section
+  2c and the report line), with its data directory. Check: the next report has a Data part with
+  every check, and `<data dir>/data-audit/<date>.json` is written.
+
 ## 0.21.0 (2026.12.02)
 
 The nightly end-to-end run covers iOS too, played on the person's Mac by the server over SSH.
