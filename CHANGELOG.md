@@ -11,6 +11,24 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.23.0 (2026.12.04)
+
+Deploys and iOS uploads install the Sentry CLI they call.
+
+### Fixed
+- `templates/backend` `deploy.yml` and `templates/ios` `ios-upload.yml` installed the Sentry CLI
+  with `curl -sL https://sentry.io/get-cli/ | bash`, which since 2026-12-04 installs v4 (`sentry`)
+  instead of `sentry-cli`: the next `sentry-cli` call failed with exit 127 and stopped the deploy
+  before Terraform (Shiori, 2026-12-04). The install now pins `SENTRY_CLI_VERSION=3.8.2`.
+
+### Upgrade
+- `sentry-cli-pinned` (safe, backend and ios): in every workflow that runs the installer
+  (`deploy.yml`, `ios-upload.yml` or the project's iOS release workflow), replace
+  `curl -sL https://sentry.io/get-cli/ | bash` with
+  `curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 bash`. Check with
+  `grep -rnE "get-cli/ \| (ba)?sh" .github/workflows/` (nothing), then the next deploy's
+  "Upload the source maps to Sentry" step is green.
+
 ## 0.22.0 (2026.12.03)
 
 The daily health pass checks the production data too: the records readers would see as broken,
