@@ -45,13 +45,17 @@ The person authorised this routine, without asking them, to:
   branch;
 - push fixes onto a dependency pull request's branch, and onto a red branch of a routine whose
   session is gone (step 5);
+- on a `claude/*` branch whose routine session is gone (step 5): rerun a check that was cancelled,
+  timed out or never ran, open the pull request a branch was left without, merge it under its own
+  routine's rules, and delete the branch once the default branch contains all of it;
 - **merge any dependency pull request, minor or major, once every one of its checks is green**,
   and merge its own `claude/ci-*` pull requests on the same condition;
 - rerun a failed run (`gh run rerun`), start a workflow by hand on the default branch or on a
   branch of its own (`gh workflow run`), open or comment on issues labelled `decision`.
 
 Nothing else: never push to the default branch directly, never tag, never release, never deploy by hand, never terraform, migrate or touch a
-secret, never force-push a branch it did not create. Every rule of each project's `CLAUDE.md` and
+secret, never force-push a branch it did not create, never
+delete, push to, rerun or open a pull request for a person's branch (step 5). Every rule of each project's `CLAUDE.md` and
 of the stack rules applies: language, commit style, changelog never touched, verification before
 commit, deprecate rather than remove an API field.
 
@@ -165,16 +169,56 @@ Only when `daily` is true. For every repository:
    For a **major** merged, find why it was offered and what it brings: the pull request body
    (Renovate pastes the release notes), else the package's releases (`gh release view` on its
    repository) or its `CHANGELOG`.
-3. **Other open pull requests and branches with a red latest run**: a `claude/*` branch whose
-   routine session is still running (`tmux ls`, the routine's state file) or that moved in the
-   last 24 hours is left to its owner; one whose owner is gone gets the fix pushed onto its
-   branch, then its own routine's rules for merging. A person's branch or pull request is never
-   touched: it is listed in the report.
-4. **Scheduled workflows that did not run** (no run for twice their period) are listed.
+   Renovate's own branches (`renovate/*`, `dependabot/*`) are left to Renovate.
+3. **Who owns a branch.** A `claude/*` branch belongs to the routine its prefix names
+   (`claude/ci-*` this one, `claude/sentry-*` Sentry triage, `claude/android-*` the Android
+   catch-up...). Its owner is **gone** when no session of that routine is running (`tmux ls`, the
+   routine's lock or state file) and the branch has not moved for 24 hours; otherwise it is left to
+   its owner, untouched. Any other branch is **a person's**: never pushed to, rerun, merged, opened
+   as a pull request or deleted, only listed in the report.
+4. **Every other open pull request**, whatever its checks say. Read them all
+   (`gh pr checks <n> --json name,state,bucket,workflow,link`) and the workflows its changes should
+   trigger. A check is green only when it succeeded: **cancelled, timed out, skipped where the
+   change should run it, pending or queued for more than 6 hours, or missing is not green**, like an
+   empty check list. For a routine's pull request whose owner is gone:
+   - a check red: diagnose it (step 2), fix it on its branch (step 3 from its worktree), then its
+     own routine's rules for merging;
+   - a check cancelled, timed out or stuck: rerun it (`gh run rerun <id>`, `gh run cancel` first
+     when stuck) and watch it; a workflow that never ran: start it on the branch
+     (`gh workflow run <file> --ref <branch>`) when it takes a manual start, else close and reopen
+     the pull request (`gh pr close <n> && gh pr reopen <n>`), which fires its `pull_request`
+     workflows again. Cancelled again on the same commit: sort it (step 2; a concurrency group, a
+     runner timeout), never a third blind rerun;
+   - every check green: its own routine's rules for merging (Sentry triage: a check built the code
+     it changes, iOS included), then watch the default branch as in step 4.3.
+   A person's pull request is listed: number, title, age, the state of its checks.
+5. **Every remote branch, pull request or not.** List them
+   (`gh api repos/<repo>/branches --paginate --jq '.[].name'`), leaving out the default branch,
+   `gh-pages`, the release and publication branches the project's `CLAUDE.md` names, Renovate's,
+   and the branches of an open pull request (the step above). For each, its distance to the
+   default branch and its last commit
+   (`gh api repos/<repo>/compare/<default branch>...<branch> --jq '{ahead_by, behind_by, status}'`,
+   `gh api repos/<repo>/commits/<branch> --jq '.commit.committer.date, .commit.message'`). A
+   branch is **merged** when `ahead_by` is 0, or when a pull request from it was merged
+   (`gh pr list --head <branch> --state merged`) and it has no commit after that merge (a squash
+   merge leaves it "ahead").
+   - merged, a routine's, owner gone: delete it
+     (`gh api -X DELETE repos/<repo>/git/refs/heads/<branch>`) and note it in the state;
+   - merged, a person's: listed as "merged, to delete", with its age;
+   - ahead, a routine's, owner gone, no pull request: open one
+     (`gh pr create --head <branch> --base <default branch> --label <its routine's label>`, body:
+     the branch was left without a pull request, by which routine, what its commits do), then the
+     step above within this pass. A last pull request closed unmerged is not reopened: the branch is
+     listed, the routine that closed it had a reason;
+   - ahead, a person's: listed with its age, `ahead_by` and `behind_by`, and its last commit's
+     subject.
+6. **Scheduled workflows that did not run** (no run for twice their period) are listed.
 
 ## Limits
 - At most 3 new pull requests per pass across all repositories, the deploy and release workflows
-  first; at most 3 open `claude/ci-*` pull requests per repository.
+  first, pull requests opened for a branch left without one included; at most 3 open
+  `claude/ci-*` pull requests per repository. At most 10 branches deleted per repository and
+  pass.
 - Never touch infrastructure, secrets or migrations to make a run green. Never comment on a design
   board.
 
@@ -186,7 +230,10 @@ On a daily round, the dependency updates merged (minor ones on one line each: pa
 and, for **each major merged**: the package, `from → to`, why it was taken (a security fix, the
 end of support of the old major, a feature or fix the project needs, or simply the current
 major), and in two or three lines what the new version brings, from its changelog or release
-notes. Then the branches and pull requests left to their owners. A pass where every run was
+notes. Then a **Branches** part, per repository: the routine branches deleted, the pull
+requests opened for a branch left without one, the checks rerun and their result, then the
+person's branches and pull requests (merged and to delete, ahead with their age and distance,
+pull requests with their checks), and the routine branches left to an owner still at work. A pass where every run was
 superseded says so in one line.
 
 ## Appendix: the gate script

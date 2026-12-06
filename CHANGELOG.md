@@ -11,6 +11,40 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.24.0 (2026.12.06)
+
+The CI and pull requests routine's daily round covers every remote branch, pull request or not,
+and no longer leaves a pull request open on a cancelled check.
+
+### Changed
+- `routines/ci-autofix.md`, section 5 "The daily round": step 3 "Other open pull requests and
+  branches with a red latest run" becomes three steps. "Who owns a branch" (a `claude/*` branch
+  belongs to the routine its prefix names, gone when no session of it runs and the branch has not
+  moved for 24 hours; any other branch is a person's). "Every other open pull request": a check
+  cancelled, timed out, stuck for 6 hours or missing is not green; on a routine's pull request
+  whose owner is gone it is rerun (or the workflow started, or the pull request closed and
+  reopened), then the routine's own merge rules apply. "Every remote branch": its distance to the
+  default branch; a merged routine branch is deleted, a routine branch ahead with no pull request
+  gets one, a person's branch is only listed (merged and to delete, or ahead with its age).
+  The standing authorisation, the limits (10 deletions per repository and pass) and the report
+  (a Branches part) follow.
+- `rules/16-routines.md`: the routine's line in the table says so.
+
+### Fixed
+- A routine pull request whose iOS check was cancelled stayed open three days with every other
+  check green: the round only looked at a red latest run (Shiori `claude/sentry-SHIORI-IOS-F`,
+  2026-12-03). A branch pushed without a pull request, or merged and never deleted, was seen by
+  nothing.
+
+### Upgrade
+- **safe** (machines that run `ci-autofix`): re-render the routine's prompt from
+  `stack/routines/ci-autofix.md` (or the package's `routines/ci-autofix.md`) with the host's
+  values (`{{CODE_DIR}}`, the gate script's path, the data directory, the daily hour), and
+  replace the task's prompt with it (on a server host, its `prompt.md`; the gate script
+  `detect.sh` is unchanged). Check: `grep -c "Every remote branch" <prompt>` is 1, and the next
+  daily round's report has a Branches part listing every remote branch other than the default
+  branch, `gh-pages` and Renovate's.
+
 ## 0.23.0 (2026.12.04)
 
 Deploys and iOS uploads install the Sentry CLI they call.
