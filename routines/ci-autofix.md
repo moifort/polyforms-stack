@@ -48,9 +48,10 @@ The person authorised this routine, without asking them, to:
 - on a `claude/*` branch whose routine session is gone (step 5): rerun a check that was cancelled,
   timed out or never ran, open the pull request a branch was left without, merge it under its own
   routine's rules, and delete the branch once the default branch contains all of it;
-- delete **any** branch, a person's included, that has no open pull request and no commit for
-  7 days, merged or not; an unmerged one is first archived under a tag `archive/<branch>` on its
-  last commit, so it can be restored (step 5);
+- close **any** pull request with no commit for 7 days, a person's included (Renovate's apart),
+  and delete **any** branch with no commit for 7 days, merged or not; an unmerged one is first
+  archived under a tag `archive/<branch>` on its last commit, so it can be restored, and that
+  tag is deleted after 30 days (steps 4 and 5);
 - **merge any dependency pull request, minor or major, once every one of its checks is green**,
   and merge its own `claude/ci-*` pull requests on the same condition;
 - rerun a failed run (`gh run rerun`), start a workflow by hand on the default branch or on a
@@ -58,8 +59,8 @@ The person authorised this routine, without asking them, to:
 
 Nothing else: never push to the default branch directly, never tag (an `archive/<branch>` tag apart, step 5), never release, never deploy by hand, never terraform, migrate or touch a
 secret, never force-push a branch it did not create, never
-push to, rerun, merge or open a pull request for a person's branch, never delete a branch that has
-an open pull request or a commit in the last 7 days (step 5). Every rule of each project's `CLAUDE.md` and
+push to, rerun, merge or open a pull request for a person's branch, never close a pull request
+or delete a branch that had a commit in the last 7 days (steps 4 and 5). Every rule of each project's `CLAUDE.md` and
 of the stack rules applies: language, commit style, changelog never touched, verification before
 commit, deprecate rather than remove an API field.
 
@@ -179,7 +180,7 @@ Only when `daily` is true. For every repository:
    catch-up...). Its owner is **gone** when no session of that routine is running (`tmux ls`, the
    routine's lock or state file) and the branch has not moved for 24 hours; otherwise it is left to
    its owner, untouched. Any other branch is **a person's**: never pushed to, rerun, merged or
-   opened as a pull request; it is deleted only by the 7-day rule (step 5).
+   opened as a pull request; it is closed or deleted only by the 7-day rule (steps 4 and 5).
 4. **Every other open pull request**, whatever its checks say. Read them all
    (`gh pr checks <n> --json name,state,bucket,workflow,link`) and the workflows its changes should
    trigger. A check is green only when it succeeded: **cancelled, timed out, skipped where the
@@ -196,6 +197,12 @@ Only when `daily` is true. For every repository:
    - every check green: its own routine's rules for merging (Sentry triage: a check built the code
      it changes, iOS included), then watch the default branch as in step 4.3.
    A person's pull request is listed: number, title, age, the state of its checks.
+   **A pull request with no commit for 7 days**, Renovate's apart, whoever opened it, that the
+   rules above did not merge in this pass (a person's, one left for the person, one still red
+   after its rounds): close it (`gh pr close <n> --comment "<why, the archive tag, how to bring
+   it back>"`), then its branch goes as in the next step (archived when unmerged, then deleted).
+   A `decision` issue it was waiting on stays open. Nothing stays open more than a week without
+   moving: a pull request to keep gets a commit.
 5. **Every remote branch, pull request or not.** List them
    (`gh api repos/<repo>/branches --paginate --jq '.[].name'`), leaving out the default branch,
    `gh-pages`, the release and publication branches the project's `CLAUDE.md` names, Renovate's,
@@ -217,18 +224,21 @@ Only when `daily` is true. For every repository:
      outright. An unmerged one (a person's, or a routine's whose last pull request was closed
      unmerged) is first archived on its last commit,
      `gh api repos/<repo>/git/refs -f ref=refs/tags/archive/<branch> -f sha=<sha>` (an existing
-     `archive/<branch>` gets a `-<date>` suffix), then deleted. Never a branch with an open pull
-     request: that is the step above;
+     `archive/<branch>` gets a `-<date>` suffix), then deleted, and the state records the day.
+     A branch whose open pull request is younger than 7 days follows the step above;
    - younger than 7 days, a person's or a routine's whose last pull request was closed unmerged:
      listed with its age, merged or `ahead_by` and `behind_by`, its last commit's subject, and the
-     day it will be deleted.
+     day it will be deleted;
+   - **`archive/*` tags older than 30 days** (their day in the state; a tag the state does not
+     know gets today's day, and goes 30 days later): deleted
+     (`gh api -X DELETE repos/<repo>/git/refs/tags/archive/<branch>`). The work is then gone.
 6. **Scheduled workflows that did not run** (no run for twice their period) are listed.
 
 ## Limits
 - At most 3 new pull requests per pass across all repositories, the deploy and release workflows
   first, pull requests opened for a branch left without one included; at most 3 open
   `claude/ci-*` pull requests per repository. At most 10 branches deleted per repository and
-  pass, the oldest first.
+  pass, the oldest first, pull requests closed included; tags without a limit.
 - Never touch infrastructure, secrets or migrations to make a run green. Never comment on a design
   board.
 
@@ -242,9 +252,10 @@ end of support of the old major, a feature or fix the project needs, or simply t
 major), and in two or three lines what the new version brings, from its changelog or release
 notes. Then a **Branches** part, per repository: the routine branches deleted, the pull
 requests opened for a branch left without one, the checks rerun and their result, then the
-branches deleted after 7 days (merged, or archived with the command that restores them:
-`git push origin archive/<branch>:refs/heads/<branch>`), the branches younger than 7 days with
-the day they will go, the person's pull requests with their checks, and the routine branches
+pull requests closed after 7 days without a commit, the branches deleted after 7 days (merged,
+or archived with the command that restores them:
+`git push origin archive/<branch>:refs/heads/<branch>`), the `archive/*` tags deleted and those
+due within 7 days, the branches and pull requests younger than 7 days with the day they will go, the person's pull requests with their checks, and the routine branches
 left to an owner still at work. A pass where every run was
 superseded says so in one line.
 

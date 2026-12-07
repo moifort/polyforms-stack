@@ -13,24 +13,28 @@ section as its message.
 
 ## 0.25.0 (2026.12.07)
 
-The CI and pull requests routine's daily round deletes any branch left idle for a week, a
-person's included; an unmerged one is archived under a tag first.
+The CI and pull requests routine's daily round keeps a repository to its default branch and a
+week of work: any pull request or branch idle for a week is closed or deleted, a person's
+included; an unmerged branch is archived under a tag for 30 days first.
 
 ### Changed
-- `routines/ci-autofix.md`, section 5, step 5 "Every remote branch": a branch with no open pull
-  request and no commit for 7 days is deleted, whoever owns it and merged or not. A merged one is
-  deleted outright; an unmerged one is first archived under a tag `archive/<branch>` on its last
-  commit (restored by `git push origin archive/<branch>:refs/heads/<branch>`). A branch with an
-  open pull request is never deleted. A younger branch is listed with the day it will go. The
+- `routines/ci-autofix.md`, section 5, step 4: a pull request with no commit for 7 days,
+  Renovate's apart and whoever opened it, that the round did not merge is closed with a comment
+  saying how to bring it back.
+- Step 5 "Every remote branch": a branch with no commit for 7 days is deleted, whoever owns it
+  and merged or not. A merged one is deleted outright; an unmerged one is first archived under a
+  tag `archive/<branch>` on its last commit (restored by
+  `git push origin archive/<branch>:refs/heads/<branch>`), and the tag is deleted after 30 days.
+  A younger branch or pull request is listed with the day it will go. The
   standing authorisation, the "never" list (a person's branch is still never pushed to, rerun or
   merged; no tag but `archive/*`), the limits (the oldest first) and the report's Branches part
   follow.
 - `rules/16-routines.md`: the routine's line in the table says so.
 
 ### Upgrade
-- **review** (machines that run `ci-autofix`): the round now deletes people's branches idle for
-  a week. Tell the people who push to the repositories; a branch to keep gets a pull request,
-  even a draft. Then re-render the routine's prompt as for 0.24.0 and replace the task's prompt
+- **review** (machines that run `ci-autofix`): the round now closes people's pull requests and
+  deletes their branches after a week without a commit. Tell the people who push to the
+  repositories; work to keep gets a commit within the week. Then re-render the routine's prompt as for 0.24.0 and replace the task's prompt
   with it (on a server host, its `prompt.md`; `detect.sh` is unchanged). Check:
   `grep -c "older than 7 days, whoever owns it" <prompt>` is 1, and the next daily round's
   Branches part names the branches deleted and the `archive/*` tags created.
