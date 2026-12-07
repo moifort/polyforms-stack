@@ -11,6 +11,32 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.26.0 (2026.12.07)
+
+The board must match production: the parent answers for it, ticket by ticket and through a
+daily audit run by a reserve.
+
+### Changed
+- `rules/18-design.md`, "Comments on the board", new rule 9 "The parent answers for the board
+  matching production": what "up to date" means (every shipped screen has a production
+  artboard drawn from the source and a real capture; prototyping zone and archived variants
+  exempt), the per-ticket check (the child's report names its artboards, the parent compares
+  them with the merged commits by reading the board's files), and the audit (at every lull
+  before a push and at least daily, by a reserve; output « artboard · what lags · fixed / left
+  and why »). The closing line now says every child brief asks for the artboards in the report.
+
+### Upgrade
+- **safe** (projects with a design board): in the project's `CLAUDE.md`, in the workflow rule
+  on board comment sessions, add a paragraph « The parent answers for the board matching
+  production » carrying rule 9 (per-ticket check before recycling a child, audit at every lull
+  before a push and at least once a day, one-line report to the person), linking
+  `docs/board.md`. In `docs/board.md`, next to « The parent checks that every ticket it hands
+  out is handled », add a section « The board matches production » with the three parts of
+  rule 9 (definition, per-ticket check, audit and its table). In `docs/reserve-brief.md`, add
+  a line: the report names the artboards brought up to date. Check:
+  `grep -c "board matching production" CLAUDE.md` is 1 and
+  `grep -c "artboard · what lags" docs/board.md` is 1.
+
 ## 0.25.0 (2026.12.07)
 
 The CI and pull requests routine's daily round keeps a repository to its default branch and a

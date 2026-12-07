@@ -146,7 +146,22 @@ A comment the person sends to Claude from the board is a ticket, handled in a se
      something to show the person or a question for them, since every turn it ends wakes the
      parent.
 
-Every child brief restates rules 2 to 4 and 7; rules 6 and 8 are the parent's own.
+9. **The parent answers for the board matching production.** "Up to date" means every screen
+   shipped on the default branch has a production artboard drawn from the app's source and a
+   real capture; the prototyping zone and archived variants are exempt.
+   - **Per ticket**: a UI ticket is not closed until the board shows what was merged. The
+     child's report names the artboards it brought up to date; the parent checks them against
+     the merged commits by reading the board's files (read-only: no render, no capture) before
+     it recycles the child. A screen changed in the app with no artboard changed goes back to
+     the child.
+   - **The audit**: at every lull before a push, and at least once a day, a reserve goes through
+     the production artboards page by page against the app's source and fresh captures. It
+     redraws what lags when the fix is only redrawing shipped code; anything that needs a
+     design choice is listed for the person instead. Its report is one table, « artboard · what
+     lags · fixed / left and why », and the parent tells the person in one line what lagged.
+
+Every child brief restates rules 2 to 4 and 7, and that its report names the artboards it
+updated (rule 9); rules 6, 8 and 9 are the parent's own.
 
 ## Mockups
 
