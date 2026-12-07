@@ -11,6 +11,30 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.25.0 (2026.12.07)
+
+The CI and pull requests routine's daily round deletes any branch left idle for a week, a
+person's included; an unmerged one is archived under a tag first.
+
+### Changed
+- `routines/ci-autofix.md`, section 5, step 5 "Every remote branch": a branch with no open pull
+  request and no commit for 7 days is deleted, whoever owns it and merged or not. A merged one is
+  deleted outright; an unmerged one is first archived under a tag `archive/<branch>` on its last
+  commit (restored by `git push origin archive/<branch>:refs/heads/<branch>`). A branch with an
+  open pull request is never deleted. A younger branch is listed with the day it will go. The
+  standing authorisation, the "never" list (a person's branch is still never pushed to, rerun or
+  merged; no tag but `archive/*`), the limits (the oldest first) and the report's Branches part
+  follow.
+- `rules/16-routines.md`: the routine's line in the table says so.
+
+### Upgrade
+- **review** (machines that run `ci-autofix`): the round now deletes people's branches idle for
+  a week. Tell the people who push to the repositories; a branch to keep gets a pull request,
+  even a draft. Then re-render the routine's prompt as for 0.24.0 and replace the task's prompt
+  with it (on a server host, its `prompt.md`; `detect.sh` is unchanged). Check:
+  `grep -c "older than 7 days, whoever owns it" <prompt>` is 1, and the next daily round's
+  Branches part names the branches deleted and the `archive/*` tags created.
+
 ## 0.24.0 (2026.12.06)
 
 The CI and pull requests routine's daily round covers every remote branch, pull request or not,
