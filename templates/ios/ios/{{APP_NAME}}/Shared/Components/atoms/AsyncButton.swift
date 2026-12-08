@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// A button whose action takes time on the network: it shows a spinner in place
-/// of its label from the tap until the call settles, and refuses a second tap
-/// meanwhile. Every call to action that waits on a server goes through this or
-/// its toolbar sibling, so no tap is ever answered by nothing.
+/// A button whose next step waits on the server (a save, a sign-in, a
+/// connection, a payment): from the tap until the call settles it refuses a
+/// second tap and, past 300 ms, shows the shared working state
+/// (`actionWorking`): its label turns into `WorkingRing`. Never greyed, never
+/// `.disabled`, never the system spinner.
 ///
-/// The label keeps its width while the spinner shows, so a row of buttons does
-/// not shuffle when one of them is working.
+/// A button that needs no answer (adding to a list, a favourite, a mark) is a
+/// plain `Button`: it draws its done state on the tap, sends the request
+/// behind, and puts the old state back if the server refuses.
 struct AsyncButton<Label: View>: View {
     var role: ButtonRole? = nil
     let action: () async -> Void
@@ -30,17 +32,12 @@ struct AsyncButton<Label: View>: View {
             isInProgress = true
             Task {
                 await action()
-                isInProgress = false
+                withAnimation(.snappy) { isInProgress = false }
             }
         } label: {
-            ZStack {
-                label().opacity(isInProgress ? 0 : 1)
-                if isInProgress {
-                    ProgressView()
-                }
-            }
+            WorkingLabel(label: label)
         }
-        .disabled(isInProgress)
+        .actionWorking(isInProgress)
     }
 }
 

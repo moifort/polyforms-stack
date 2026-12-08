@@ -35,16 +35,16 @@ struct FirstNamePage: View {
 
             Spacer()
 
+            // Saving the name waits on the server: the shared working state,
+            // never greyed while it works (only an empty name disables it).
             Button(action: onNext) {
-                ZStack {
-                    Text("Continuer").opacity(isSaving ? 0 : 1)
-                    if isSaving { ProgressView() }
-                }
-                .frame(maxWidth: .infinity)
+                WorkingLabel { Text("Continuer") }
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .disabled(trimmed.isEmpty || isSaving)
+            .disabled(trimmed.isEmpty)
+            .actionWorking(isSaving)
             .accessibilityIdentifier("onboarding-firstname-next")
         }
         .padding()

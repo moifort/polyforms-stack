@@ -27,6 +27,10 @@ The board and the app are always in sync.
 - **Inside the prototyping zone**, it is board-only exploration until the person says to build it.
 - A change that reaches the code by another route (a fix, a refactor) is mirrored on the board in
   the same task.
+- **A button is drawn in the state it really takes**: one that needs no answer shows its done
+  state straight after the tap, never a ring; one whose next step waits on the server shows the
+  shared working state, the same on every artboard
+  ([10-ios.md](10-ios.md#buttons-act-at-once-or-the-ring)).
 - **One element, every screen**: changing a badge, a label, a button or a component on one
   artboard changes it on every artboard that shows it.
 - A production component is drawn from its SwiftUI source and a real capture, never copied from

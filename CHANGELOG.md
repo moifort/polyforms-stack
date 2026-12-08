@@ -11,6 +11,50 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.27.0 (2026.12.08)
+
+Two kinds of button: one that needs no answer acts at once, and only one whose next step waits
+on the server shows the ring, the one working state every button shares. The template's async
+buttons no longer swap in the system spinner nor disable themselves.
+
+### New
+- `templates/ios/…/Shared/Components/atoms/WorkingRing.swift`: `WorkingRing` (a thin turning
+  ring in the label's colour), `WorkingLabel`, `WorkingAccessory` (a row's trailing ring),
+  `.actionWorking(_:)` and `settleWorking` (ring after 300 ms, held 0.5 s at least, taps
+  ignored, nothing greyed).
+
+### Changed
+- `rules/10-ios.md`: new section "Buttons: act at once, or the ring". A button that needs no
+  answer (add to a list, mark read, favourite, follow) draws its done state on the tap, sends
+  the request behind, and rolls back with a shake if refused, with no ring. The ring is only
+  for a button whose next step waits on the server (a save in a sheet, a sign-in, a
+  connection, a payment, a page opened with what comes back); there, never greyed, never
+  `.disabled`, never `ProgressView` in a button. "Screen, page, action", "Loading and failures"
+  and "Shared components" point at it.
+- `rules/18-design.md`, "Board first, the app in sync": a button is drawn on the board in the
+  state it really takes.
+- `skills/ios-feature/SKILL.md`, "Loading rules in code": the two kinds of button.
+- Template `AsyncButton` / `AsyncToolbarButton`: the label in `WorkingLabel` with
+  `.actionWorking` instead of `ProgressView()` + `.disabled`; `AsyncToolbarButton` gains
+  `showsRing` (false for a bar action that needs no answer). `DeleteAccountButton` and
+  `FirstNamePage` use the shared working state; `FirstNamePage` stays disabled only for an
+  empty name.
+
+### Upgrade
+- `buttons-act-or-ring` (**review**, ios), `migrations/0.27.0/buttons-act-or-ring.md`. Copy `WorkingRing.swift` into
+  `ios/<App>/Shared/Components/atoms/`, replace `AsyncButton.swift` and
+  `AsyncToolbarButton.swift` with the template's (keep app additions on top). Then find the
+  offending buttons with `grep -rnE 'ProgressView\(\)' ios/ --include=*.swift` (fix those inside a
+  `Button` label, keep page and list loaders) and
+  `grep -rnE '\.disabled\((is)?(InProgress|Working|Saving|Deleting|Submitting)' ios/ --include=*.swift`
+  (drop the disable on a working button; a page disabled while it saves is outside this rule).
+  Sort each button: needs no answer → plain `Button`, optimistic local state, rollback with a
+  shake on refusal (`AsyncToolbarButton(showsRing: false)` in a bar); waits on the server →
+  `WorkingLabel { … }` + `.actionWorking(isWorking)`, or `WorkingAccessory()` in a row. Add the
+  two-kinds rule to the project's iOS guide. Verify: the migration's `check` passes, the iOS
+  Release compile is green, and on the simulator a sheet save shows the ring only past 300 ms
+  without greying while an add or a favourite changes on the tap.
+
 ## 0.26.0 (2026.12.07)
 
 The board must match production: the parent answers for it, ticket by ticket and through a
