@@ -10,6 +10,7 @@ The rules in `rules/` apply to work on this repository too.
 |---|---|
 | Preflight (typecheck, lint, unit, int, content validation) | `bun run preflight` |
 | Try the CLI on a scratch project | `bun bin/stack.ts init --stacks backend,ios` in an empty folder |
+| Witness project (generate, install this checkout, run its preflight) | `bun run witness` |
 | Cut a version | `bun run release <x.y.z>`, then `git push origin main v<x.y.z>` |
 
 ## A version
@@ -29,8 +30,14 @@ must do, each migration with its risk, or "nothing to do"). Only the parts with 
 
 ## Checks before a version
 
-- A template changed: generate a scratch project with the stacks it touches, and run its
-  preflight (and `bun run ios:build`, `ios:test`, `ios:strings`, `ios:components` for iOS).
+- Before every commit: `bun run preflight`, then `bun run witness` (add `--stacks` for the
+  stacks a change touches, `--keep` to look inside). The witness installs this checkout packed
+  by `bun pm pack`, never `@moifort/stack` from npm: a version cut and not yet pushed is not on
+  the registry, and a witness installed from it either fails to resolve the package or checks
+  the templates against the published CLI instead of this one (both happened, 0.26.0 to 0.28.0).
+  It lives in `build/witness`, outside git, and is deleted once it passes.
+- A template changed: also run the witness's `bun run ios:build`, `ios:test`, `ios:strings` and
+  `ios:components` for iOS (`bun run witness --keep`, then in `build/witness`).
 - `.denylist` stays outside the published files; no project name or identifier in what a
   project receives (`rules/`, `routines/`, `skills/`, `migrations/`, `hooks/`, `templates/`).
 - A rule states what exists. `bun run validate` refuses a link or anchor that does not resolve,
