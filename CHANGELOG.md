@@ -11,6 +11,31 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.28.0 (2026.12.09)
+
+A nightly routine of its own fills what old content records lack, from free sources found in the
+session, never a server job that writes guessed facts.
+
+### New
+- `routines/data-catch-up.md` (backend, nightly at 3:00): at most 200 works a night, extracted
+  read only and grouped by work; values from Open Library, the national library by ISBN and web
+  search, never a paid call; strict rules per field (empty fields only, closed genre list, first
+  publication year, synopsis in one's own words in the reader's language, an edition's ISBN,
+  pages and publisher only when the edition is certain, a cover only for a record with none);
+  a forward-only migration keyed by work, idempotent, one log line per record; merged once CI is
+  green; a state file keeps what was filled and what was not found.
+
+### Changed
+- `routines/daily-health.md` 2c: the old stock is left to `data-catch-up`; health only counts it.
+
+### Upgrade
+- Install the routine on the server host like the other nightly ones (prompt from
+  `stack/routines/data-catch-up.md`, a data directory, a 3:00 timer). A project that runs its own
+  server job to complete records from free catalogues removes it (scheduler job, route, import
+  flag) and clears the flag in the first catch-up migration, as Shiori did on 2026-12-09
+  (migration 56). Verify: `infra/scheduler.tf` holds no completion job, and the first night's
+  report names its pull request.
+
 ## 0.27.0 (2026.12.08)
 
 Two kinds of button: one that needs no answer acts at once, and only one whose next step waits

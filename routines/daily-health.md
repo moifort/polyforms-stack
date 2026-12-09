@@ -91,8 +91,9 @@ bun scripts/data-audit.ts <data dir>/data-audit/$(date +%F).json
 - Some gaps are by design (a series catalogue written only when a reader first opens it, a field
   only one source fills): read the domain's types before calling one a defect.
 - A code cause goes through step 4 like any other. A data repair is a forward-only migration in
-  that pull request; merging or deleting a reader's records is only proposed. A check that proves
-  a false positive in the script is fixed in the script, the same way.
+  that pull request (the old stock is filled by the [data-catch-up](data-catch-up.md) routine); merging or deleting a reader's records is only
+  proposed. A check that proves a false positive in the script is fixed in the script, the same
+  way.
 - Name records by reader id and title, never an email or a name. Keep the last 14 files.
 
 ## 3. Monitoring

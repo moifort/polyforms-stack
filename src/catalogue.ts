@@ -17,6 +17,7 @@ export const RULE_STACKS: Record<string, Stack[]> = {
 export const ROUTINE_STACKS: Record<string, Stack[]> = {
   'android-catch-up.md': ['android'],
   'daily-health.md': ['backend'],
+  'data-catch-up.md': ['backend'],
   'deprecations.md': ['backend', 'ios'],
   'e2e-nightly.md': ['android'],
   'ios-disk-cleanup.md': ['ios'],
