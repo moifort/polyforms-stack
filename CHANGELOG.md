@@ -23,7 +23,8 @@ session, never a server job that writes guessed facts.
   publication year, synopsis in one's own words in the reader's language, an edition's ISBN,
   pages and publisher only when the edition is certain, a cover only for a record with none);
   a forward-only migration keyed by work, idempotent, one log line per record; merged once CI is
-  green; a state file keeps what was filled and what was not found.
+  green; a state file keeps what was filled and what was not found; the report opens on a
+  before/after review (stock per field measured before and after the deploy, ten records).
 
 ### Changed
 - `routines/daily-health.md` 2c: the old stock is left to `data-catch-up`; health only counts it.

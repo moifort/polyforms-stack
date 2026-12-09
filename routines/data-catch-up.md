@@ -65,7 +65,14 @@ refused value, idempotent. Then the project's checks before commit, a worktree o
 `claude/catch-up-<date>`, the pull request, every check green, merge, and `main` followed to the
 end of its deploy with the migration's line in its log.
 
-## 5. Report (in the person's language, short)
-Per field, the works and records filled with the source split; ten records before and after;
-what stays empty and why; the cost (none: how many free calls); the pull request, its merge and
-the migration number. A night with nothing left to fill says so in one line.
+## 5. Report (in the person's language, short): before and after
+- **Stock before and after**, one table, one row per field: records missing it before the night,
+  filled, still missing it after the deploy. "After" is measured: once the migration ran, read the
+  collection again (the audit script when there is one). Keep each night's figures in the state
+  file and compare with the previous night.
+- **Ten records before and after**, field by field (reader id and title, never an email or a
+  name).
+
+Then the source split per field, what stays empty and why, the cost (none: how many free calls),
+the pull request, its merge and the migration number. A night with nothing left to fill gives the
+table and one line.
