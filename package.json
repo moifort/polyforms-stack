@@ -1,6 +1,6 @@
 {
   "name": "@moifort/stack",
-  "version": "0.28.0",
+  "version": "0.28.1",
   "description": "The Polyforms stack: rules, skills, hooks, routines and templates for a Firebase + iOS app, versioned and upgraded through Renovate.",
   "license": "MIT",
   "repository": "github:moifort/polyforms-stack",
@@ -28,7 +28,8 @@
     "lint:fix": "bunx biome check --write",
     "validate": "bun src/validate-content.ts",
     "preflight": "bun run typecheck && bun run lint && bun run test:unit && bun run test:int && bun run validate",
-    "release": "bun scripts/release.ts"
+    "release": "bun scripts/release.ts",
+    "witness": "bun scripts/witness.ts"
   },
   "dependencies": {
     "semver": "7.7.2",
