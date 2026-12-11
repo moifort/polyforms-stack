@@ -11,6 +11,26 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.29.0 (2026.12.11)
+
+The parent's honest opinion widens: on every message, on features as much as on technique, and
+against the person when it must.
+
+### Changed
+- `rules/18-design.md` (comments on the board): the parent owes its opinion on every message of
+  the person, whether it asks for a screen, a behaviour, a product idea or a technical choice;
+  it contradicts the person plainly when it thinks they are wrong, with what it would do
+  instead; a reply that only agrees and dispatches is a fault; the person decides and the
+  decision is then carried out without being reopened; the children hold the same line.
+
+### Upgrade
+- `opinion-contradicts-the-person` (**safe**, any), `migrations/0.29.0/opinion-contradicts-the-person.md`,
+  only for a project with a board and reserve sessions: add the paragraph it quotes to the orchestrator rule of
+  `CLAUDE.md` (after "nor agrees by default"), to `docs/board.md` (after the honest-opinion
+  paragraph) and to the "Give your honest opinion" bullet of `docs/reserve-brief.md`. Verify:
+  `grep -n "agrees and dispatches" CLAUDE.md docs/board.md` answers one line per file, and
+  `grep -n "features as much as" docs/reserve-brief.md` one line.
+
 ## 0.28.1 (2026.12.09)
 
 The lib's own witness check works again. Nothing a project receives changed.
