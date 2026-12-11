@@ -24,7 +24,14 @@ session so that its reports land in the Claude app.
   clone, a pre-push hook that only lets `gemini/*` branches out, and an SSH forced command
   (`agy-gate`) that the Claude container calls through `gemini.sh` (`run`, `usage`, `models`,
   `sync`). Copied by hand to the host, never by `stack init`. Its README holds the owner's own
-  steps (subscription, sign-in, a fine-grained token) and the limits.
+  steps (subscription, sign-in, a fine-grained token) and the limits. `run` and `sync` wait for
+  each other (`flock`), so several sessions can share the one clone and the plan's quota.
+- `routines/gemini-audit.md` (server, nightly 23:30): Gemini audits one theme a night in rotation
+  (performance, security, backend code, frontend code); Claude verifies every finding, has Gemini
+  fix the most severe safe one on a `gemini/audit-*` branch, reviews the diff and merges once every
+  check is green. Never a visible UI change, a data migration, a paid call, CI, secrets or the
+  cold start. Skips findings the nightly Claude audit already holds, and stops under 30 % of the
+  five-hour quota.
 
 ### Changed
 - `rules/18-design.md` (comments on the board): the parent owes its opinion on every message of
@@ -41,7 +48,11 @@ session so that its reports land in the Claude app.
   `grep -n "agrees and dispatches" CLAUDE.md docs/board.md` answers one line per file, and
   `grep -n "features as much as" docs/reserve-brief.md` one line.
 - `templates/pi6/holygemini/`: nothing to do in projects. On the server host, follow its README to
-  add the container; no routine uses it yet.
+  add the container, or copy the new `agy-gate` into a running one (`docker cp`, root, 755).
+- `routines/gemini-audit.md` (**safe**, server): only for a project whose host runs `holygemini`.
+  Install it like `nightly-audit` (prompt from the routine with the host's paths, `tache.env`,
+  a timer at 23:30, `systemctl enable --now`). Verify: `systemctl list-timers
+  'tache@<app>-gemini-audit*'` shows the next run.
 
 ## 0.28.1 (2026.12.09)
 

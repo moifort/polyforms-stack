@@ -10,7 +10,7 @@ ARG AGY_URL=https://storage.googleapis.com/antigravity-public/antigravity-cli/1.
 ARG AGY_SHA512=a3fd0c0844122e9c49471dca97064a34767291243466465be87ade0a258c2f3f36b206b3d0b3c4d281464a8541f56f8675c179952bb258b75d018b95e4d2bf23
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl git tmux jq less procps tini \
+      ca-certificates curl git tmux jq less procps tini unzip \
       dbus dbus-x11 gnome-keyring libsecret-tools openssh-server \
  && mkdir -p -m 755 /etc/apt/keyrings \
  && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
@@ -25,6 +25,14 @@ RUN curl -fsSL -o /tmp/agy.tar.gz "$AGY_URL" \
  && mkdir -p /opt/agy && tar -xzf /tmp/agy.tar.gz -C /opt/agy antigravity \
  && chmod 755 /opt/agy/antigravity && ln -s /opt/agy/antigravity /usr/local/bin/agy \
  && rm /tmp/agy.tar.gz
+
+# Bun, pinned to the version the Claude container runs, so the agent can run the project's tests.
+ARG BUN_VERSION=1.4.4
+ARG BUN_SHA256=baa6bb36f51d6e58561e02bbea825038a9df454f673d6d776e8bbf86f8c7850e
+RUN curl -fsSL -o /tmp/bun.zip "https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERSION}/bun-linux-aarch64.zip" \
+ && echo "$BUN_SHA256  /tmp/bun.zip" | sha256sum -c - \
+ && unzip -q /tmp/bun.zip -d /tmp && install -m 755 /tmp/bun-linux-aarch64/bun /usr/local/bin/bun \
+ && ln -s /usr/local/bin/bun /usr/local/bin/bunx && rm -rf /tmp/bun.zip /tmp/bun-linux-aarch64
 
 RUN useradd -m -u 1001 -s /bin/bash gemini
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
