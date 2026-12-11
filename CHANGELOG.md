@@ -32,6 +32,10 @@ session so that its reports land in the Claude app.
   check is green. Never a visible UI change, a data migration, a paid call, CI, secrets or the
   cold start. Skips findings the nightly Claude audit already holds, and stops under 30 % of the
   five-hour quota.
+- `templates/pi6/holygemini/README.md`, "Handing Neon a task": how to give Neon a task the person
+  follows: agree the method and merge rule first, check the quota, a self-contained brief file, an
+  inventory before any deletion, one pull request per area, the session started with
+  `lancer-session-code.sh` and answered through Remote Control or `tmux send-keys`.
 
 ### Changed
 - `rules/18-design.md` (comments on the board): the parent owes its opinion on every message of

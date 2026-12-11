@@ -54,6 +54,45 @@ From a Claude session in the Claude container:
     /opt/taches/gemini.sh run --model gemini-4-neon-high --mode plan --json < prompt.md
     /opt/taches/gemini.sh usage
 
+## Handing Neon a task (a session the person follows)
+
+Neon's sessions never show in the Claude app, so a task for Neon is always a **Claude session in
+the Claude container that drives it**: Claude briefs Neon, verifies what it says in the code,
+reviews its diffs and reports to the person; Neon inventories and codes. Used on 2026-12-11 for a
+server performance pass and a dead-code cleanup.
+
+1. **Agree the method with the person first**: the target and its measure (reads per request,
+   lines removed…), what is untouchable (schema fields outside the deprecation runbook,
+   migrations, data still on production records, visible UI, CI, infra, secrets), and the merge
+   rule: Claude merges once every check is green (a measurable, behaviour-neutral change), or
+   **every pull request waits for the person's word** (deletions, refactors: a green CI only
+   proves what the tests cover).
+2. **Quota**: `gemini.sh usage` before anything. Size the task to it (one `--mode plan` run per
+   area rather than one for the whole code base) and say so if it would exhaust the week; the
+   nightly `gemini-audit` needs 15 % of the week left.
+3. **Brief file** in the task data folder (`~/.claude/taches-donnees/<task>/brief.md`), written in
+   the person's language, self-contained: the person's words, who does what (Neon only through
+   `gemini.sh run`, a fresh conversation every run, so each prompt carries the whole context;
+   Claude's clone read-only), the steps, the deliverable files (`inventory.md`, `state.md`) a
+   Mac session can read, the untouchable list, the checks Neon runs in its clone before a push,
+   at most 3 rounds with Neon per pull request, and the stop points where Claude waits for the
+   person.
+4. **Inventory before code** for anything that deletes or reshapes: Neon lists in `--mode plan`
+   (file, why, evidence, risk), Claude checks every item in the code and drops what does not hold,
+   the person picks the first area. Then one small pull request per area, `gemini/<task>-<area>`.
+5. **Start it** with the host's launcher, which trusts the folder and opens the session with Remote
+   Control (it shows in the Claude app under the host's environment):
+
+       docker exec -u claude holyclaude /opt/taches/lancer-session-code.sh <id> "<title>" \
+         /workspace/<repo> claude-opus-5-5 /home/claude/.claude/taches-donnees/<task>/brief.md
+
+   Copy the brief in with `docker cp` and `chown claude:claude` it. Never restart `holyclaude` or
+   touch its timers.
+6. **Follow it**: the session waits at its stop points; the person answers it in the Claude app
+   (Remote Control), or the Mac session reads its files over SSH
+   (`docker exec -u claude holyclaude cat …`) and sends the answer with
+   `docker exec -u claude holyclaude tmux send-keys -t code-<id> '<message>' Enter`.
+
 ## Limits
 
 - The token acts as its owner, an admin: no ruleset on `main` can stop it without stopping the
