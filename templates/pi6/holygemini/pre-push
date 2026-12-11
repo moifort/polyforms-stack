@@ -1,0 +1,10 @@
+#!/bin/sh
+# holygemini pushes only gemini/* branches: main and every other ref are refused here.
+# The hard lock is on GitHub (see README); this hook catches mistakes early.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/gemini/*) ;;
+    *) echo "holygemini: push to $remote_ref refused (only gemini/* branches, through a pull request)" >&2; exit 1 ;;
+  esac
+done
+exit 0

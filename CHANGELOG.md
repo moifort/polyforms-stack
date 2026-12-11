@@ -14,7 +14,17 @@ section as its message.
 ## 0.29.0 (2026.12.11)
 
 The parent's honest opinion widens: on every message, on features as much as on technique, and
-against the person when it must.
+against the person when it must. A Gemini container for the server host, driven by a Claude
+session so that its reports land in the Claude app.
+
+### New
+- `templates/pi6/holygemini/`: Google's Antigravity CLI (`agy`, Gemini 4 Neon on a paid Google AI
+  Pro plan) in its own container beside the Claude one, pinned build checked against Google's
+  manifest, OAuth token in a Secret Service keyring that survives restarts, its own user, home and
+  clone, a pre-push hook that only lets `gemini/*` branches out, and an SSH forced command
+  (`agy-gate`) that the Claude container calls through `gemini.sh` (`run`, `usage`, `models`,
+  `sync`). Copied by hand to the host, never by `stack init`. Its README holds the owner's own
+  steps (subscription, sign-in, a fine-grained token) and the limits.
 
 ### Changed
 - `rules/18-design.md` (comments on the board): the parent owes its opinion on every message of
@@ -30,6 +40,8 @@ against the person when it must.
   paragraph) and to the "Give your honest opinion" bullet of `docs/reserve-brief.md`. Verify:
   `grep -n "agrees and dispatches" CLAUDE.md docs/board.md` answers one line per file, and
   `grep -n "features as much as" docs/reserve-brief.md` one line.
+- `templates/pi6/holygemini/`: nothing to do in projects. On the server host, follow its README to
+  add the container; no routine uses it yet.
 
 ## 0.28.1 (2026.12.09)
 

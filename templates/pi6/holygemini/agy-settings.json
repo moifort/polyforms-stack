@@ -1,0 +1,19 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/settings.json",
+  "trustedWorkspaces": ["/workspace/REPO"],
+  "toolPermission": "always-proceed",
+  "artifactReviewPolicy": "always-proceed",
+  "useG1Credits": false,
+  "showTips": false,
+  "showFeedbackSurvey": false,
+  "permissions": {
+    "deny": [
+      "command(git push origin main)",
+      "command(git push --force)",
+      "command(gh pr merge)",
+      "command(gh repo delete)",
+      "command(gh secret)",
+      "write_file(/run/secrets/github_token)"
+    ]
+  }
+}
