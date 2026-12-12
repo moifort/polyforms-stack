@@ -61,6 +61,12 @@ the Claude container that drives it**: Claude briefs Neon, verifies what it says
 reviews its diffs and reports to the person; Neon inventories and codes. Used on 2026-12-11 for a
 server performance pass and a dead-code cleanup.
 
+**The session asked for a Neon task never drives it itself: it starts a child session**
+(`start_session`, fresh context, the task as its brief) and only reads that child's reports (the
+person's word, 2026-12-12). The child is the one that takes the steps below: it shows as its own
+row nested under the asking session, the person can open and steer it, and its reports come back
+on their own instead of the asking session polling the host over SSH.
+
 1. **Agree the method with the person first**: the target and its measure (reads per request,
    lines removed…), what is untouchable (schema fields outside the deprecation runbook,
    migrations, data still on production records, visible UI, CI, infra, secrets), and the merge
@@ -89,7 +95,7 @@ server performance pass and a dead-code cleanup.
    Copy the brief in with `docker cp` and `chown claude:claude` it. Never restart `holyclaude` or
    touch its timers.
 6. **Follow it**: the session waits at its stop points; the person answers it in the Claude app
-   (Remote Control), or the Mac session reads its files over SSH
+   (Remote Control), or the child session reads its files over SSH
    (`docker exec -u claude holyclaude cat …`) and sends the answer with
    `docker exec -u claude holyclaude tmux send-keys -t code-<id> '<message>' Enter`.
 

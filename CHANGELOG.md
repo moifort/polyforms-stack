@@ -35,7 +35,9 @@ session so that its reports land in the Claude app.
 - `templates/pi6/holygemini/README.md`, "Handing Neon a task": how to give Neon a task the person
   follows: agree the method and merge rule first, check the quota, a self-contained brief file, an
   inventory before any deletion, one pull request per area, the session started with
-  `lancer-session-code.sh` and answered through Remote Control or `tmux send-keys`.
+  `lancer-session-code.sh` and answered through Remote Control or `tmux send-keys`. The session
+  asked for a Neon task never drives it itself: it starts a child session that does, and reads
+  its reports.
 
 ### Changed
 - `rules/18-design.md` (comments on the board): the parent owes its opinion on every message of
