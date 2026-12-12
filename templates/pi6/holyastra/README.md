@@ -11,8 +11,10 @@ copies this folder; it is copied by hand to the host.
 
 - `Dockerfile`: `debian:bookworm-slim`, git, gh (cli.github.com apt), tmux, ripgrep, bubblewrap,
   OpenSSH, tini; `codex` pinned (OpenAI's `codex-aarch64-unknown-linux-musl.tar.gz`, sha256 from
-  the GitHub release page), root-owned in `/opt/codex` so `codex update` cannot replace it. About
-  780 MB, a few MB of memory at rest. Upgrade: bump `CODEX_VERSION` and `CODEX_SHA256` from
+  the GitHub release page) with `codex-code-mode-host` beside it (its own asset: without it every
+  tool call fails, « Code Mode is unavailable »), root-owned in `/opt/codex` so `codex update`
+  cannot replace them. About 840 MB, a few MB of memory at rest, about 200 MB during a run.
+  Upgrade: bump `CODEX_VERSION`, `CODEX_SHA256` and `CODEX_HOST_SHA256` from
   `https://github.com/openai/codex/releases` (stable `rust-v*` tags only), and the image tag in
   `compose.yaml`. No Bun: add it as `holygemini` does the day Astra must run the project's tests.
 - User `astra` (uid 1002), home and clone in their own volumes; nothing shared with the Claude
