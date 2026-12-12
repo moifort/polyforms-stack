@@ -1,0 +1,15 @@
+# Unprivileged sshd run by the user astra: one key (holyclaude's), one forced command (astra-gate).
+Port 2223
+HostKey /home/astra/.ssh/host_ed25519
+PidFile /home/astra/.run/sshd.pid
+AuthorizedKeysFile /home/astra/.ssh/authorized_keys
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+UsePAM no
+AllowUsers astra
+PermitTTY no
+AllowTcpForwarding no
+X11Forwarding no
+PermitUserEnvironment no
+ForceCommand /usr/local/bin/astra-gate

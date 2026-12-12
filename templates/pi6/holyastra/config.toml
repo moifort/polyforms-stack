@@ -1,0 +1,21 @@
+# ~/.codex/config.toml in holyastra. Replace REPO with the clone's folder.
+model = "gpt-6.3-astra"
+model_reasoning_effort = "high"
+# Unattended: nobody answers a prompt. astra-gate picks the sandbox per run (--mode).
+approval_policy = "never"
+sandbox_mode = "read-only"
+# The sign-in lives in ~/.codex/auth.json (home volume); there is no keyring in the container.
+cli_auth_credentials_store = "file"
+forced_login_method = "chatgpt"   # the subscription, never an API key
+# The binary is pinned and root-owned: no update check, no analytics.
+check_for_update_on_startup = false
+web_search = "disabled"
+# The repository speaks through its CLAUDE.md when it has no AGENTS.md.
+project_doc_fallback_filenames = ["CLAUDE.md"]
+project_doc_max_bytes = 65536
+
+[analytics]
+enabled = false
+
+[projects."/workspace/REPO"]
+trust_level = "trusted"

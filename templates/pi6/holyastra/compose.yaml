@@ -1,0 +1,35 @@
+# holyastra on the server host: OpenAI Codex CLI (GPT-6.3 Astra) for audit / review work.
+# Signed in to the user's ChatGPT subscription (device-code OAuth, token in ~/.codex/auth.json).
+# Deployed in /srv/stack/holyastra; data in /srv/appdata/holyastra. Separate from holyclaude and
+# holygemini: own user (uid 1002), own home, own clone of the project, no Docker socket, no USB,
+# no shared volume.
+name: holyastra
+services:
+  holyastra:
+    build: .
+    image: holyastra:codex-0.177.3
+    container_name: holyastra
+    hostname: holyastra
+    restart: unless-stopped
+    init: false            # tini is the entrypoint
+    mem_limit: 1536m       # holyclaude keeps 6g, holygemini 2g; the two runners never work at once
+    memswap_limit: 2g
+    cpus: 2
+    network_mode: bridge
+    # Codex's sandbox (bubblewrap) needs to create a user namespace, which Docker's default seccomp
+    # profile refuses to a process without CAP_SYS_ADMIN. The profile is lifted, and in exchange
+    # the container holds no capability at all and can gain none (no setuid).
+    security_opt:
+      - seccomp=unconfined
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      # astra-gate for holyclaude only: published on the docker0 gateway, unreachable from the LAN.
+      - "172.17.0.1:2223:2223"
+    volumes:
+      - /srv/appdata/holyastra/home:/home/astra            # Codex config, sign-in, sessions
+      - /srv/appdata/holyastra/workspace:/workspace        # its own clone(s)
+      - /srv/appdata/holyastra/secrets/github_token:/run/secrets/github_token:ro   # 600, uid 1002
+    environment:
+      - TZ=Europe/Paris

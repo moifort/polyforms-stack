@@ -1,0 +1,35 @@
+#!/bin/bash
+# The subscription's plan and what is left of its quota, without the interactive screen
+# (/status and /usage exist only there): asks Codex's own app server, over stdio, for
+# account/read and account/rateLimits/read. `astra-usage --json` prints the two raw answers.
+set -euo pipefail
+codex login status >/dev/null 2>&1 || { echo "astra-usage: not signed in (codex login --device-auth)" >&2; exit 1; }
+coproc CX { exec codex app-server 2>/dev/null; }
+trap 'kill "$CX_PID" 2>/dev/null || true' EXIT
+printf '%s\n' \
+  '{"id":0,"method":"initialize","params":{"clientInfo":{"name":"astra-usage","title":"astra-usage","version":"1"}}}' \
+  '{"method":"initialized"}' \
+  '{"id":1,"method":"account/read","params":{"refreshToken":false}}' \
+  '{"id":2,"method":"account/rateLimits/read"}' >&"${CX[1]}"
+ACCOUNT=""; LIMITS=""
+while IFS= read -r -t 30 LINE <&"${CX[0]}"; do
+  case "$(jq -r '.id // empty' <<< "$LINE" 2>/dev/null)" in
+    1) ACCOUNT=$LINE ;;
+    2) LIMITS=$LINE ;;
+  esac
+  [ -n "$ACCOUNT" ] && [ -n "$LIMITS" ] && break
+done
+[ -n "$LIMITS" ] || { echo "astra-usage: no answer from codex app-server" >&2; exit 1; }
+if [ "${1:-}" = --json ]; then jq -c . <<< "$ACCOUNT"; jq -c . <<< "$LIMITS"; exit 0; fi
+jq -r '.error.message // empty | "astra-usage: \(.)"' <<< "$LIMITS" | grep . >&2 && exit 1
+jq -r '.result.account | "Account: \(.type // "?")  plan: \(.planType // "?")"' <<< "$ACCOUNT"
+# One line per limit (the plan's own, then any per-model one) and per window (5 h, week).
+jq -r '
+  def window(name): select(. != null)
+    | "  \(name) (\((.windowDurationMins // 0) / 60 | floor) h): \(100 - .usedPercent | floor) % left, used \(.usedPercent | floor) %, resets \(.resetsAt | if . then (. | strflocaltime("%a %d %b %H:%M")) else "?" end)";
+  [.result.rateLimits] + [(.result.rateLimitsByLimitId // {}) | to_entries[] | .value]
+  | unique_by(.limitId)[]
+  | "\(.limitName // .limitId // "plan") [\(.planType // "?")]\(if .rateLimitReachedType then "  REACHED: \(.rateLimitReachedType)" else "" end)",
+    (.primary | window("primary")), (.secondary | window("secondary")),
+    (.credits | select(. != null) | "  credits: \(if .unlimited then "unlimited" elif .hasCredits then (.balance // "?") else "none" end)")
+' <<< "$LIMITS"

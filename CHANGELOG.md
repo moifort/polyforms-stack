@@ -11,6 +11,43 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.31.0 (2026.12.12)
+
+Astra (OpenAI's GPT-6.3 Astra, through the Codex CLI) runs on the server host beside Neon, on the
+owner's ChatGPT subscription, driven by a Claude session over SSH like Neon is; the two runners
+never work at the same time.
+
+### New
+- `templates/pi6/holyastra/`: the container (`Dockerfile`, `compose.yaml`, `entrypoint.sh`,
+  `sshd_config`), Codex CLI 0.177.3 pinned from OpenAI's GitHub release (sha256 checked,
+  root-owned), user `astra` (uid 1002) with its own home and clone; `astra-gate` (forced command:
+  `run`, `usage`, `models`, `sync`), `astra.sh` (its client in the task folder), `astra-usage`
+  (the plan and the five-hour and weekly quota, read from Codex's own app server), `pre-push`
+  (only `astra/*` branches), `AGENTS.md` and `config.toml` (`gpt-6.3-astra` at `high`, no
+  approvals, ChatGPT sign-in forced, never an API key). `run --mode plan` runs in Codex's
+  read-only sandbox, which needs `seccomp=unconfined`: the container drops every capability and
+  sets `no-new-privileges` in exchange. The README says how to hand Astra a task: Neon's method,
+  dry runs in `--mode plan` until the person gives Astra a role.
+
+### Changed
+- `templates/pi6/holygemini/gemini.sh`: `run` and `sync` take the runners' lock
+  (`flock /home/claude/.claude/runners.lock`, up to 3 h), the one `astra.sh` takes. A Neon run,
+  the nightly `gemini-audit` included, waits while an Astra run works, and the other way round.
+  `usage` and `models` never wait.
+
+### Upgrade
+- **safe**, server host only, for a project that runs `holygemini`: copy the new
+  `templates/pi6/holygemini/gemini.sh` over `/srv/stack/holyclaude/taches/gemini.sh` (and
+  `/srv/stack/holygemini/gemini.sh`). Verify:
+  `docker exec -u claude holyclaude /opt/taches/gemini.sh usage` prints the quota, and
+  `grep -c runners.lock /srv/stack/holyclaude/taches/gemini.sh` answers 1. Nothing else changes
+  until Astra is installed; the lock costs nothing while only Neon runs.
+- Installing Astra is optional: follow `templates/pi6/holyastra/README.md` (Install, then the
+  owner's steps: a ChatGPT Plus plan or above, `codex login --device-auth` after turning on
+  device-code sign-in in ChatGPT's Security settings, a fine-grained GitHub token). Verify:
+  `/opt/taches/astra.sh usage` names the plan and its two windows, and
+  `/opt/taches/astra.sh models` lists `gpt-6.3-astra`.
+
 ## 0.29.0 (2026.12.11)
 
 The parent's honest opinion widens: on every message, on features as much as on technique, and

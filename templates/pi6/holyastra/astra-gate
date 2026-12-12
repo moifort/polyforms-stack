@@ -1,0 +1,65 @@
+#!/bin/bash
+# The only command holyclaude may run here over SSH (forced command in authorized_keys).
+# Usage (from holyclaude): ssh holyastra <verb> [options] < prompt.md
+#   run [--model M] [--effort E] [--mode plan|accept-edits] [--timeout 30m] [--json] [--repo NAME]
+#       runs `codex exec` in /workspace/<repo>, prompt read from stdin
+#       plan: Codex's read-only sandbox (no write anywhere, no network for the commands it runs)
+#       accept-edits: no Codex sandbox, the container is the boundary (its workspace-write
+#       sandbox keeps .git read-only, so it could neither commit nor push)
+#   usage | models | sync [--repo NAME]   (sync: fetch, switch the clone to a clean origin/main)
+# run and sync wait for each other (flock, up to 3 h).
+# --repo may be left out when /workspace holds a single clone.
+set -euo pipefail
+. /etc/profile.d/astra-env.sh
+read -r -a ARGS <<< "${SSH_ORIGINAL_COMMAND:-}"
+VERB=${ARGS[0]:-}; ARGS=("${ARGS[@]:1}")
+REPO=""; MODEL=""; EFFORT=""; MODE=plan; TIMEOUT=30m; JSON=""
+while [ ${#ARGS[@]} -gt 0 ]; do
+  case "${ARGS[0]}" in
+    --model)   MODEL=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
+    --effort)  EFFORT=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
+    --mode)    MODE=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
+    --timeout) TIMEOUT=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
+    --repo)    REPO=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
+    --json)    JSON=1; ARGS=("${ARGS[@]:1}") ;;
+    *) echo "astra-gate: unknown option ${ARGS[0]}" >&2; exit 2 ;;
+  esac
+done
+case "$VERB" in
+  usage)  exec astra-usage ;;
+  # The catalogue this Codex build knows (slug, default effort, efforts); what the plan really
+  # serves shows in a run: an unknown or refused model fails at once.
+  models) codex debug models | jq -r '.models[] | select(.visibility == "list") | [.slug, .default_reasoning_level, ([.supported_reasoning_levels[].effort] | join(","))] | @tsv'; exit ;;
+  run|sync) ;;
+  *) echo "astra-gate: verbs are run, usage, models, sync" >&2; exit 2 ;;
+esac
+if [ -z "$REPO" ]; then
+  shopt -s nullglob; CLONES=(/workspace/*/.git)
+  [ ${#CLONES[@]} -gt 0 ] || { echo "astra-gate: no clone in /workspace yet" >&2; exit 2; }
+  [ ${#CLONES[@]} -eq 1 ] || { echo "astra-gate: several clones, pass --repo" >&2; exit 2; }
+  REPO=$(basename "$(dirname "${CLONES[0]}")")
+fi
+[[ $REPO =~ ^[a-z0-9-]+$ && -d /workspace/$REPO/.git ]] || { echo "astra-gate: unknown repo $REPO" >&2; exit 2; }
+[[ -z $MODEL || $MODEL =~ ^[A-Za-z0-9._-]+$ ]] || { echo "astra-gate: bad model" >&2; exit 2; }
+[[ -z $EFFORT || $EFFORT =~ ^(low|medium|high|xhigh|max)$ ]] || { echo "astra-gate: bad effort" >&2; exit 2; }
+[[ $MODE =~ ^(plan|accept-edits)$ ]] || { echo "astra-gate: bad mode" >&2; exit 2; }
+[[ $TIMEOUT =~ ^[0-9]+[smh]$ ]] || { echo "astra-gate: bad timeout" >&2; exit 2; }
+cd "/workspace/$REPO"
+# One Codex run or sync at a time: several sessions share this clone and the plan's quota.
+LOCK=(flock -w 10800 "$HOME/.run/codex.lock")
+case "$VERB" in
+  run)
+    PROMPT=$(cat); [ -n "$PROMPT" ] || { echo "astra-gate: empty prompt on stdin" >&2; exit 2; }
+    OPTS=(exec --color never -c approval_policy=never)
+    case "$MODE" in
+      plan)         OPTS+=(--sandbox read-only) ;;
+      accept-edits) OPTS+=(--sandbox danger-full-access) ;;
+    esac
+    [ -n "$MODEL" ] && OPTS+=(--model "$MODEL")
+    [ -n "$EFFORT" ] && OPTS+=(-c "model_reasoning_effort=\"$EFFORT\"")
+    [ -n "$JSON" ] && OPTS+=(--json)
+    # codex exec has no timeout of its own: coreutils ends it (TERM, then KILL 30 s later).
+    printf '%s' "$PROMPT" | "${LOCK[@]}" timeout -k 30 "$TIMEOUT" codex "${OPTS[@]}" - ;;
+  sync)
+    exec "${LOCK[@]}" sh -c 'git fetch -q --prune origin && git switch -q --discard-changes -C main origin/main && git clean -qfd && git log --oneline -1' ;;
+esac
