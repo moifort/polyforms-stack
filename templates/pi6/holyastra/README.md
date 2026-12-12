@@ -105,6 +105,10 @@ before any code, Claude checking every item in the code. What differs:
 - **Quota**: `astra.sh usage` before anything. A Plus plan gives a five-hour window and a weekly
   one; at `high` reasoning, one inventory run of an area costs a visible share of the five-hour
   window. One `--mode plan` run per area, never one for the whole code base.
+- **Astra reads the whole clone, refs included.** On 2026-12-12, detached at an older commit to
+  redo Neon's inventory, it saw the local `main` 24 commits ahead and reviewed that instead (it
+  said so). To pin a review to a commit, `sync` first, then detach the clone there and delete the
+  local `main` (`git branch -D main`); the next `sync` recreates it.
 - **Each run is a fresh conversation** (`codex exec`): every prompt carries the whole context.
   The repository's `CLAUDE.md` is loaded by Codex itself on every run.
 - **Reading a run**: with `--json`, the answer is the last
