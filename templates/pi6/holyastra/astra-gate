@@ -6,6 +6,8 @@
 #       plan: Codex's read-only sandbox (no write anywhere, no network for the commands it runs)
 #       accept-edits: no Codex sandbox, the container is the boundary (its workspace-write
 #       sandbox keeps .git read-only, so it could neither commit nor push)
+#       --images SET attaches every picture of /workspace/.inbox/SET (put them there first)
+#   put --images SET --name FILE.png|jpg   stores stdin (one picture, 20 MB at most) in that set
 #   usage | models | sync [--repo NAME]   (sync: fetch, switch the clone to a clean origin/main)
 # run and sync wait for each other (flock, up to 3 h).
 # --repo may be left out when /workspace holds a single clone.
@@ -13,7 +15,7 @@ set -euo pipefail
 . /etc/profile.d/astra-env.sh
 read -r -a ARGS <<< "${SSH_ORIGINAL_COMMAND:-}"
 VERB=${ARGS[0]:-}; ARGS=("${ARGS[@]:1}")
-REPO=""; MODEL=""; EFFORT=""; MODE=plan; TIMEOUT=30m; JSON=""
+REPO=""; MODEL=""; EFFORT=""; MODE=plan; TIMEOUT=30m; JSON=""; IMAGES=""; NAME=""
 while [ ${#ARGS[@]} -gt 0 ]; do
   case "${ARGS[0]}" in
     --model)   MODEL=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
@@ -22,16 +24,27 @@ while [ ${#ARGS[@]} -gt 0 ]; do
     --timeout) TIMEOUT=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
     --repo)    REPO=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
     --json)    JSON=1; ARGS=("${ARGS[@]:1}") ;;
+    --images)  IMAGES=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
+    --name)    NAME=${ARGS[1]:?}; ARGS=("${ARGS[@]:2}") ;;
     *) echo "astra-gate: unknown option ${ARGS[0]}" >&2; exit 2 ;;
   esac
 done
+INBOX=/workspace/.inbox
+[[ -z $IMAGES || $IMAGES =~ ^[a-z0-9-]+$ ]] || { echo "astra-gate: bad image set" >&2; exit 2; }
 case "$VERB" in
   usage)  exec astra-usage ;;
+  # Pictures for a later run: kept out of the clones, a set per task, replaced file by file.
+  put)
+    [[ -n $IMAGES && $NAME =~ ^[A-Za-z0-9._-]+\.(png|jpg|jpeg)$ ]] || { echo "astra-gate: put --images SET --name FILE.png" >&2; exit 2; }
+    mkdir -p "$INBOX/$IMAGES"
+    head -c 20000001 > "$INBOX/$IMAGES/.$NAME"
+    [ "$(stat -c %s "$INBOX/$IMAGES/.$NAME")" -le 20000000 ] || { rm -f "$INBOX/$IMAGES/.$NAME"; echo "astra-gate: picture over 20 MB" >&2; exit 2; }
+    mv "$INBOX/$IMAGES/.$NAME" "$INBOX/$IMAGES/$NAME"; echo "$IMAGES/$NAME"; exit ;;
   # The catalogue this Codex build knows (slug, default effort, efforts); what the plan really
   # serves shows in a run: an unknown or refused model fails at once.
   models) codex debug models | jq -r '.models[] | select(.visibility == "list") | [.slug, .default_reasoning_level, ([.supported_reasoning_levels[].effort] | join(","))] | @tsv'; exit ;;
   run|sync) ;;
-  *) echo "astra-gate: verbs are run, usage, models, sync" >&2; exit 2 ;;
+  *) echo "astra-gate: verbs are run, put, usage, models, sync" >&2; exit 2 ;;
 esac
 if [ -z "$REPO" ]; then
   shopt -s nullglob; CLONES=(/workspace/*/.git)
@@ -58,8 +71,13 @@ case "$VERB" in
     [ -n "$MODEL" ] && OPTS+=(--model "$MODEL")
     [ -n "$EFFORT" ] && OPTS+=(-c "model_reasoning_effort=\"$EFFORT\"")
     [ -n "$JSON" ] && OPTS+=(--json)
+    if [ -n "$IMAGES" ]; then
+      shopt -s nullglob; PICS=("$INBOX/$IMAGES"/*.{png,jpg,jpeg})
+      [ ${#PICS[@]} -gt 0 ] || { echo "astra-gate: no picture in set $IMAGES" >&2; exit 2; }
+      for f in "${PICS[@]}"; do OPTS+=(--image "$f"); done
+    fi
     # codex exec has no timeout of its own: coreutils ends it (TERM, then KILL 30 s later).
-    printf '%s' "$PROMPT" | "${LOCK[@]}" timeout -k 30 "$TIMEOUT" codex "${OPTS[@]}" - ;;
+    printf '%s' "$PROMPT" | "${LOCK[@]}" timeout -k 30 "$TIMEOUT" codex "${OPTS[@]}" -- - ;;
   sync)
     exec "${LOCK[@]}" sh -c 'git fetch -q --prune origin && git switch -q --discard-changes -C main origin/main && git clean -qfd && git log --oneline -1' ;;
 esac

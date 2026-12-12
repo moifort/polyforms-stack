@@ -83,6 +83,16 @@ From a Claude session in the Claude container:
 
 `--model` and `--effort` (`low` to `max`) override `config.toml` for one run.
 
+**Pictures** (screens to review, a mock-up): store each one in a named set, then attach the
+whole set to a run. A set lives in `/workspace/.inbox/<set>`, outside every clone, and a file put
+again under the same name replaces the old one.
+
+    /opt/taches/astra.sh put --images ux-home --name home.png < home.png
+    /opt/taches/astra.sh run --images ux-home --timeout 40m --json < prompt.md
+
+Pictures cost quota: say in the prompt what each one shows, and send only the screens the task
+is about.
+
 ## One runner at a time
 
 The host has 8 GB of memory and the Claude container keeps 6: Astra and Neon never work at the

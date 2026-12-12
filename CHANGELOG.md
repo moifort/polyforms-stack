@@ -21,7 +21,7 @@ never work at the same time.
 - `templates/pi6/holyastra/`: the container (`Dockerfile`, `compose.yaml`, `entrypoint.sh`,
   `sshd_config`), Codex CLI 0.177.3 pinned from OpenAI's GitHub release (sha256 checked,
   root-owned), user `astra` (uid 1002) with its own home and clone; `astra-gate` (forced command:
-  `run`, `usage`, `models`, `sync`), `astra.sh` (its client in the task folder), `astra-usage`
+  `run`, `put`, `usage`, `models`, `sync`; `put` stores a picture that `run --images` attaches), `astra.sh` (its client in the task folder), `astra-usage`
   (the plan and the five-hour and weekly quota, read from Codex's own app server), `pre-push`
   (only `astra/*` branches), `AGENTS.md` and `config.toml` (`gpt-6.3-astra` at `high`, no
   approvals, ChatGPT sign-in forced, never an API key). `run --mode plan` runs in Codex's
