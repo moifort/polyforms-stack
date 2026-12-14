@@ -11,6 +11,54 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.32.0 (2026.12.14)
+
+The docs shrink to what holds today: no spec, plan or backlog in a project, the parent's workflow
+on one page, the push-time checks in one script and one verdict, ci-autofix once a day.
+
+### New
+- `templates/ios/scripts/pre-push.sh`: every check a push to `main` needs, in one background run
+  that prints one line (`✓ pre-push: …` / `✗ pre-push: <step> failed`), log in
+  `build/pre-push.log`; the app's suite and Release compile run only when the commits waiting
+  touch the app; a tree that passed is remembered, prose left out.
+- `templates/ios/scripts/orchestrator-sweep.sh`: what the parent checks on each of the person's
+  messages, in one call (`main`, slots, stray worktrees and branches, build slot owner, pull
+  requests, the server's routines waiting); lines starting with `!` need action.
+- `rules/01-workflow.md`, « Docs »: docs are technical, rules in the present, one idea each,
+  without dates, quotes or incident stories.
+
+### Changed
+- `rules/01-workflow.md`: no spec, plan or backlog in the repository; the code is the source of
+  truth. « Ideas and decisions » (`docs/ideas.md`, ADRs) is gone.
+- `rules/04-push.md`: the checks before a push are `scripts/pre-push.sh`; a ticket runs no app
+  test suite, the suite runs once per batch at the push.
+- `routines/ci-autofix.md`, `rules/16-routines.md`, `routines/daily-health.md`: ci-autofix runs
+  once a day at 11:00 instead of every 30 minutes.
+- `rules/18-design.md`: a reserve renames itself (`BN · <task>`, then `BN · libre`); the board
+  audit covers the screens touched since the last one, the whole board once per release; the
+  workflow lives in the project's `docs/orchestrator.md`.
+- `rules/19-android.md`: while the Play store is not open, a release is iOS alone
+  (`ios-v<version>`), after the Android catch-up is checked complete.
+- `rules/15-tooling.md`, `rules/04-push.md`, `hooks/shutdown-simulators-after-push.sh`: DeviceHub
+  replaces Simulator.app; the hook shuts the simulators and leaves DeviceHub open.
+
+### Upgrade
+- `ci-autofix-daily` (**review**, any), `migrations/0.32.0/ci-autofix-daily.md`: move the host
+  timer to 11:00 daily.
+- Scripts (**safe**, iOS): `stack sync` brings `scripts/pre-push.sh` and
+  `scripts/orchestrator-sweep.sh`. In `pre-push.sh`, adjust the step list to the project's own
+  scripts (`generate:assets`, `check-ios-components.ts`, `ios-test.sh`); in
+  `orchestrator-sweep.sh`, the slot paths (`build/wt-[1-4]`), the build-slot lock and the server
+  host (`pi6`). Verify: `bash -n scripts/*.sh`, then `scripts/orchestrator-sweep.sh --local`
+  prints the state of `main` and the slots, and `scripts/pre-push.sh` ends on one `✓`/`✗` line.
+- Docs (**review**): delete `docs/superpowers/` (specs and plans), any roadmap or backlog file,
+  `docs/ideas.md` and `docs/adr/` if empty, and the `!docs/superpowers/` line of `.gitignore`;
+  fix every link to them (`git grep -n "superpowers\|roadmap\|ideas.md"`). Move the parent's
+  workflow from `CLAUDE.md` into `docs/orchestrator.md` and leave one line per rule in
+  `CLAUDE.md`. Strip dates, quotes and incident stories from the rules and guides. Verify:
+  `git grep -n "superpowers" -- CLAUDE.md docs` answers nothing.
+- Hook (**safe**): `stack sync` refreshes `shutdown-simulators-after-push.sh`; nothing else.
+
 ## 0.31.0 (2026.12.12)
 
 Astra (OpenAI's GPT-6.3 Astra, through the Codex CLI) runs on the server host beside Neon, on the

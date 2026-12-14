@@ -4,10 +4,11 @@
 
 1. **Framing.** Understand the intent before coding. If two readings of the request lead to two
    different pieces of work, ask now, not at the end.
-2. **No spec, no plan mode by default.** A design document
-   (`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`) or a written plan is produced only when
-   the person asks for one. Without that, the plain explanation below is given in the conversation
-   and the work starts. A paid API call states its cost either way, see [13-ai.md](13-ai.md).
+2. **No spec, no plan, no backlog in the repository: the code is the source of truth.** A
+   design is discussed in the conversation (the plain explanation below) and the work starts;
+   what is decided goes into the code, the guide it changes and the commit message. A plan
+   asked for by the person stays in the conversation. Specs and plans written into the
+   repository are never kept up and end up contradicting the code. A paid API call states its cost either way, see [13-ai.md](13-ai.md).
 3. **Implementation**, inline, to the final result, without checkpoints.
 4. **Verification**, below.
 5. **Review** before commit, see [03-code-review.md](03-code-review.md).
@@ -95,15 +96,13 @@ validated twice, in this order, as two separate asks:
 
 A change in the board's prototyping zone stops after step 1. Never both steps in one ask.
 
-## Ideas and decisions
+## Docs
 
-- **Ideas** that come up and are not built now go into the project's `docs/ideas.md`, one line
-  each with the date, so nothing said in passing is lost. Claude adds to it without being asked.
-- **Architecture choices** get an ADR (architecture decision record) in `docs/adr/`, numbered
-  (`0007-flat-collections.md`): context, decision, alternatives rejected, consequences. Written
-  when the choice is made, proposed to the person before the code that depends on it.
-
-(Shape to refine later; the rule is that both exist in every project.)
+The project's docs are technical: how the code is built, run, checked and repaired, never what a
+feature is for. A rule is written in the present, one idea per rule, without a date, a quote or
+the story of the incident behind it: the commits keep the history. An architecture choice is
+explained in the commit that makes it and, when it constrains later work, in the guide it
+changes.
 
 ## Skills and tooling
 

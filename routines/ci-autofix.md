@@ -2,8 +2,8 @@
 id: ci-autofix
 scope: machine
 runtime: server
-cadence: "every 30 minutes behind a gate script (a red run, or the daily round once a day)"
-title: CI and pull requests (on every red run, and daily)
+cadence: "once a day at 11:00 (Paris), behind a gate script"
+title: CI and pull requests (daily)
 ---
 
 Keep every CI of the repositories checked out under `{{CODE_DIR}}` green, without the person:
@@ -18,20 +18,21 @@ A red run nobody repairs is a broken promise to readers: a Release-only compile 
 nightly TestFlight red two nights running, and a tester stayed on an old build until a person
 noticed; dependency pull requests waited three weeks with every check green.
 
-## Two kinds of pass
-The host runs the [gate script](#appendix-the-gate-script) every 30 minutes, before any session.
-It writes `<data dir>/pending.json` (`{"daily": <bool>, "runs": [...]}`) and sends this prompt only
-when there is work:
+## One pass a day
+The session that pushed follows its CI to the end and fixes forward
+([04-push.md](../rules/04-push.md#after)); this routine repairs what is still red after that, and
+red runs nobody pushed (a nightly TestFlight, a schedule, a tag). The host runs the
+[gate script](#appendix-the-gate-script) once a day at 11:00, Paris time, after the nightly
+workflows have finished. It writes `<data dir>/pending.json` (`{"daily": true, "runs": [...]}`)
+and starts the session:
 
-- **A red run**: it lists each repository's runs (`gh run list --limit 200`), keeps the default
+- **The red runs**: it lists each repository's runs (`gh run list --limit 200`), keeps the default
   branch and the release tags (`^[a-z-]*v[0-9]`), takes the latest completed run of each
-  workflow, and hands over the ones that are `failure`, `timed_out` or `startup_failure`, finished
-  more than 20 minutes ago (the session that pushed gets its chance first), less than 7 days old,
-  never handed before (key: repository, run, attempt), at most 3 times for one workflow on one
-  commit. A newer run of the same workflow hides an older red. Workflows GitHub manages itself
-  (event `dynamic`, Dependabot) are ignored.
-- **The daily round** (`daily: true`), once a day from a set hour, after the nightly workflows
-  have finished: every repository, every red run, branch and pull request (step 5).
+  workflow, and hands over the ones that are `failure`, `timed_out` or `startup_failure`, less
+  than 7 days old, never handed before (key: repository, run, attempt), at most 3 times for one
+  workflow on one commit. A newer run of the same workflow hides an older red. Workflows GitHub
+  manages itself (event `dynamic`, Dependabot) are ignored.
+- **The daily round**: every repository, every red run, branch and pull request (step 5).
 
 A lock younger than 3 hours stops the gate, so passes never overlap. The host runs the gate as the
 scheduler's start condition (a systemd `ExecCondition`: exit 1 skips the pass, at no cost).
@@ -260,7 +261,7 @@ left to an owner still at work. A pass where every run was
 superseded says so in one line.
 
 ## Appendix: the gate script
-`detect.sh`, run on the host as the routine's user every 30 minutes, the systemd start condition
+`detect.sh`, run on the host as the routine's user once a day at 11:00, the systemd start condition
 of the routine's service. Exit 0 with `<data dir>/pending.json` written when there is work; exit
 1 otherwise.
 
@@ -276,7 +277,7 @@ set -eu
 DATA=${CI_AUTOFIX_DATA:?the routine's data directory}
 CODE=${CI_AUTOFIX_CODE:-{{CODE_DIR}}}
 BRANCH=${CI_AUTOFIX_BRANCH:-main}
-GRACE=${CI_AUTOFIX_GRACE:-20}   # minutes after the run ended: the session that pushed fixes first
+GRACE=${CI_AUTOFIX_GRACE:-20}   # minutes after the run ended: a run still being repaired is left alone
 DAYS=7                          # an older red is left alone
 MAX=3                           # passes at most for one workflow on one commit
 DAILY_HOUR=${CI_AUTOFIX_DAILY_HOUR:-11}   # the daily round, once the nightly workflows are done
@@ -295,7 +296,7 @@ done)}
 
 found=$(mktemp)
 for repo in $REPOS; do
-  # A gh failure (network, rate limit) is not a red: the next tick tries again.
+  # A gh failure (network, rate limit) is not a red: the next day tries again.
   gh run list --repo "$repo" --limit 200 \
     --json databaseId,attempt,workflowName,status,conclusion,headBranch,headSha,event,createdAt,updatedAt,url \
     2>/dev/null |

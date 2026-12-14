@@ -25,8 +25,14 @@ change triggers has reported (`gh pr checks <n> --watch`), then merge.
    typed clients match what is deployed.
 2. **Linter in write mode.** `bun run lint:fix`, commit what it fixed. CI is not a linter: a
    lint error is never discovered from a red pipeline.
-3. **Preflight.** `bun run preflight` green, the test families run separately
-   ([01-workflow.md](01-workflow.md#verification-before-a-commit)).
+3. **Every check, in one verdict.** `scripts/pre-push.sh`, started in the background so the
+   build output never enters the conversation: the typecheck, the three test families run
+   separately ([01-workflow.md](01-workflow.md#verification-before-a-commit)), the linter, the
+   schema check when the schema moved, and, when the commits waiting touch the app, its full test
+   suite and its Release compile. Everything goes to `build/pre-push.log`; the last line is
+   `✓ pre-push: …` or `✗ pre-push: <step> failed`. A tree that passed is remembered (prose left
+   out), so a push of docs alone answers at once. A ticket runs no app test suite: the suite
+   runs once per batch, here.
 4. **Nothing else moves.** No changelog (written at release only), no README, no screenshots:
    captures are regenerated at release, not at push.
 
@@ -64,8 +70,8 @@ again until green. Never force-push, never amend a pushed commit. If the cause i
 
 A successful push closes the session's working set:
 
-- the `shutdown-simulators-after-push` hook shuts every booted simulator and quits Simulator.app
-  (they otherwise hold 50 to 70 % of the CPU); do not relaunch them unless asked;
+- the `shutdown-simulators-after-push` hook shuts every booted simulator (they otherwise hold 50
+  to 70 % of the CPU) and leaves DeviceHub open; do not relaunch them unless asked;
 - stop every process started for the task that is no longer useful: dev server, watcher,
   preview, background build;
 - delete what the session generated and that is not meant to be kept: capture files, scratch

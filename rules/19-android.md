@@ -19,6 +19,9 @@ where a feature is designed, built and validated; Android follows.
   emulator, then install the build on the person's own Android phone and wait for them to test it
   and validate. Only after that yes are both releases cut with the same version, by the one tag
   `v<version>` ([05-release.md](05-release.md)). No release is cut while Android lags or is unvalidated.
+- **While the Play store is not open** (its documents not yet filed), a release is iOS alone,
+  tagged `ios-v<version>`: the Android catch-up is still checked complete and its checks green,
+  but there is no phone test and no Play upload.
 - The project's `docs/android-guide.md` holds the mapping table and the stack versions.
 
 ## The mirror

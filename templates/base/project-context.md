@@ -36,7 +36,7 @@ Every token and the places it is replicated, with the example file beside each i
 ## Decisions specific to this project
 
 Structuring choices and their reason, when neither the code nor the history says it. An
-architecture choice gets an ADR in `docs/adr/`.
+architecture choice is explained in the commit that makes it and in the guide it changes.
 
 ## Pending work
 

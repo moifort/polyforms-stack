@@ -101,7 +101,7 @@ bun scripts/data-audit.ts <data dir>/data-audit/$(date +%F).json
   any failed run on main in 24 h, Deploy first, including its migrations step, and every
   scheduled or manual workflow (TestFlight included). Repairing a red is the
   [ci-autofix](ci-autofix.md) routine's job, not this one's: a workflow whose latest run on main
-  is still red more than an hour after it failed is a finding at the top of the report, with
+  is still red after ci-autofix's last daily round is a finding at the top of the report, with
   what ci-autofix did about it (its open `claude/ci-*` pull request, its `decision` issue, or
   nothing: then it missed it).
 - Cloud Scheduler, every job, never one summary line:

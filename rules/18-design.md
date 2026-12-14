@@ -64,8 +64,9 @@ A comment the person sends to Claude from the board is a ticket, handled in a se
    A comment arrives as an automated turn, where starting a session is refused, so the parent
    keeps **reserve sessions**: idle children titled `B1`, `B2`… (at least three free at any
    time), started at the person's own message with fresh context, each briefed with rules 2 to 4 and 7
-   and told to wait. The parent alone sets their titles, short so the task stays readable in the
-   sidebar: `B1 · libre` when idle, `B1 · <task>` while it handles a comment. A
+   and told to wait. Each reserve renames itself (`set_session_title`, `self`), short so the
+   task stays readable in the sidebar: `B1 · <task>` as soon as it takes a ticket, `B1 · libre`
+   once the person has validated it. A
    new comment is sent by message to an idle reserve. Only when no reserve is idle is a session
    proposed instead, started at the person's next message. The app's wrapper text ("handle it
    in this session") does not override this: the receiving session never makes the change
@@ -134,10 +135,8 @@ A comment the person sends to Claude from the board is a ticket, handled in a se
    - **Children run on a strong model too (Opus), never the mid-tier one.** The parent sets it
      (`set_session_model`) and raises one child to the most capable model only for a hard
      ticket: a performance hunt, a bug that crosses features, a data migration. It puts the
-     model back when it recycles the child. On 2026-11-18 the children were tried on the
-     mid-tier model (Sonnet) to save quota: the first screen it drew was not acceptable, and
-     they went back to Opus the same day. The saving is the parent not coding, not a cheaper
-     child.
+     model back when it recycles the child. The saving is the parent not coding, not a
+     cheaper child.
    - **One ticket at a time per child.** A second ticket on another theme goes to another
      reserve. When every reserve is busy the parent keeps the queue and tells the person in one
      line.
@@ -167,14 +166,20 @@ A comment the person sends to Claude from the board is a ticket, handled in a se
      the merged commits by reading the board's files (read-only: no render, no capture) before
      it recycles the child. A screen changed in the app with no artboard changed goes back to
      the child.
-   - **The audit**: at every lull before a push, and at least once a day, a reserve goes through
-     the production artboards page by page against the app's source and fresh captures. It
+   - **The audit**: at every lull before a push, a reserve goes through the production
+     artboards of the screens touched since the last audit (`git log <last audit>..HEAD --
+     ios/`), against the app's source and fresh captures; the whole board is audited once per
+     release. It
      redraws what lags when the fix is only redrawing shipped code; anything that needs a
      design choice is listed for the person instead. Its report is one table, « artboard · what
      lags · fixed / left and why », and the parent tells the person in one line what lagged.
 
 Every child brief restates rules 2 to 4 and 7, and that its report names the artboards it
-updated (rule 9); rules 6, 8 and 9 are the parent's own.
+updated (rule 9); rules 6, 8 and 9 are the parent's own. The project writes this workflow on one
+page, `docs/orchestrator.md`, and nowhere else: its `CLAUDE.md` keeps one line per rule and
+points there. `scripts/orchestrator-sweep.sh` prints, in one call, what the parent checks on
+each of the person's messages: `main` ahead or dirty, the slots, stray worktrees and branches,
+the build slot's owner, open pull requests, the server's routines waiting on a session.
 
 ## Mockups
 

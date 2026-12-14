@@ -32,16 +32,18 @@ quotes, no semicolons, line width 100.
   download": the `ios-simulator` skill.
 - **One simulator at a time on the machine.** Every session and every project uses the same
   existing reference device (never a device created for a session or a task), booted on demand
-  if it is not, and never shut down by a session: the push hook shuts it, with Simulator.app.
+  if it is not, and never shut down by a session: the push hook shuts it.
   Before booting, `xcrun simctl list devices booted`: a device already up is the one to use. A
   session installs its own build into it right before each launch, so two sessions sharing the
   device never launch each other's build; one build, install or capture at a time, waiting for
   another session's `xcodebuild` to finish. Two booted simulators is the exception that needs a
   reason (a capture on a second size).
 - **Simulators are a free hand**: booting, installing, launching and capturing need no question.
-- **Boot through the simulator tool of the Claude app (`attach`, `launch`) or Simulator.app,
-  never `xcrun simctl boot` alone.** When `simctl boot` is the only way, open the tool's panel
-  (`attach`) right after, so it has a display.
+- **Boot with DeviceHub open, never `xcrun simctl boot` alone.** DeviceHub
+  (`Xcode.app/Contents/Applications/DeviceHub.app`) replaces Simulator.app; a device booted
+  without it has no display and SpringBoard crashes in a loop. Open it in the background
+  (`open -g -a …/DeviceHub.app`), or use the simulator tool of the Claude app (`attach`), then
+  boot.
 - **At the first sign of a crash, shut down and stop**, no second launch, and tell the person
   before any new attempt. The signs and why: the `ios-simulator` skill.
 
