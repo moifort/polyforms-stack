@@ -19,6 +19,15 @@ check, the app builds in the configuration the release compiles), so green on th
 means green on `main`. A check list still empty is not green: wait until every workflow the
 change triggers has reported (`gh pr checks <n> --watch`), then merge.
 
+## A linear main
+
+`main` has no merge commit. Work lands by rebase or fast-forward; a pull request is merged by
+squash (`gh pr merge <n> --squash`), and dependency bots use the squash strategy too. GitHub
+enforces it: the repository disables merge commits (`allow_merge_commit=false`) and a ruleset
+« main: linear history » (`required_linear_history` on the default branch) refuses a push that
+carries one. A push refused for a merge commit is rebased on `origin/main` and pushed again,
+never forced. Merge commits already in the history stay: the history is never rewritten.
+
 ## Before
 
 1. **Generated code.** If an API contract moved, regenerate and commit the produced files, so the

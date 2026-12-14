@@ -28,6 +28,9 @@ on one page, the push-time checks in one script and one verdict, ci-autofix once
   without dates, quotes or incident stories.
 
 ### Changed
+- `rules/04-push.md`, « A linear main »: `main` takes no merge commit; work lands by rebase or
+  fast-forward, a pull request by squash, enforced by GitHub (merge commits disabled, a
+  linear-history ruleset). Old merge commits stay; history is never rewritten.
 - `rules/01-workflow.md`: no spec, plan or backlog in the repository; the code is the source of
   truth. « Ideas and decisions » (`docs/ideas.md`, ADRs) is gone.
 - `rules/04-push.md`: the checks before a push are `scripts/pre-push.sh`; a ticket runs no app
@@ -58,6 +61,8 @@ on one page, the push-time checks in one script and one verdict, ci-autofix once
   `CLAUDE.md`. Strip dates, quotes and incident stories from the rules and guides. Verify:
   `git grep -n "superpowers" -- CLAUDE.md docs` answers nothing.
 - Hook (**safe**): `stack sync` refreshes `shutdown-simulators-after-push.sh`; nothing else.
+- `linear-main` (**safe**, any GitHub project), `migrations/0.32.0/linear-main.md`: disable merge
+  commits and add the linear-history ruleset on the default branch.
 
 ## 0.31.0 (2026.12.12)
 
