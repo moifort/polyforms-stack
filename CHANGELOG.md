@@ -11,6 +11,24 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.33.1 (2026.12.15)
+
+A generated iOS project passes its strings check again.
+
+### Fixed
+- `templates/ios/…/Localizable.xcstrings`: the `WorkingRing.swift` preview added in 0.27.0
+  shows "Se connecter", which the catalogue lacked, so `ios:strings` failed on every generated
+  project ("Sample: \"Se connecter\"", then "catalogue out of date"). The catalogue now holds it,
+  in French and in English ("Sign in").
+
+### Upgrade
+- Nothing to do in a project whose `ios:strings` is green: its own build writes the entry when
+  `bun scripts/check-strings.ts <derived-data> --write` runs, and its English is the project's.
+  A project that copied the template's catalogue as is (**safe**, iOS): run
+  `bun run ios:build && bun scripts/check-strings.ts build/derived --write`, fill the English of
+  "Se connecter" ("Sign in") in `ios/<App>/Localizable.xcstrings`, then verify with
+  `bun run ios:strings`.
+
 ## 0.33.0 (2026.12.15)
 
 `/admin/*` admits only a Google-signed ID token: Cloud Scheduler, Cloud Tasks and the Deploy
