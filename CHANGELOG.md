@@ -11,6 +11,55 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.33.0 (2026.12.15)
+
+`/admin/*` admits only a Google-signed ID token: Cloud Scheduler, Cloud Tasks and the Deploy
+workflow mint one per call, and no admin secret exists anywhere.
+
+### Changed
+- `templates/backend/server/middleware/auth.ts`: the `/admin/` branch calls `admitAdminCaller`
+  (`server/system/auth/google-id-token.ts`, new): `google-auth-library`'s
+  `OAuth2Client.verifyIdToken` checks the signature against Google's certificates (cached per
+  their Cache-Control), issuer, audience and times; the caller's email must be verified and in
+  `NITRO_ADMIN_CALLERS`, the audience is `NITRO_SELF_URL`. No Firestore read. Unreachable
+  certificates log a `warn`, a wrong token an `info`; both answer 401. The middleware imports
+  `h3` explicitly, so `auth.int.test.ts` (new) runs it under `bun test`.
+- `templates/backend/infra/admin-callers.tf` (new): the `<app>-scheduler` invoker account, the
+  `self_url` and `admin_callers` locals, the Cloud Scheduler agent's right to mint the invoker's
+  tokens, the runtime's `actAs` on the invoker (for Cloud Tasks queues that sign as it), and the
+  deploy account's right to mint its own ID token. `function.tf` sets `NITRO_SELF_URL` and
+  `NITRO_ADMIN_CALLERS`; the example job in `scheduler.tf` signs with `oidc_token`.
+- `templates/backend/.github/workflows/deploy.yml`: the migration step mints an ID token for the
+  deploy account through the IAM Credentials API (`generateIdToken`), retrying for five minutes
+  while a fresh grant propagates, and masks it. The `ADMIN_TOKEN` secret is gone from the checks
+  and the tfvars.
+- `rules/09-backend.md`, `rules/14-infra.md`: how `/admin/*` is guarded, and `admin-callers.tf`.
+- The static admin token is removed: `random_password.admin_token`, the `admin-token` secret and its
+  `NITRO_ADMIN_TOKEN`, the `admin_token` variable and output (replaced by `admin_audience`), the
+  `AdminToken` brand and runtime config, `NITRO_ADMIN_TOKEN` in `.env.example`. A bearer in a
+  scheduler job's headers is readable by every viewer of the project, the read-only observer
+  included.
+
+### Fixed
+- `templates/backend/.github/workflows/test-unit.yml`: "Prod deps (npm strict)" resolves the
+  bundle's `package.json` alone in `$RUNNER_TEMP`, as the Cloud Functions build does. Inside
+  `.output/server`, npm followed Nitro's `.nitro/<pkg>@<v>` symlinks as linked packages and
+  resolved their devDependencies, and failed on `agent-base`'s unpublished `tsconfig@0.0.0`.
+
+### Upgrade
+- **review** `admin-oidc` (backend): in two commits, each deployed. Commit 1 adds
+  `google-auth-library`, the verifier, `admin-callers.tf`, the two environment variables, and
+  moves every scheduler job and task queue to `oidc_token`, while the middleware still takes the
+  static token. Commit 2 removes the token from the middleware, config, Terraform (secret,
+  variable, output), the Deploy workflow (whose migration step now mints an ID token) and
+  `.env.example`. Then `gh secret delete ADMIN_TOKEN`. Verify: a forced scheduler run answers
+  200 and `gcloud scheduler jobs describe` shows `oidcToken` and no `Authorization` header; the
+  migration step answers `{"outcome":...}`. Steps in `migrations/0.33.0/admin-oidc.md`.
+- **safe** `prod-deps-package-json-alone` (backend): in `.github/workflows/test-unit.yml`, the
+  npm strict step copies `.output/server/package.json` to `$RUNNER_TEMP/function-deps` and runs
+  `npm install --dry-run --ignore-scripts` there. Verify: the job is green on the next pull
+  request. Steps in `migrations/0.33.0/prod-deps-package-json-alone.md`.
+
 ## 0.32.0 (2026.12.14)
 
 The docs shrink to what holds today: no spec, plan or backlog in a project, the parent's workflow

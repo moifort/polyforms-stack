@@ -95,10 +95,3 @@ variable "sentry_dsn" {
   sensitive   = true
   default     = ""
 }
-
-variable "admin_token" {
-  description = "Bearer token guarding /admin/* routes. Auto-generated if null."
-  type        = string
-  sensitive   = true
-  default     = null
-}

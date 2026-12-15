@@ -13,6 +13,7 @@ Firestore `eur3`. Templates in the package, under `templates/backend/infra/` (`i
 | `secrets.tf`, `variables.tf` | Secret Manager entries fed by Terraform variables from GitHub secrets |
 | `cicd.tf` | Workload Identity Federation for the GitHub workflows |
 | `scheduler.tf` | Cloud Scheduler jobs calling the backend's scheduled routes |
+| `admin-callers.tf` | The invoker account the jobs sign with, the accounts and audience `/admin/*` admits |
 | `storage.tf` | Buckets for uploads, signed URLs. Added by the project that needs them: no template |
 | `ios.tf` | Resources the app needs (APNs key, bundle configuration) |
 | `observer.tf` | A read-only service account for unattended production reads |

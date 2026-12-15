@@ -6,6 +6,7 @@ resource "google_project_iam_member" "observer" {
   for_each = var.observer_service_account == "" ? toset([]) : toset([
     "roles/logging.viewer",
     "roles/monitoring.viewer",
+    # The jobs hold no secret: they sign their calls with OIDC (admin-callers.tf).
     "roles/cloudscheduler.viewer",
     "roles/cloudfunctions.viewer",
     "roles/run.viewer",

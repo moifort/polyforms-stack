@@ -13,4 +13,3 @@ apple_private_key_path = "./AuthKey_KEY1234567.p8"
 
 # Backend secrets
 sentry_dsn  = ""                               # optional
-# admin_token = "..."                          # optional, auto-generated if omitted

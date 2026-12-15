@@ -144,8 +144,18 @@ model**, one document per reader (and per variant: a format, a language), and re
 A route called by Cloud Scheduler is **idempotent**: the scheduler retries on failure and a
 replayed pass must neither pay a call twice nor notify twice. The route records what it did (a
 document per pass or per item, keyed deterministically) and skips what is already done; a
-notification carries an id that makes a second send a no-op. The route is protected by a token and
-answers quickly, doing the work in bounded batches.
+notification carries an id that makes a second send a no-op. The route answers quickly, doing the
+work in bounded batches.
+
+Every `/admin/*` route admits only a **Google-signed ID token**, minted for one of the accounts in
+`NITRO_ADMIN_CALLERS` (the scheduler's invoker account and the deploy account, named by
+`infra/admin-callers.tf`), with the function's own URL, `NITRO_SELF_URL`, as audience. The
+middleware has `google-auth-library`'s `OAuth2Client.verifyIdToken` check the signature, issuer,
+audience and times, then asks for a verified email on the list: no Firestore read, no shared
+secret anywhere. Cloud Scheduler jobs and Cloud Tasks queues sign with an `oidc_token` block, the
+Deploy workflow mints a token through the IAM Credentials API. A static bearer in a job's headers
+is readable by every viewer of the project: never one. A dev server sets neither variable, so its
+admin routes refuse everybody.
 
 ## Observability
 

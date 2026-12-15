@@ -105,6 +105,11 @@ resource "google_cloudfunctions2_function" "server" {
 
     environment_variables = {
       NITRO_FIREBASE_PROJECT_ID = google_project.this.project_id
+      # The audience of the admin ID tokens, and the accounts whose tokens open
+      # /admin/* (admin-callers.tf). Public: an account's email opens nothing
+      # without Google's signature.
+      NITRO_SELF_URL      = local.self_url
+      NITRO_ADMIN_CALLERS = join(",", local.admin_callers)
     }
 
     dynamic "secret_environment_variables" {

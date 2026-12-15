@@ -65,17 +65,17 @@ jobs:
           fetch-depth: 0   # sentry-cli reads the commit history to attach it to the release
 
       # A missing secret reaches Terraform as an empty string, not as null: an unset
-      # ADMIN_TOKEN would leave /admin/* unguarded. Fail before anything is applied.
+      # billing account would detach the project from billing. Fail before anything
+      # is applied.
       - name: Check the deploy secrets are set
         env:
           GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
           GCP_DEPLOY_SA: ${{ secrets.GCP_DEPLOY_SA }}
           GCP_BILLING_ACCOUNT: ${{ secrets.GCP_BILLING_ACCOUNT }}
-          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
           GCP_ORG_ID: ${{ vars.GCP_ORG_ID }}
         run: |
           missing=0
-          for name in GCP_WIF_PROVIDER GCP_DEPLOY_SA GCP_BILLING_ACCOUNT ADMIN_TOKEN GCP_ORG_ID PROJECT_ID; do
+          for name in GCP_WIF_PROVIDER GCP_DEPLOY_SA GCP_BILLING_ACCOUNT GCP_ORG_ID PROJECT_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is not set"
               missing=1
@@ -154,7 +154,6 @@ jobs:
           apple_key_id             = "${{ secrets.APPLE_KEY_ID }}"
           apple_private_key_path   = "${{ secrets.APPLE_PRIVATE_KEY_P8 != '' && './apple.p8' || '' }}"
           sentry_dsn               = "${{ secrets.SENTRY_DSN }}"
-          admin_token              = "${{ secrets.ADMIN_TOKEN }}"
           observer_service_account = "${{ vars.OBSERVER_SERVICE_ACCOUNT }}"
           EOF
 
@@ -164,10 +163,32 @@ jobs:
           terraform init -input=false
           terraform apply -auto-approve -input=false
 
+      # /admin/* admits a Google ID token minted for the deploy account, for the
+      # function's own URL (infra/admin-callers.tf): the account mints one for
+      # itself through the IAM Credentials API. The first tries wait out the
+      # propagation of that grant on a deploy that has just made it.
       - name: Run Firestore migrations
         working-directory: infra
         run: |
           URL=$(terraform output -raw function_url)
+          AUDIENCE=$(terraform output -raw admin_audience)
+          SA=$(terraform output -raw deploy_sa_email)
+          TOKEN=""
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            TOKEN=$(curl -fsS -X POST \
+              -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+              -H 'Content-Type: application/json' \
+              -d "{\"audience\":\"${AUDIENCE}\",\"includeEmail\":true}" \
+              "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${SA}:generateIdToken" \
+              | jq -r '.token // empty') && [ -n "$TOKEN" ] && break
+            echo "ID token not minted yet (attempt ${attempt}), retrying in 30 s"
+            sleep 30
+          done
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Could not mint an ID token for ${SA}"
+            exit 1
+          fi
+          echo "::add-mask::${TOKEN}"
           curl -fsS -X POST \
-            -H "Authorization: Bearer ${{ secrets.ADMIN_TOKEN }}" \
+            -H "Authorization: Bearer ${TOKEN}" \
             "${URL}/admin/migrate"

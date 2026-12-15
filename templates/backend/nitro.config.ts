@@ -48,7 +48,10 @@ export default defineNitroConfig({
     },
   },
   runtimeConfig: {
-    adminToken: '',
+    // The service accounts whose Google ID tokens open /admin/*, and the audience
+    // they are minted for (the function's own URL), both set by Terraform.
+    adminCallers: '',
+    selfUrl: '',
     sentryDsn: '',
     // Baked in at build time by the deploy workflow (the git SHA), so Sentry can
     // tell which deploy an error comes from and pick the matching source maps.

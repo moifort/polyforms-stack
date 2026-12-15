@@ -1,4 +1,10 @@
-import { AdminToken, PublicBaseUrl, SentryDsn, SentryRelease } from '~/system/config/primitives'
+import {
+  AdminCallers,
+  PublicBaseUrl,
+  SelfUrl,
+  SentryDsn,
+  SentryRelease,
+} from '~/system/config/primitives'
 
 /** Every value the server reads from its environment, validated once. A new
  *  variable is added here, in nitro.config.ts, in .env.example, in
@@ -6,7 +12,8 @@ import { AdminToken, PublicBaseUrl, SentryDsn, SentryRelease } from '~/system/co
 export const config = () => {
   const runtimeConfig = useRuntimeConfig()
   return {
-    adminToken: runtimeConfig.adminToken ? AdminToken(runtimeConfig.adminToken) : undefined,
+    adminCallers: AdminCallers(runtimeConfig.adminCallers),
+    selfUrl: runtimeConfig.selfUrl ? SelfUrl(runtimeConfig.selfUrl) : undefined,
     sentryDsn: runtimeConfig.sentryDsn ? SentryDsn(runtimeConfig.sentryDsn) : undefined,
     sentryRelease: runtimeConfig.sentryRelease
       ? SentryRelease(runtimeConfig.sentryRelease)
