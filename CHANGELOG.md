@@ -11,6 +11,41 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.34.0 (2026.12.17)
+
+The nightly Android catch-up can have Astra write the Kotlin: a variant routine where Claude
+orchestrates and checks, and OpenAI's `gpt-6.3-astra` ports, on the ChatGPT plan's quota.
+
+### New
+- `routines/android-catch-up-astra.md` (stack `android`): the `android-catch-up` routine with the
+  port handed to Astra in `holyastra` (`astra.sh run --model gpt-6.3-astra --effort high --mode
+  accept-edits`). Claude picks the iOS commits, writes a self-contained brief, checks every
+  `Ports <sha>` commit against its iOS diff, regenerates the strings and runs the Bun checks
+  (`holyastra` has no Bun), opens the pull request, sends a red check back to Astra (8 rounds),
+  merges once every check is green, watches `main` and writes the end-to-end marker. Branches
+  `astra/android-<date>`, the only ones Astra's hook lets it push. Under 15 % of quota left, the
+  night ports nothing. The state file is the same as `android-catch-up`'s, so switching either
+  way carries `ported-up-to` over.
+
+### Changed
+- `routines/android-catch-up.md`: last night's pull request may be an `astra/android-*` one.
+- `routines/ci-autofix.md` (who owns a branch): `astra/android-*` and `gemini/audit-*` belong to
+  their routines, like `claude/*`, instead of counting as a person's.
+- `rules/19-android.md`: Android code is also written by the Astra variant.
+
+### Upgrade
+- Nothing to do in a project that keeps Claude porting. The `ci-autofix` and `android-catch-up`
+  routines a server runs are copies: refresh them from the lib (`ci-autofix/prompt.md`,
+  `<task>/prompt.md`), **safe**.
+- To have Astra port (**review**, needs `templates/pi6/holyastra/` installed, signed in, with a
+  clone of the repository and `astra.sh` in the task folder; see 0.31.0): on the server, keep the
+  current prompt as `prompt.claude.md` in the task's folder, write the new `prompt.md` from
+  `routines/android-catch-up-astra.md` with the placeholders filled and the project's own server
+  section (the one the Claude prompt ends on) appended, and say in `tache.env`'s comment that
+  Astra ports. `TITRE`, `DOSSIER`, `MODELE` and the timer are unchanged. Verify:
+  `astra.sh usage` names the plan, `astra.sh models` lists `gpt-6.3-astra`, then start the task
+  by hand (`systemctl start tache@<id>.service`) and follow it to its report.
+- Back to Claude: `mv prompt.claude.md prompt.md` in the task's folder.
 ## 0.33.1 (2026.12.15)
 
 A generated iOS project passes its strings check again.
