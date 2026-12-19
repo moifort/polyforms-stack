@@ -11,6 +11,29 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.35.0 (2026.12.19)
+
+A build behind `origin/main` no longer reaches the phone.
+
+### New
+- `templates/ios/scripts/require-current-main.sh`: fetches `origin/main` and exits 1 when the
+  checkout lacks one of its commits, naming how many and asking for a rebase. Offline, it warns
+  and checks against the last fetched `origin/main`.
+
+### Changed
+- `templates/ios/scripts/install-device.sh` runs it before building: a worktree cut from an older
+  main had installed a build that took back assets main had shipped the day before.
+- `rules/10-ios.md` (Physical device): a build behind `origin/main` never goes on the phone;
+  every script that installs on it runs the check first.
+
+### Upgrade
+- **safe**, iOS: copy `templates/ios/scripts/require-current-main.sh` to `scripts/` (`chmod +x`).
+  In `scripts/install-device.sh`, and in every other script that installs on the phone (a
+  device-capture script, for one), add `scripts/require-current-main.sh` before the build (with
+  `SKIP_BUILD`, before the install). Verify: in a worktree,
+  `git switch --detach origin/main~1 && scripts/install-device.sh` stops with "lacks 1
+  commit(s) of origin/main" and installs nothing; on `origin/main` it goes on.
+
 ## 0.34.0 (2026.12.17)
 
 The nightly Android catch-up can have Astra write the Kotlin: a variant routine where Claude

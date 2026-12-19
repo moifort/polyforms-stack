@@ -233,6 +233,11 @@ change is approved, never before:
 - **Backend and app**: install after the push, once the Deploy workflow is green. Installing
   earlier ships an app against a server that does not have its changes yet.
 
+A build behind `origin/main` never goes on the phone: the install scripts run
+`scripts/require-current-main.sh` first, which refuses while the checkout lacks a commit of
+`origin/main`. Rebase, then install; the phone keeps the last build installed, and an older one
+takes back what main has shipped.
+
 Clean tree: run the install script in place. Dirty tree with another session's work: build HEAD
 from a worktree. Run the API codegen first after a schema change. Relay the raw build and install
 output; no success claim without it.

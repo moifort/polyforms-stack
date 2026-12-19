@@ -9,6 +9,8 @@ cd "$(dirname "$0")/.."
 : "${IOS_DEVICE_ID:?IOS_DEVICE_ID is unset: the CoreDevice id from xcrun devicectl list devices}"
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 
+scripts/require-current-main.sh
+
 bun run ios:project >/dev/null
 bun run ios:codegen
 
