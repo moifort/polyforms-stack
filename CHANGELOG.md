@@ -11,6 +11,39 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.38.0 (2026.12.19)
+
+Readers report a wrong page, and the nightly data catch-up answers every report within 24 hours.
+
+### New
+- `routines/data-catch-up.md` step 2, « Readers' reports first »: the open reports of the
+  `data-reports` collection are answered every night before any gap is filled, outside the 200
+  works. Each case finds the record the page draws, checks the problem picked against free
+  sources, finds which write put the wrong value there (naming the file and the mechanism when
+  the code is at fault, never fixing code), and corrects the reported field in that night's
+  migration, which also writes each report's `status` (`fixed`, `dismissed`), `verdict` and
+  `handledAt`. A case the sources cannot settle stays open three nights, then is dismissed as
+  unconfirmed. The report opens on one line per report.
+
+### Changed
+- `routines/data-catch-up.md`: a pull request still open from the night before no longer holds
+  the reports back (their migration joins its branch); the state file keeps the reports still
+  open with their nights; the steps after 2 are renumbered.
+
+### Upgrade
+- On the server host (**safe**): refresh the `data-catch-up` task's `prompt.md` from the routine
+  (placeholders filled, the project's own sections kept). Verify: `grep -c "Readers' reports"
+  /opt/taches/<app>-data-catch-up/prompt.md` answers 1.
+- In a project with content records and no report yet (**review**, optional): add what Shiori
+  added on 2026-12-19 (commits `0c430549` and `3e6ba3fb` of `moifort/boukin`): a flat
+  `data-reports` collection (`userId`, `problem`, `note`, `place`, `book` as the page showed it,
+  `reportedAt`, `status: "open"`), a `reportDataError` mutation (a note required with `other`),
+  the collection erased with the account and declared per-reader in the deletion test, and in the
+  app a « Signaler une erreur » line in the "…" of every book page opening a short sheet: one
+  problem picked, a field glued under « Autre », a confirmation that promises 24 hours. Verify:
+  the mutation's feature test passes, and a report sent from the app shows in the next night's
+  report. A project without the collection: the step reads nothing and says so in one line.
+
 ## 0.37.0 (2026.12.19)
 
 Astra never works on credits: once the ChatGPT plan's quota is spent, Claude Opus does Astra's
