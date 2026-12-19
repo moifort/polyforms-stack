@@ -159,7 +159,7 @@ admin routes refuse everybody.
 
 ## Observability
 
-Never `console.*` (Biome's `noConsole` refuses it under `server/`, tests excepted). One logger per
+Never `console.*` (`bun lint`'s `no-console` refuses it under `server/`, tests excepted). One logger per
 component, `createLogger(tag)`. Three levels with a meaning:
 
 | Level | Meaning | Goes to Sentry |

@@ -16,8 +16,11 @@ Installed once.
 
 ## Runtime
 
-Always `bun` / `bunx`, never `npm` / `npx`. Biome for formatting and linting: spaces, single
-quotes, no semicolons, line width 100.
+Always `bun` / `bunx`, never `npm` / `npx`. Bun's own tools, configured in `bunfig.toml`, nothing
+else installed: `bun check` type checks (never `tsc`), `bun lint` lints (ESLint and
+typescript-eslint recommended rules, plus the stack's), `bun fmt` formats (spaces, single quotes,
+no semicolons, imports sorted, line width 100; Markdown and YAML left as written). Each is called
+with `--no-script`, so the built-in runs even where a `package.json` script has the same name.
 
 ## Xcode and simulators
 

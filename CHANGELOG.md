@@ -11,6 +11,31 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.36.0 (2026.12.19)
+
+Bun's own type checker, linter and formatter replace `tsc` and Biome.
+
+### Changed
+- `templates/base/bunfig.toml` carries the `[lint]` and `[fmt]` sections: ESLint and
+  typescript-eslint recommended rules, `no-unused-vars` and `no-namespace` as errors, `no-console`
+  under `server/` (tests excepted), Prettier options matching the old Biome style (100 columns,
+  single quotes, no semicolons, imports sorted), Markdown and YAML left as written, and import
+  sorting off for `server/plugins/00-sentry.ts`. `templates/base/biome.json` is gone.
+- `templates/backend/package.json`: `typecheck` runs `bun check`, `lint` runs `bun lint` and
+  `bun fmt --check`, `lint:fix` fixes and formats; `@biomejs/biome` removed, Bun types 1.5.0.
+- `templates/backend/.github/workflows/test-unit.yml` and `templates/ios/scripts/pre-push.sh` call
+  the same commands.
+- `rules/15-tooling.md` (Runtime): Bun's own tools only, always with `--no-script`.
+  `rules/09-backend.md`, `rules/12-ci.md` and `rules/19-android.md` name `bun lint` where they
+  named Biome.
+- The package itself lints, formats and type checks with Bun; `src/templates.int.test.ts` runs
+  `bun lint` and `bun fmt --check` in the generated project.
+
+### Upgrade
+- `bun-lint-fmt-check` (**review**, backend): Bun 1.5, the `bunfig.toml` sections, Biome
+  removed, scripts, CI and pre-push switched, then fix what `bun lint` reports. Verify with the
+  migration's `check` line, `bun run preflight` and the three test families separately.
+
 ## 0.35.0 (2026.12.19)
 
 A build behind `origin/main` no longer reaches the phone.

@@ -4,3 +4,18 @@ exact = true
 [test]
 # The templates carry their own tests, run inside a generated project, never here.
 root = "src"
+
+# `bun lint` and `bun fmt`: the templates are checked inside a generated project
+# (src/templates.int.test.ts), never here.
+[lint]
+ignorePatterns = ["templates/", "build/"]
+
+[lint.rules]
+"@typescript-eslint/no-unused-vars" = "error"
+
+[fmt]
+printWidth = 100
+semi = false
+singleQuote = true
+sortImports = { newlinesBetween = false }
+ignorePatterns = ["templates/", "build/", "**/*.md", "**/*.yml", "**/*.yaml"]

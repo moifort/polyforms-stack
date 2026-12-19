@@ -5,3 +5,54 @@ exact = true
 # Other branches' code: the git worktrees other sessions keep under build/ and
 # .claude/worktrees/, whose tests are not this checkout's.
 pathIgnorePatterns = ["build/**", ".claude/**"]
+
+# `bun lint`: ESLint and typescript-eslint recommended rules, plus the stack's own.
+[lint]
+ignorePatterns = [
+  "shared/",
+  "site/",
+  "stack/",
+  "android/",
+  "build/",
+  ".claude/",
+  "**/.context-*",
+  "server/system/changelog-content.ts",
+]
+
+[lint.rules]
+"@typescript-eslint/no-unused-vars" = "error"
+"@typescript-eslint/no-namespace" = "error"
+
+# Never `console.*` in the server: one logger per component (stack rule 09-backend).
+[[lint.overrides]]
+files = ["server/**"]
+excludeFiles = ["server/test/**", "**/*.test.ts"]
+rules = { "no-console" = "error" }
+
+# `bun fmt`: Prettier's options. Markdown and YAML stay as written.
+[fmt]
+printWidth = 100
+semi = false
+singleQuote = true
+sortImports = { newlinesBetween = false }
+ignorePatterns = [
+  "**/*.md",
+  "**/*.yml",
+  "**/*.yaml",
+  "shared/",
+  "site/",
+  "stack/",
+  "stack.config.json",
+  "android/",
+  "build/",
+  ".claude/",
+  "**/.context-*",
+  "server/system/changelog-content.ts",
+  "ios/**/Assets.xcassets/",
+  "ios/**/*.xcstrings",
+]
+
+# boot-marks is imported first so that it evaluates first in the bundle.
+[[fmt.overrides]]
+files = ["server/plugins/00-sentry.ts"]
+options = { sortImports = false }

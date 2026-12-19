@@ -39,14 +39,14 @@ const generate = async (name: string): Promise<string> => {
   return dir
 }
 
-const biome = join(packageDir(), 'node_modules/.bin/biome')
-
 describe('generated project', () => {
   for (const name of ['Maison', 'Bibliothequeuniverselledesobjets']) {
     test(`is lint clean when the app is called ${name}`, async () => {
       const dir = await generate(name)
-      // The bin is a node script: run it with bun, node may not be installed.
-      const result = await $`bun ${biome} check`.cwd(dir).nothrow().quiet()
+      const result = await $`bun lint --no-script && bun fmt --check -u --no-script`
+        .cwd(dir)
+        .nothrow()
+        .quiet()
       const output =
         result.exitCode === 0 ? '' : result.stderr.toString() + result.stdout.toString()
       expect(output).toBe('')

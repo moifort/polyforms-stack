@@ -70,7 +70,7 @@ it says the App Store) live in a hand-kept file beside it.
 
 - JDK 21 (`JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`), one
   emulator created once and reused, like the iOS simulator.
-- Sign-in is Google only on Android; Biome stays off `android/`.
+- Sign-in is Google only on Android; `bun lint` and `bun fmt` stay off `android/`.
 - A debug build opens a page from its fixtures through an intent extra, as the iOS harness does
   with a launch argument: screenshots never wait on a sign-in.
 - CI: `build-android` on every change under `android/` or to the shared GraphQL documents

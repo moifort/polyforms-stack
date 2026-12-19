@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { parseArgs } from 'node:util'
-import { readConfig, STACKS, type Stack } from '../src/config'
+import { readConfig, type Stack, STACKS } from '../src/config'
 import { defaultPlaceholders, requiredPlaceholders, writeConfig } from '../src/init'
 import { migrationsBetween, readMigrations } from '../src/migrations'
 import { packageDir, packageVersion } from '../src/package'
