@@ -30,10 +30,16 @@ Bun's own type checker, linter and formatter replace `tsc` and Biome.
   named Biome.
 - The package itself lints, formats and type checks with Bun; `src/templates.int.test.ts` runs
   `bun lint` and `bun fmt --check` in the generated project.
+- CI runs the machine's Bun: `templates/base/.bun-version` (1.5.0), read by every `setup-bun`
+  step of the templates' workflows through `bun-version-file`, bumped by Renovate.
+- Every `bun test` of the templates (scripts, test workflows, `pre-push.sh`) runs with
+  `--isolate`: under Bun 1.5 a `mock.module` re-evaluated the GraphQL domain modules across
+  files and the feature suite failed with `Duplicate typename`.
 
 ### Upgrade
-- `bun-lint-fmt-check` (**review**, backend): Bun 1.5, the `bunfig.toml` sections, Biome
-  removed, scripts, CI and pre-push switched, then fix what `bun lint` reports. Verify with the
+- `bun-lint-fmt-check` (**review**, backend): Bun 1.5 pinned in `.bun-version` for every CI
+  step, `bun test --isolate`, the `bunfig.toml` sections, Biome removed, scripts, CI and
+  pre-push switched, then fix what `bun lint` reports. Verify with the
   migration's `check` line, `bun run preflight` and the three test families separately.
 
 ## 0.35.0 (2026.12.19)

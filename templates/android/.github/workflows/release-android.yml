@@ -87,6 +87,8 @@ jobs:
           java-version: '21'
 
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
 
       - name: Components stay pure and previewed
         run: bun scripts/check-android-components.ts

@@ -264,6 +264,8 @@ jobs:
             test-without-building
 
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
 
       - name: Every string has its source language and its English
         # Reads the strings the build just extracted: one added to the code and

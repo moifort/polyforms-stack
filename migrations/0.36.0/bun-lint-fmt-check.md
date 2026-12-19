@@ -3,7 +3,7 @@ id: bun-lint-fmt-check
 risk: review
 stacks: [backend]
 rule: rules/15-tooling.md#runtime
-check: "test ! -f biome.json && grep -q '^\\[lint\\]' bunfig.toml && grep -q '^\\[fmt\\]' bunfig.toml && ! grep -q biome package.json && bun lint --no-script && bun fmt --check -u --no-script && bun check --no-script"
+check: "test -f .bun-version && ! grep -rq 'bun-version: ' .github/workflows && test ! -f biome.json && grep -q '^\\[lint\\]' bunfig.toml && grep -q '^\\[fmt\\]' bunfig.toml && ! grep -q biome package.json && bun lint --no-script && bun fmt --check -u --no-script && bun check --no-script"
 ---
 
 **What changes.** Bun 1.5 type checks, lints and formats on its own: `bun check` replaces `tsc`,
@@ -18,8 +18,14 @@ some lines (GraphQL in template literals, the order of named imports).
 
 **Steps.**
 
-1. `bun upgrade` to Bun 1.5 or later on the machine; CI's `oven-sh/setup-bun@v2` already takes
-   the latest.
+1. `bun upgrade` to Bun 1.5 or later on the machine, and write that version alone in
+   `.bun-version` at the root. In `.github/workflows/`, every `oven-sh/setup-bun@v2` step gets
+   `with: bun-version-file: .bun-version`, replacing any `bun-version:` pin (one held at 1.4.5
+   because Bun 1.5 broke the feature tests is released by step 1b). Renovate's `bun-version`
+   manager bumps the file.
+1b. Every `bun test` (the `test*` scripts of `package.json`, the three test workflows,
+   `scripts/pre-push.sh`) takes `--isolate`: Bun 1.5's `mock.module` otherwise re-evaluates
+   domain modules across files and Pothos refuses the second schema (`Duplicate typename`).
 2. `bunfig.toml`: append the `[lint]`, `[lint.rules]`, `[[lint.overrides]]`, `[fmt]` and
    `[[fmt.overrides]]` sections of `node_modules/@moifort/stack/templates/base/bunfig.toml`. Carry
    over every exclusion of the project's `biome.json` (`files.includes` entries starting with `!`)

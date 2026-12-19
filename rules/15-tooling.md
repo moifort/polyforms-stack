@@ -21,6 +21,10 @@ else installed: `bun check` type checks (never `tsc`), `bun lint` lints (ESLint 
 typescript-eslint recommended rules, plus the stack's), `bun fmt` formats (spaces, single quotes,
 no semicolons, imports sorted, line width 100; Markdown and YAML left as written). Each is called
 with `--no-script`, so the built-in runs even where a `package.json` script has the same name.
+The Bun version lives in `.bun-version`, read by every `oven-sh/setup-bun` step
+(`bun-version-file`) and bumped by Renovate, so CI runs the version the machine runs. Every
+`bun test` runs with `--isolate`: since Bun 1.5, a `mock.module` re-evaluates the modules it
+touches across files, and a GraphQL schema built in one file collides with the next.
 
 ## Xcode and simulators
 

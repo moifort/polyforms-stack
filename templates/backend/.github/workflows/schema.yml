@@ -39,6 +39,8 @@ jobs:
         with:
           fetch-depth: 0   # the diff reads the schema at the base commit
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
       # The base is what main held before this push, or the target of the pull request.
       # A first push has no before (all zeros): there is nothing to compare against.
