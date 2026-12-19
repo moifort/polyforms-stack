@@ -33,7 +33,8 @@ copies this folder; it is copied by hand to the host.
     nor push; there is no `auto` mode.
   - `--timeout` is enforced by coreutils `timeout` (`codex exec` has none); `--json` gives
     Codex's JSON Lines events, the last `agent_message` item being the answer.
-- `astra-usage`: the plan and what is left of its quota. Codex shows them only in its interactive
+- `astra-usage`: the plan and what is left of its quota (`--free`: exit 0 while quota is left,
+  1 once spent or unreadable; see [Never on credits](#never-on-credits)). Codex shows them only in its interactive
   screen (`/status`, `/usage`), so this asks Codex's own app server over stdio
   (`account/read`, `account/rateLimits/read`: experimental protocol, recheck at each upgrade).
 - `pre-push`: a system hook that refuses every push but `astra/*` branches.
@@ -79,6 +80,7 @@ From a Claude session in the Claude container:
     /opt/taches/astra.sh sync
     /opt/taches/astra.sh run --mode plan --timeout 30m --json < prompt.md
     /opt/taches/astra.sh usage
+    /opt/taches/astra.sh free
     /opt/taches/astra.sh models
 
 `--model` and `--effort` (`low` to `max`) override `config.toml` for one run.
@@ -92,6 +94,17 @@ again under the same name replaces the old one.
 
 Pictures cost quota: say in the prompt what each one shows, and send only the screens the task
 is about.
+
+## Never on credits
+
+Past the plan's quota, Codex keeps working by billing the account's credits. Astra never does:
+it runs only on the plan's quota. Before every `run` (each round of a task, a delegation, a
+recovery), the caller runs `/opt/taches/astra.sh free`. It exits 1 once any window of any limit
+reaches 95 % (so a run cannot spill over before it ends), once a limit is reached, or when the
+quota cannot be read; Claude Opus then does that work itself, visual work included, in place of
+Astra, and gives it back to Astra once the window resets. A scheduler that picks a task's model
+(T3 on the host) applies the same switch before each occurrence, on the thread only. A run
+already started is not stopped.
 
 ## One runner at a time
 
@@ -112,7 +125,8 @@ before any code, Claude checking every item in the code. What differs:
 - **Astra starts with dry runs.** Until the person gives it a role, it runs in `--mode plan`
   only: it writes nothing and opens no pull request. Its first job is to redo an inventory Neon
   already made, from the same brief, so the person can compare the two.
-- **Quota**: `astra.sh usage` before anything. A Plus plan gives a five-hour window and a weekly
+- **Quota**: `astra.sh usage` before anything, and `astra.sh free` before every run: spent, Claude
+  does the step instead ([Never on credits](#never-on-credits)). A Plus plan gives a five-hour window and a weekly
   one; at `high` reasoning, one inventory run of an area costs a visible share of the five-hour
   window. One `--mode plan` run per area, never one for the whole code base.
 - **Astra reads the whole clone, refs included.** On 2026-12-12, detached at an older commit to

@@ -38,6 +38,7 @@ stack rules applies.
 writes in Astra's own clone (`/workspace/{{REPO_NAME}}` of `holyastra`), never in this one; its
 hook lets it push `astra/*` branches only. `/opt/taches/astra.sh sync` puts its clone back on a
 clean `origin/main` and erases anything unpushed; `/opt/taches/astra.sh usage` reads the quota;
+`/opt/taches/astra.sh free` says whether Astra may run without billing credits;
 `/opt/taches/astra.sh models` lists the exact model names (take the latest `*-astra` if
 `gpt-6.3-astra` is gone). Runs wait for any Neon run (one runner at a time). Each run is a fresh
 conversation: every brief carries the whole context it needs. The answer is the last
@@ -68,8 +69,12 @@ commits already ported by hand (their Android counterpart already on `main`), an
 Android guide says Android does not have. Nothing to port: report it in one line, write the
 marker (step 6) and stop.
 
-Quota first (`/opt/taches/astra.sh usage`): under 15 % left in any window, port nothing tonight,
-report it and write the marker; the commits wait for the next night.
+Quota first: `/opt/taches/astra.sh free`. Astra never works on credits. A non-zero exit (a window
+at 95 % or more, a limit reached, or the quota unreadable) means tonight this session ports
+itself, as the [android-catch-up](android-catch-up.md) routine does, on the same
+`astra/android-<date>` branch and through the same steps; say so in the report and the pull
+request. The check is repeated before every later run (a retry, a fix round): spent, this
+session takes the step over.
 
 ## 3. Port
 1. **Brief** (`<data dir>/brief-<date>.md`, rewritten each night): the repository and its
@@ -98,7 +103,8 @@ report it and write the marker; the commits wait for the next night.
    checks if a shared file changed. A port that is wrong or missing goes back to Astra with what
    is wrong (step 3.2, same branch), at most twice; still wrong, drop its commit
    (`git revert` or leave it unported), list it, and do not move `ported-up-to` past it.
-   Work inline, never a subagent; never write the Kotlin yourself.
+   Work inline, never a subagent; never write the Kotlin yourself, unless `astra.sh free` refused
+   Astra (step 2).
 4. Push the branch, open the pull request (`gh pr create`, title `feat(android): catch up with
    iOS up to <short sha>`, body listing each iOS commit ported and each one skipped with why, and
    saying the port is Astra's).

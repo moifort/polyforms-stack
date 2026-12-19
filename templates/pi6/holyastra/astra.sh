@@ -1,7 +1,8 @@
 #!/bin/sh
 # Hands work to Astra (OpenAI Codex CLI) in the holyastra container, from a Claude session in holyclaude.
 # Usage: /opt/taches/astra.sh run [--model gpt-6.3-astra] [--effort high] [--mode plan|accept-edits] [--timeout 30m] [--json] < prompt.md
-#        /opt/taches/astra.sh usage | models | sync
+#        /opt/taches/astra.sh usage | free | models | sync
+# free exits 1 once the plan's quota is spent: Claude then does the work, never Astra on credits.
 # Key and known host in the persistent volume; the far end only ever runs astra-gate.
 # run and sync take the runners' lock, the one gemini.sh takes: Astra and Neon never work at the
 # same time (the host has 8 GB of memory); the second waits, up to 3 h.

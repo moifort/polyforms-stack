@@ -9,6 +9,7 @@
 #       --images SET attaches every picture of /workspace/.inbox/SET (put them there first)
 #   put --images SET --name FILE.png|jpg   stores stdin (one picture, 20 MB at most) in that set
 #   usage | models | sync [--repo NAME]   (sync: fetch, switch the clone to a clean origin/main)
+#   free   exit 0 while the plan's quota is left; 1 once spent or unreadable (Astra would bill credits)
 # run and sync wait for each other (flock, up to 3 h).
 # --repo may be left out when /workspace holds a single clone.
 set -euo pipefail
@@ -33,6 +34,7 @@ INBOX=/workspace/.inbox
 [[ -z $IMAGES || $IMAGES =~ ^[a-z0-9-]+$ ]] || { echo "astra-gate: bad image set" >&2; exit 2; }
 case "$VERB" in
   usage)  exec astra-usage ;;
+  free)   exec astra-usage --free ;;
   # Pictures for a later run: kept out of the clones, a set per task, replaced file by file.
   put)
     [[ -n $IMAGES && $NAME =~ ^[A-Za-z0-9._-]+\.(png|jpg|jpeg)$ ]] || { echo "astra-gate: put --images SET --name FILE.png" >&2; exit 2; }
@@ -44,7 +46,7 @@ case "$VERB" in
   # serves shows in a run: an unknown or refused model fails at once.
   models) codex debug models | jq -r '.models[] | select(.visibility == "list") | [.slug, .default_reasoning_level, ([.supported_reasoning_levels[].effort] | join(","))] | @tsv'; exit ;;
   run|sync) ;;
-  *) echo "astra-gate: verbs are run, put, usage, models, sync" >&2; exit 2 ;;
+  *) echo "astra-gate: verbs are run, put, usage, free, models, sync" >&2; exit 2 ;;
 esac
 if [ -z "$REPO" ]; then
   shopt -s nullglob; CLONES=(/workspace/*/.git)

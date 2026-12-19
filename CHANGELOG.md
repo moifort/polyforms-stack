@@ -11,6 +11,36 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.37.0 (2026.12.19)
+
+Astra never works on credits: once the ChatGPT plan's quota is spent, Claude Opus does Astra's
+work.
+
+### New
+- `templates/pi6/holyastra/astra-usage --free`, reached as `astra.sh free` (a new `astra-gate`
+  verb): exit 0 while quota is left, 1 once any window of any limit reaches 95 %, a limit is
+  reached or the quota cannot be read. Past the plan's quota Codex bills the account's credits.
+- `templates/pi6/holyastra/README.md` (Never on credits): `astra.sh free` before every run;
+  refused, Claude Opus does the step, visual work included, until the window resets. A scheduler
+  that picks a task's model switches the thread to Opus before the occurrence and back after.
+
+### Changed
+- `routines/android-catch-up-astra.md`: the « under 15 % left, port nothing » rule is gone. With
+  `astra.sh free` refused, the session ports itself, as `android-catch-up` does, on the same
+  branch and steps; the check is repeated before every retry and fix round.
+
+### Upgrade
+- On the server that runs `holyastra` (**safe**): copy `astra-usage` and `astra-gate` from
+  `templates/pi6/holyastra/` to `/srv/stack/holyastra`, `docker compose build && docker compose
+  up -d`, then `docker builder prune -f`; copy `astra.sh` into the task folder (`/opt/taches`).
+  Refresh the `android-catch-up-astra` task's `prompt.md` from the routine (placeholders filled,
+  the project's server section kept). Verify: `/opt/taches/astra.sh free; echo $?` prints the
+  verdict and 0 or 1, the same as the windows `astra.sh usage` shows.
+- Any other task or prompt that hands work to Astra (a delegation, a recovery) runs
+  `astra.sh free` first and gives the work to Claude Opus when it fails. Verify:
+  `grep -rn "astra.sh run" /opt/taches` and check each prompt names `astra.sh free` before it.
+- Nothing to do in a project's repository.
+
 ## 0.36.0 (2026.12.19)
 
 Bun's own type checker, linter and formatter replace `tsc` and Biome.
