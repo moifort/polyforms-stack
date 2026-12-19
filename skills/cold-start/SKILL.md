@@ -1,6 +1,6 @@
 ---
 name: cold-start
-description: Use when a backend cold start is slow, or before changing what the function loads at boot (dependencies, Sentry, Firestore, concurrency, memory) in a Polyforms Nitro project on Cloud Functions. The long form of the Scale to zero part of stack rule 11-ops.
+description: Use when a backend cold start is slow, or before changing what the server loads at boot (dependencies, Sentry, Firestore, concurrency, memory) in a Polyforms Nitro project on Cloud Run. The long form of the Scale to zero part of stack rule 11-ops.
 ---
 
 # The cold start
@@ -15,11 +15,12 @@ start itself, measured before it is changed:
   (`externals` in `nitro.config.ts`): thousands of files in `node_modules` were most of a cold
   start.
 - Firestore talks REST (`preferRest`), so the first read does not load gRPC; Sentry runs with
-  `enableRuntimeChannelInjection: false`, which skips a module loader hook that produced no span.
+  `enableRuntimeChannelInjection: false` and without its performance and server integrations,
+  which instrumented packages at load and produced no span.
 - Concurrency per instance is sized on memory, not CPU (`max_instance_request_concurrency` in
-  `infra/function.tf`, mirrored in `nitro.config.ts`): sixteen on 1 GiB, since requests mostly
+  `infra/function.tf`): sixteen on 1 GiB, since requests mostly
   wait on Firestore and the models.
-- Measure locally without deploying: `bun run build`, run `.output/server` under
-  `@google-cloud/functions-framework` with `node`, read the `boot steps` line, alternate the two
+- Measure locally without deploying: `bun run build`, run `bun .output/server/index.mjs` as the
+  container does, read the `boot steps` line, alternate the two
   builds a dozen times and compare medians. A Mac is about six times faster than Cloud Run on
   the dependency load: scale the gain, and say it is an estimate.

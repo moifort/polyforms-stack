@@ -7,7 +7,7 @@ title: "{{APP_NAME}} health (daily at noon)"
 ---
 
 Daily production health pass for {{APP_NAME}} (repository `{{CODE_DIR}}/{{REPO_NAME}}`, GCP project
-`{{APP_SLUG}}-polyforms`, region `europe-west3`, backend Cloud Function gen 2 `{{APP_SLUG}}-server`,
+`{{APP_SLUG}}-polyforms`, region `europe-west3`, backend Cloud Run service `{{APP_SLUG}}-server`,
 request logs under `resource.type="cloud_run_revision"`). Analyse the last 24 hours of costs,
 performance, user activity, data quality and monitoring, fix what is broken in code through a pull request, merge it once CI is green, watch `main`.
 Report in the person's language.

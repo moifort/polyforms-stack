@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write   # Workload Identity Federation, for the CI cache account alone
 
 # Shared with testflight-ios.yml: two uploads at once would race for the same build number.
 concurrency:

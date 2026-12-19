@@ -1,40 +1,24 @@
 /** The packages a production build keeps as files rather than bundling in. */
 const BUNDLED_AS_FILES =
-  /firebase-functions|firebase-admin|@google-cloud\/|google-auth-library|google-gax|gaxios|gcp-metadata|gtoken|@grpc\/|protobufjs|proto3-json-serializer|@sentry\//
+  /firebase-admin|@google-cloud\/|google-auth-library|google-gax|gaxios|gcp-metadata|gtoken|@grpc\/|protobufjs|proto3-json-serializer|@sentry\//
 
 export default defineNitroConfig({
   compatibilityDate: '2026-09-14',
   experimental: { asyncContext: true },
   srcDir: 'server',
   ignore: ['**/*.test.ts'],
-  preset: 'firebase',
-  firebase: {
-    gen: 2,
-    nodeVersion: '22',
-    httpsOptions: {
-      region: 'europe-west3',
-      // Only `firebase deploy` reads this block, and the deploy goes through
-      // Terraform: what runs is `service_config` in infra/function.tf. The values
-      // below mirror it so that neither misleads; change both together.
-      memory: '1GiB',
-      cpu: 1,
-      timeoutSeconds: 60,
-      // Bounded by the memory: see `max_instance_request_concurrency`.
-      concurrency: 16,
-    },
-  },
+  // Cloud Run runs the bundle in an oven/bun container (Dockerfile): Bun.serve
+  // answers the requests. The service's limits live in infra/function.tf alone.
+  preset: 'bun',
   // Rollup minifies the whole backend into one file. The maps are uploaded to
   // Sentry at deploy time and stay out of the deployed bundle.
   sourceMap: true,
-  // A cold start spent 3.6 s of its 4.3 s loading dependencies before the first
-  // line of the bundle (measured in production, 89 instances): the firebase preset
-  // leaves them as about 3,200 files in node_modules, and Cloud Run pays every
-  // one of them. Bundling them in cut the load by 41 %. The Firebase and gRPC
-  // stack stays on disk: google-gax reads its .proto files through `__dirname`,
-  // which has no meaning inside an ES module, and firebase-admin requires
-  // @google-cloud/firestore by deep path. Sentry stays whole: its injection
-  // package locates its module hook by its own package name, and bundled in,
-  // the outgoing HTTP spans silently stop being recorded.
+  // Every file left in node_modules is paid for on each cold start, so the
+  // dependencies are bundled in. The Firebase and gRPC stack stays on disk:
+  // google-gax reads its .proto files through `__dirname`, which has no meaning
+  // inside an ES module, and firebase-admin requires @google-cloud/firestore by
+  // deep path. Sentry stays whole, or a second copy of @sentry/core would load
+  // beside the bundled one.
   externals: {
     external: [BUNDLED_AS_FILES],
     inline: [(id) => !BUNDLED_AS_FILES.test(id)],

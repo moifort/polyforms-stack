@@ -94,6 +94,10 @@ jobs:
         run: bun scripts/check-android-components.ts
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # A release reads the Gradle caches and writes none: the repository stays under
+          # GitHub's 10 GiB cap, past which the iOS caches are evicted first.
+          cache-read-only: true
 
       - name: Write the Firebase config and the upload key
         env:
@@ -105,15 +109,9 @@ jobs:
           printf '%s' "$UPLOAD_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
           echo "UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
-      - name: Lint
-        working-directory: android
-        run: ./gradlew :app:lintDebug
-
-      - name: Test
-        working-directory: android
-        run: ./gradlew :app:testDebugUnitTest
-
-      - name: Build the signed bundle
+      # One Gradle invocation: Kotlin compiles once, and lint, the unit tests and the
+      # bundle run in parallel in one daemon.
+      - name: Lint, test and build the signed bundle
         working-directory: android
         env:
           UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
@@ -122,7 +120,7 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.ANDROID_GOOGLE_WEB_CLIENT_ID }}
           SENTRY_DSN: ${{ secrets.ANDROID_SENTRY_DSN }}
         run: >-
-          ./gradlew :app:bundleRelease
+          ./gradlew :app:lintDebug :app:testDebugUnitTest :app:bundleRelease
           -PversionName=${{ steps.version.outputs.name }}
           -PversionCode=${{ steps.version.outputs.code }}
 

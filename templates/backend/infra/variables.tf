@@ -27,7 +27,7 @@ variable "billing_account_id" {
 }
 
 variable "region" {
-  description = "Region for the Cloud Function (Gen 2)"
+  description = "Region for the Cloud Run service"
   type        = string
   default     = "europe-west3"
 }
@@ -94,4 +94,10 @@ variable "sentry_dsn" {
   type        = string
   sensitive   = true
   default     = ""
+}
+
+variable "server_image" {
+  description = "Container image the Cloud Run service runs; the Deploy workflow passes the one it built"
+  type        = string
+  default     = "us-docker.pkg.dev/cloudrun/container/hello"
 }

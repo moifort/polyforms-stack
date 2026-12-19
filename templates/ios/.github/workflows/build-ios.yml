@@ -10,7 +10,7 @@ on:
   workflow_call:
   workflow_dispatch:
   pull_request:
-    paths: ['ios/**', 'shared/schema.graphql', '.github/workflows/build-ios.yml']
+    paths: ['ios/**', 'shared/schema.graphql', '.github/workflows/build-ios.yml', 'scripts/ci-cache.sh']
 
 # A newer push to the same pull request cancels the build of the previous one. A
 # release or a manual run gets its own group and is never cancelled.
@@ -20,46 +20,47 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write   # Workload Identity Federation for the least-privilege CI cache SA
 
 jobs:
-  # Guards the one thing the other workflows cannot see: whether the app still
-  # compiles. The generated Apollo code is regenerated here from the committed
-  # schema, so a backend change that the iOS operations no longer match fails
-  # here, before the archive. Builds without signing or uploading.
-  # xcode-27 (macOS 27 with Xcode 27, a GitHub preview image) is a standard runner, so this
-  # costs nothing on a public repository. App Store Connect refuses builds made with an
-  # SDK older than iOS 27 from April 2027 (ITMS-90725, mail of 2026-11-19 on build 1547).
+  # The checks that need no Xcode run on Linux and answer in seconds.
+  static:
+    name: 🔍 iOS static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - name: Components stay pure and previewed
+        # Nothing under components/ or Shared/Components calls the server, reads a singleton
+        # or holds a ViewModel, and every view there has a #Preview.
+        run: bun scripts/check-ios-components.ts
+
+  # Builds the app for the simulator and runs its unit tests: whether the app still
+  # compiles is what the other workflows cannot see. The Apollo code is regenerated
+  # from the committed schema, so a backend change the iOS operations no longer match
+  # fails here. xcode-27 (macOS 27 with Xcode 27) is a standard runner, free on a
+  # public repository.
   ios:
     name: 📱 iOS
     runs-on: xcode-27
-    # A run is eight to ten minutes: restoring the packages, a cold build, one
-    # simulator booted while they go, and tests that take seconds once the app is
-    # up. Thirty leaves room for a slow cache, not for a second simulator boot.
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      # Secrets cannot appear in a step's `if`: the job says whether one is set.
+      HAS_GCP_WIF: ${{ secrets.GCP_WIF_PROVIDER != '' }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          # The whole history, commits and trees only, for the step that stamps each
-          # source with the time of its last change; the blobs come down for the
-          # checkout alone, as they would with a shallow clone.
-          fetch-depth: 0
-          filter: blob:none
 
       - name: Select the latest final Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
 
-      # Booted first, so its ten-minute first start runs alongside the Apollo
-      # generation and the build rather than after them, where it sat as eleven
-      # silent minutes before the tests on 2026-10-16.
-      #
-      # The image ships one iPhone 17 per iOS runtime (27.0 and 27.2 on
-      # 2026-11-19); the newest is taken, as on every project. The scheme's test
-      # pre-action keeps whatever simulator is already booted, so this one is the
-      # only one that ever boots: picking the first match while the pre-action
-      # booted "iPhone 17" by name cold-started a second simulator inside the test
-      # step, six to seven silent minutes before tests that run in three seconds.
+      # Booted first, so its slow first start overlaps the cache restore and the build.
+      # The newest iPhone 17 runtime of the image is taken; the scheme's test pre-action
+      # keeps whatever simulator is already booted, so no second one ever boots.
       - name: Boot the simulator the tests run on
         run: |
           set -euo pipefail
@@ -81,176 +82,179 @@ jobs:
           brew install xcodegen
           (cd ios && xcodegen generate)
 
-      - name: Materialize gitignored build files
+      - name: Materialize gitignored build files & cache keys
         run: |
           set -euo pipefail
           printf '%s' "${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST }}" \
             | openssl base64 -d -A > ios/{{APP_NAME}}/GoogleService-Info.plist
           cp ios/{{APP_NAME}}/Shared/Secrets.swift.example ios/{{APP_NAME}}/Shared/Secrets.swift
 
-      # Fetching the packages took four of the Apollo step's minutes on 2026-10-20.
-      # Package.resolved is not committed, so the cache cannot be keyed on it before
-      # resolving: the latest cache is restored, resolution then fetches only what
-      # moved, and a new cache is saved only when the resolved versions changed.
-      # "sim" names a cache cut down to the simulator slices, two steps below.
-      - name: Restore the Swift packages
-        id: spm-restore
+          # The package caches are keyed on Package.resolved, which is versioned: without
+          # it every run resolves the packages again.
+          resolved=ios/{{APP_NAME}}.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          if [ ! -f "$resolved" ]; then
+            echo "::error::$resolved is not committed: resolve the packages in Xcode and commit it"
+            exit 1
+          fi
+          spm_hash=$(shasum -a 256 "$resolved" | cut -c1-16)
+          xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
+          echo "SPM_HASH=$spm_hash" >> "$GITHUB_ENV"
+          echo "SPM_KEY=spm-sim-v2-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CAS_KEY=cas-ios-sim-v1-${xcode}-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CI_CACHE_BUCKET=${{ vars.GCP_PROJECT_ID }}-ci-cache" >> "$GITHUB_ENV"
+
+      - name: Authenticate to GCS CI cache
+        id: gcs-auth
+        if: ${{ vars.GCP_PROJECT_ID != '' && env.HAS_GCP_WIF == 'true' }}
+        continue-on-error: true
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: {{APP_SLUG}}-ci-cache@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 3600s
+
+      - name: Restore Swift packages from GCS
+        id: spm-gcs
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$SPM_KEY" "" "$RUNNER_TEMP/SourcePackages"; then
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Fallback when GCS auth is unavailable (fork PRs or before bucket creation).
+      - name: Restore Swift packages (GHA fallback)
+        id: spm-gha
+        if: steps.spm-gcs.outputs.hit != 'true'
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/SourcePackages
-          key: spm-sim-${{ runner.os }}-${{ github.sha }}
-          restore-keys: spm-sim-${{ runner.os }}-
+          key: ${{ env.SPM_KEY }}
 
-      - name: Generate Apollo GraphQL code (gitignored, regenerated per build)
+      - name: Resolve packages (on miss) & generate Apollo GraphQL code
+        id: spm-resolve
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          # Resolve SPM so the apollo-ios checkout (and its bundled CLI) exists.
-          xcodebuild -resolvePackageDependencies \
-            -project ios/{{APP_NAME}}.xcodeproj -scheme {{APP_NAME}} \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages"
-          resolved=ios/{{APP_NAME}}.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-          if [ -f "$resolved" ]; then
-            echo "SPM_CACHE_KEY=spm-sim-${RUNNER_OS}-$(shasum -a 256 "$resolved" | cut -c1-16)" \
-              >> "$GITHUB_ENV"
-          fi
-          # What the cache carries, so a heavier restore can be traced to its part.
-          du -sh "$RUNNER_TEMP/SourcePackages"/* 2>/dev/null || true
-          # Apollo 2.x ships the CLI as a tarball inside the checkout — extract it.
           CLI_DIR="$RUNNER_TEMP/SourcePackages/checkouts/apollo-ios/CLI"
-          tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
-          chmod +x "$CLI_DIR/apollo-ios-cli"
+          if [ -f "$RUNNER_TEMP/SourcePackages/workspace-state.json" ] && [ -d "$CLI_DIR" ]; then
+            echo "SPM cache hit ($SPM_KEY) — skipping resolvePackageDependencies"
+            echo "resolved=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "SPM cache miss ($SPM_KEY) — resolving packages"
+            xcodebuild -resolvePackageDependencies \
+              -project ios/{{APP_NAME}}.xcodeproj -scheme {{APP_NAME}} \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+              -onlyUsePackageVersionsFromResolvedFile
+            # SPM fetches every slice of every binary xcframework (Sentry alone is 2.8 GB)
+            # and keeps the bare git repositories (about 1 GB): the cache keeps only the
+            # simulator slices, without their signature, and drops the repositories.
+            find "$RUNNER_TEMP/SourcePackages/artifacts" -type d -name '*.xcframework' -prune \
+              | while read -r framework; do
+                for entry in "$framework"/*/ "$framework"/_CodeSignature; do
+                  [ -e "$entry" ] || continue
+                  case "$(basename "$entry")" in
+                    ios-*simulator*) ;;
+                    *) rm -rf "$entry" ;;
+                  esac
+                done
+              done
+            rm -rf "$RUNNER_TEMP/SourcePackages/repositories"
+            if [ ! -x "$CLI_DIR/apollo-ios-cli" ]; then
+              tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
+              chmod +x "$CLI_DIR/apollo-ios-cli"
+            fi
+            du -sh "$RUNNER_TEMP/SourcePackages"/* 2>/dev/null || true
+            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$SPM_KEY" "$RUNNER_TEMP/SourcePackages" 1200
+            echo "resolved=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ ! -x "$CLI_DIR/apollo-ios-cli" ]; then
+            tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
+            chmod +x "$CLI_DIR/apollo-ios-cli"
+          fi
           (cd ios && "$CLI_DIR/apollo-ios-cli" generate)
 
-      # The binary packages come as xcframeworks with a slice per platform, and SPM
-      # fetches every xcframework a package declares: the seven of Sentry alone are
-      # 2.8 GB, of which this job links one slice of one. Everything but the iOS
-      # simulator slice goes, and the signature with it (it covered the whole bundle;
-      # the download itself was checksummed). 4 GB of artifacts become 0.5 GB, and
-      # the cache below downloads in a fraction of the one to four minutes it took.
-      - name: Keep the simulator slice of each binary package
-        run: |
-          set -euo pipefail
-          before=$(du -sh "$RUNNER_TEMP/SourcePackages/artifacts" | cut -f1)
-          find "$RUNNER_TEMP/SourcePackages/artifacts" -type d -name '*.xcframework' -prune \
-            | while read -r framework; do
-              for entry in "$framework"/*/ "$framework"/_CodeSignature; do
-                [ -e "$entry" ] || continue
-                case "$(basename "$entry")" in
-                  ios-*simulator*) ;;
-                  *) rm -rf "$entry" ;;
-                esac
-              done
-            done
-          echo "Binary packages: $before before, $(du -sh "$RUNNER_TEMP/SourcePackages/artifacts" | cut -f1) after"
-
-      - name: Save the Swift packages
-        if: env.SPM_CACHE_KEY != '' && steps.spm-restore.outputs.cache-matched-key != env.SPM_CACHE_KEY
+      - name: Save Swift packages (GHA fallback)
+        if: steps.spm-resolve.outputs.resolved == 'true' && steps.gcs-auth.outputs.access_token == ''
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/SourcePackages
-          key: ${{ env.SPM_CACHE_KEY }}
+          key: ${{ env.SPM_KEY }}
 
-      # Xcode recompiles what is newer than its last build, and a checkout stamps
-      # every file with the moment it was written: on a fresh runner the restored
-      # DerivedData would be worth nothing. Each tracked file takes the time of the
-      # commit that last touched it, each generated or materialized file a time
-      # derived from its content, so two runs on the same sources agree on every
-      # time and the build below recompiles only what changed since the cached one.
-      - name: Stamp the sources with times that survive a checkout
+      # The Xcode compilation cache is content-addressed: a compile unit whose inputs
+      # are unchanged is replayed, whatever the checkout's file times. The prefix
+      # mappings strip the runner's paths from those inputs, so a cache made in one
+      # run, branch or checkout serves the next. Saved only when it grew by 5 MB.
+      - name: Restore Xcode compilation cache
+        id: cas-restore
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          python3 scripts/stable-mtimes.py \
-            ios/{{APP_NAME}}/Generated/GraphQL \
-            ios/{{APP_NAME}}/GoogleService-Info.plist \
-            ios/{{APP_NAME}}/Shared/Secrets.swift \
-            ios/{{APP_NAME}}.xcodeproj
-          xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
-          echo "DD_RESTORE_KEY=dd-${xcode}-${SPM_CACHE_KEY}-" >> "$GITHUB_ENV"
-          echo "DD_CACHE_KEY=dd-${xcode}-${SPM_CACHE_KEY}-${GITHUB_SHA}" >> "$GITHUB_ENV"
-
-      # The latest build on this Xcode and these package versions; a dependency
-      # bump or an Xcode update starts cold. Logs stay out: the test results go
-      # there, and nothing reads them back.
-      - name: Restore the compiled DerivedData
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ${{ runner.temp }}/DerivedData
-            !${{ runner.temp }}/DerivedData/Logs
-          key: ${{ env.DD_CACHE_KEY }}
-          restore-keys: ${{ env.DD_RESTORE_KEY }}
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$CAS_KEY" "" "$RUNNER_TEMP/CompilationCache"; then
+            before=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
+            echo "before_kb=$before" >> "$GITHUB_OUTPUT"
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "before_kb=0" >> "$GITHUB_OUTPUT"
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build the app and its tests
-        # Compiled once, for the simulator the tests then run on: no signing
-        # identity needed (release-ios.yml owns those). The index store feeds
-        # Xcode's editor, which nobody opens here, so it is not written. The
-        # packages were resolved two steps up, so this step does not do it again,
-        # and only what the unit tests need is built: the UI test runner is not.
-        # The timing summary says where a slow build spent its minutes.
         run: |
           set -euo pipefail
-          # The log goes to a file as well: on failure its error lines become annotations
-          # at the top of the run (scripts/xcode-errors.sh), where a truncated log view
-          # cannot hide them. pipefail keeps xcodebuild's exit code through tee.
-          mkdir -p "$RUNNER_TEMP/logs"
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/CompilationCache"
           xcodebuild -project ios/{{APP_NAME}}.xcodeproj -scheme {{APP_NAME}} \
             -destination "id=$SIMULATOR_UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             -disableAutomaticPackageResolution \
+            -onlyUsePackageVersionsFromResolvedFile \
             -only-testing:{{APP_NAME}}Tests \
+            -enableCodeCoverage NO \
             -showBuildTimingSummary \
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/CompilationCache" \
+            SWIFT_ENABLE_PREFIX_MAPPING=YES \
+            SWIFT_ENABLE_PROJECT_PREFIX_MAPPING=YES \
+            CLANG_ENABLE_PREFIX_MAPPING=YES \
+            CLANG_ENABLE_PROJECT_PREFIX_MAPPING=YES \
+            "SWIFT_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedData=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
+            "CLANG_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedData=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
             build-for-testing 2>&1 | tee "$RUNNER_TEMP/logs/build.log" || {
             scripts/xcode-errors.sh "$RUNNER_TEMP/logs/build.log" --annotate
             exit 1
           }
-          du -sh "$RUNNER_TEMP/DerivedData"/* 2>/dev/null || true
 
-      # Saved from each release, before the tests so a failing test keeps the
-      # build warm for the run that follows its fix.
-      - name: Save the compiled DerivedData
-        if: github.event_name == 'push'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ${{ runner.temp }}/DerivedData
-            !${{ runner.temp }}/DerivedData/Logs
-          key: ${{ env.DD_CACHE_KEY }}
-
-      - name: Compile in Release
-        # Every other build of a pull request compiles Debug: a symbol that only exists
-        # under #if DEBUG and is used outside it passed them all and broke the nightly
-        # TestFlight archive (2026-11-29). The pull request now compiles what the archive
-        # compiles, before main sees it. For the simulator, since the binary packages
-        # keep only their simulator slice; the configuration is what differs. Its own
-        # DerivedData, so the cached Debug build stays as it was.
-        if: github.event_name == 'pull_request'
+      - name: Save Xcode compilation cache
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+          BEFORE_KB: ${{ steps.cas-restore.outputs.before_kb || '0' }}
         run: |
           set -euo pipefail
-          xcodebuild -project ios/{{APP_NAME}}.xcodeproj -scheme {{APP_NAME}} \
-            -configuration Release \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedDataRelease" \
-            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
-            -disableAutomaticPackageResolution \
-            CODE_SIGNING_ALLOWED=NO \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            build >"$RUNNER_TEMP/logs/release.log" 2>&1 || {
-            scripts/xcode-errors.sh "$RUNNER_TEMP/logs/release.log" --annotate
-            exit 1
-          }
-          echo "Release compile green"
+          after_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
+          delta_kb=$((after_kb - BEFORE_KB))
+          echo "CompilationCache: $((after_kb / 1024)) MB (delta +$((delta_kb / 1024)) MB)"
+          if [ "$BEFORE_KB" -eq 0 ] || [ "$delta_kb" -gt 5120 ]; then
+            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
+          else
+            echo "CompilationCache barely changed — skipping upload"
+          fi
 
       - name: Unit tests
-        # The ViewModels driven over inline clients ({{APP_NAME}}Tests): no network, no
-        # Firebase, only a simulator to host the bundle. Runs what the step above
-        # built, without compiling anything again.
         run: |
           set -euo pipefail
-          # Says how long the boot still had to go, so a slow one shows here.
           start=$SECONDS
           xcrun simctl bootstatus "$SIMULATOR_UDID" -b
           echo "Simulator ready after a further $((SECONDS - start)) s"
@@ -259,7 +263,9 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             -disableAutomaticPackageResolution \
+            -onlyUsePackageVersionsFromResolvedFile \
             -only-testing:{{APP_NAME}}Tests \
+            -enableCodeCoverage NO \
             CODE_SIGNING_ALLOWED=NO \
             test-without-building
 
@@ -268,11 +274,174 @@ jobs:
           bun-version-file: .bun-version
 
       - name: Every string has its source language and its English
-        # Reads the strings the build just extracted: one added to the code and
-        # left out of the catalogue fails here, as does one with no English.
         run: bun scripts/check-strings.ts "$RUNNER_TEMP/DerivedData"
 
-      - name: Components stay pure and previewed
-        # Nothing under components/ or Shared/Components calls the server, reads a singleton or holds a ViewModel,
-        # and every view there has a #Preview.
-        run: bun scripts/check-ios-components.ts
+  # A symbol that exists only under #if DEBUG and is used outside it passes every
+  # Debug build and breaks the archive: a pull request also compiles Release, beside
+  # the Debug build rather than after it. arm64 only and without dSYMs, which the
+  # archive alone needs; its own compilation cache.
+  ios-release:
+    name: 📱 iOS Release
+    if: github.event_name == 'pull_request'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      # Secrets cannot appear in a step's `if`: the job says whether one is set.
+      HAS_GCP_WIF: ${{ secrets.GCP_WIF_PROVIDER != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select the latest final Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          (cd ios && xcodegen generate)
+
+      - name: Materialize gitignored build files & cache keys
+        run: |
+          set -euo pipefail
+          printf '%s' "${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST }}" \
+            | openssl base64 -d -A > ios/{{APP_NAME}}/GoogleService-Info.plist
+          cp ios/{{APP_NAME}}/Shared/Secrets.swift.example ios/{{APP_NAME}}/Shared/Secrets.swift
+
+          # The package caches are keyed on Package.resolved, which is versioned: without
+          # it every run resolves the packages again.
+          resolved=ios/{{APP_NAME}}.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          if [ ! -f "$resolved" ]; then
+            echo "::error::$resolved is not committed: resolve the packages in Xcode and commit it"
+            exit 1
+          fi
+          spm_hash=$(shasum -a 256 "$resolved" | cut -c1-16)
+          xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
+          echo "SPM_HASH=$spm_hash" >> "$GITHUB_ENV"
+          echo "SPM_KEY=spm-sim-v2-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CAS_KEY=cas-ios-rel-v1-${xcode}-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CI_CACHE_BUCKET=${{ vars.GCP_PROJECT_ID }}-ci-cache" >> "$GITHUB_ENV"
+
+      - name: Authenticate to GCS CI cache
+        id: gcs-auth
+        if: ${{ vars.GCP_PROJECT_ID != '' && env.HAS_GCP_WIF == 'true' }}
+        continue-on-error: true
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: {{APP_SLUG}}-ci-cache@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 3600s
+
+      - name: Restore Swift packages from GCS
+        id: spm-gcs
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$SPM_KEY" "" "$RUNNER_TEMP/SourcePackages"; then
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore Swift packages (GHA fallback)
+        if: steps.spm-gcs.outputs.hit != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: ${{ env.SPM_KEY }}
+
+      - name: Resolve packages (on miss) & generate Apollo GraphQL code
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          CLI_DIR="$RUNNER_TEMP/SourcePackages/checkouts/apollo-ios/CLI"
+          if [ -f "$RUNNER_TEMP/SourcePackages/workspace-state.json" ] && [ -d "$CLI_DIR" ]; then
+            echo "SPM cache hit ($SPM_KEY) — skipping resolvePackageDependencies"
+          else
+            xcodebuild -resolvePackageDependencies \
+              -project ios/{{APP_NAME}}.xcodeproj -scheme {{APP_NAME}} \
+              -derivedDataPath "$RUNNER_TEMP/DerivedDataRelease" \
+              -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+              -onlyUsePackageVersionsFromResolvedFile
+            find "$RUNNER_TEMP/SourcePackages/artifacts" -type d -name '*.xcframework' -prune \
+              | while read -r framework; do
+                for entry in "$framework"/*/ "$framework"/_CodeSignature; do
+                  [ -e "$entry" ] || continue
+                  case "$(basename "$entry")" in
+                    ios-*simulator*) ;;
+                    *) rm -rf "$entry" ;;
+                  esac
+                done
+              done
+            rm -rf "$RUNNER_TEMP/SourcePackages/repositories"
+          fi
+          if [ ! -x "$CLI_DIR/apollo-ios-cli" ]; then
+            tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
+            chmod +x "$CLI_DIR/apollo-ios-cli"
+          fi
+          (cd ios && "$CLI_DIR/apollo-ios-cli" generate)
+
+      - name: Restore Release compilation cache
+        id: cas-restore
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$CAS_KEY" "" "$RUNNER_TEMP/CompilationCache"; then
+            before=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
+            echo "before_kb=$before" >> "$GITHUB_OUTPUT"
+          else
+            echo "before_kb=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compile in Release (arm64 simulator)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/CompilationCache"
+          xcodebuild -project ios/{{APP_NAME}}.xcodeproj -scheme {{APP_NAME}} \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedDataRelease" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -disableAutomaticPackageResolution \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -showBuildTimingSummary \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/CompilationCache" \
+            SWIFT_ENABLE_PREFIX_MAPPING=YES \
+            SWIFT_ENABLE_PROJECT_PREFIX_MAPPING=YES \
+            CLANG_ENABLE_PREFIX_MAPPING=YES \
+            CLANG_ENABLE_PROJECT_PREFIX_MAPPING=YES \
+            "SWIFT_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedDataRelease=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
+            "CLANG_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedDataRelease=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
+            build >"$RUNNER_TEMP/logs/release.log" 2>&1 || {
+            scripts/xcode-errors.sh "$RUNNER_TEMP/logs/release.log" --annotate
+            exit 1
+          }
+          echo "Release compile green"
+
+      - name: Save Release compilation cache
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+          BEFORE_KB: ${{ steps.cas-restore.outputs.before_kb || '0' }}
+        run: |
+          set -euo pipefail
+          after_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
+          delta_kb=$((after_kb - BEFORE_KB))
+          echo "Release CompilationCache: $((after_kb / 1024)) MB (delta +$((delta_kb / 1024)) MB)"
+          if [ "$BEFORE_KB" -eq 0 ] || [ "$delta_kb" -gt 5120 ]; then
+            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
+          else
+            echo "Release CompilationCache barely changed — skipping upload"
+          fi

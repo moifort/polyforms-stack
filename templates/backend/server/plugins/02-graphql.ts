@@ -1,6 +1,6 @@
 import { ApolloServer, type ApolloServerPlugin } from '@apollo/server'
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default'
-import * as Sentry from '@sentry/node'
+import * as Sentry from '@sentry/bun'
 import { GraphQLError } from 'graphql'
 import type { GraphQLContext } from '~/domain/shared/graphql/builder'
 import { schema } from '~/domain/shared/graphql/schema'
@@ -22,7 +22,7 @@ const sentryErrorCapture = {
         .filter((cause): cause is Error => cause !== undefined && !(cause instanceof GraphQLError))
       if (unexpected.length === 0) return
       for (const cause of unexpected) Sentry.captureException(cause)
-      // Cloud Functions gen2 throttles the CPU once the response is sent —
+      // Cloud Run throttles the CPU once the response is sent —
       // flush now or the event may never leave the instance.
       await Sentry.flush(2000)
     },

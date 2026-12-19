@@ -4,8 +4,8 @@ output "project_id" {
 }
 
 output "function_url" {
-  value       = google_cloudfunctions2_function.server.service_config[0].uri
-  description = "HTTPS URL of the Cloud Function (Gen 2)"
+  value       = google_cloud_run_v2_service.server.uri
+  description = "HTTPS URL of the Cloud Run service"
 }
 
 output "admin_audience" {
@@ -26,4 +26,9 @@ output "deploy_sa_email" {
 output "wif_provider" {
   value       = google_iam_workload_identity_pool_provider.github.name
   description = "Full resource name of the WIF provider (GitHub secret GCP_WIF_PROVIDER)"
+}
+
+output "ci_cache_bucket" {
+  value       = google_storage_bucket.ci_cache.name
+  description = "Private bucket holding the CI build caches"
 }

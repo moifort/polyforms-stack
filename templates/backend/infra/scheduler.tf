@@ -20,7 +20,7 @@
 #
 #   http_target {
 #     http_method = "POST"
-#     uri         = "${google_cloudfunctions2_function.server.service_config[0].uri}/admin/example"
+#     uri         = "${google_cloud_run_v2_service.server.uri}/admin/example"
 #     oidc_token {
 #       service_account_email = google_service_account.admin_invoker.email
 #       audience              = local.self_url

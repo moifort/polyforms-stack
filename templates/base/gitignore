@@ -19,13 +19,21 @@ infra/*.auto.tfvars
 infra/*.auto.tfvars.json
 infra/*.p8
 *.tfstate.backup
-.output/server-source.zip
 
 # Generated server assets
 server/system/changelog-content.ts
 
 # iOS / Xcode
 *.xcworkspace
+# Package.resolved stays versioned: CI keys its Swift package cache on it and
+# skips the resolution when it matches.
+!ios/*.xcodeproj/project.xcworkspace/
+ios/*.xcodeproj/project.xcworkspace/*
+!ios/*.xcodeproj/project.xcworkspace/xcshareddata/
+ios/*.xcodeproj/project.xcworkspace/xcshareddata/*
+!ios/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+ios/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/*
+!ios/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 xcuserdata/
 build/
 *.xcarchive

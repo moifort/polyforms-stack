@@ -1,6 +1,6 @@
 import Foundation
 
-/// Resolves the Cloud Function that hosts the GraphQL API. All HTTP transport
+/// Resolves the Cloud Run service that hosts the GraphQL API. All HTTP transport
 /// happens through GraphQLClient (Apollo iOS).
 ///
 /// `serverURL` in the app's defaults overrides it, for a run against the local
@@ -10,7 +10,7 @@ struct APIClient: Sendable {
     static let shared = APIClient()
 
     private static let serverURLKey = "serverURL"
-    // The deployed Cloud Function, written here once the first deploy printed it.
+    // The deployed Cloud Run service, written here once the first deploy printed it.
     // A wrong value does not fail loudly: any *.a.run.app host resolves, so the
     // app reaches Google and gets a 404 that reads like a broken API.
     private static let defaultServerURL = "{{SERVER_URL}}"

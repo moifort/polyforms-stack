@@ -1,6 +1,6 @@
 # Backend
 
-A TypeScript backend on Bun and Nitro, Firebase preset, GraphQL through Apollo Server and Pothos,
+A TypeScript backend on Bun and Nitro (`bun` preset, served by Bun on Cloud Run), GraphQL through Apollo Server and Pothos,
 native Firestore, Zod and branded types. Long form in the `domain` and `graphql` skills.
 
 ## Architecture

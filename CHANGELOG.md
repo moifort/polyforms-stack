@@ -11,6 +11,61 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.39.0 (2026.12.20)
+
+The server runs on Bun in a Cloud Run container, and the pipelines stop rebuilding from
+scratch: an iOS pull request builds in minutes instead of 46–60, a server deploy rolls an image
+out without Terraform, and a change to the apps runs no server workflow.
+
+### New
+- `templates/backend/Dockerfile` and `.dockerignore`: the Nitro `bun` build in an `oven/bun`
+  image of the `.bun-version` release, `node_modules` in its own layer.
+- `templates/backend/infra/ci-cache.tf`: a private bucket for the CI build caches (14-day
+  expiry, no soft delete) and an account that reaches it alone, over the Workload Identity pool.
+  `templates/ios/scripts/ci-cache.sh` reads and writes it (`curl`, `zstd`), and falls back when
+  it cannot.
+- `templates/ios/.github/workflows/build-ios.yml`: three jobs at once (Linux checks, Debug build
+  and tests, Release compile on a pull request); packages keyed on `Package.resolved` and not
+  resolved when the cache matches; Xcode's compilation cache with prefix mappings; the Release
+  compile arm64 only, without dSYMs.
+- `rules/12-ci.md`: the caches live in a bucket; a secret is never read in a step's `if`; a
+  workflow running `sentry-cli` clones whole.
+
+### Changed
+- `templates/backend/nitro.config.ts`: `preset: 'bun'`, no `firebase` block;
+  `templates/backend/infra/function.tf`: a `google_cloud_run_v2_service` running
+  `var.server_image` (scale to zero, CPU billed per request, startup boost), no source bucket,
+  no Cloud Build role; `firebase-functions` and the `archive` provider are gone.
+- `templates/backend/.github/workflows/deploy.yml`: builds and pushes the image, then applies
+  Terraform only when `infra/`, the Firestore rules or the workflow changed (or on a manual run,
+  a staging deploy, a missing service), and otherwise runs `gcloud run services update`; creates
+  the image repository on a project's first deploy; caches `sentry-cli` and the Terraform
+  providers; reads the service URL from gcloud for the migrations.
+- Sentry on the server is `@sentry/bun` (`templates/backend/package.json`, 11.28.0), with its
+  error integrations and Fetch only (`server/plugins/00-sentry.ts`).
+- `deploy.yml`, `test-unit.yml`, `test-int.yml`, `test-feat.yml` ignore `ios/**` and
+  `android/**`; `schema.yml` runs on the schema and its checks only; `test-unit.yml` loses its
+  `deploy-deps` job.
+- `templates/ios/.github/workflows/ios-upload.yml`: the packages and the archive's compilation
+  cache come from the bucket (no prefix mapping, so Sentry still reads the sources), `sentry-cli`
+  is cached. `release-ios.yml` and `testflight-ios.yml` grant `id-token: write`.
+- `templates/android/.github/workflows/release-android.yml`: lint, tests and bundle in one
+  Gradle invocation; the Gradle cache read-only.
+- `templates/base/gitignore`: `Package.resolved` is versioned.
+- `rules/09-backend.md`, `rules/14-infra.md`, `skills/cold-start/SKILL.md`,
+  `routines/daily-health.md`: Cloud Run and Bun where they said Cloud Functions and Node.
+
+### Upgrade
+- `cloud-run-bun` (**review**, backend): Bun preset, Docker image, Cloud
+  Run service adopted in place of the function (detached once by the deploy), `@sentry/bun`.
+- `ci-build-caches` (**review**, backend and iOS): the cache bucket,
+  `scripts/ci-cache.sh`, `Package.resolved` versioned, the new `build-ios.yml` and the cached
+  archive.
+- `ci-skip-unrelated` (**safe**, backend): the path filters, the schema
+  check on the schema alone, no `deploy-deps`.
+- `gradle-one-invocation` (**safe**, Android): one Gradle call, the cache
+  read-only outside `main`.
+
 ## 0.38.0 (2026.12.19)
 
 Readers report a wrong page, and the nightly data catch-up answers every report within 24 hours.

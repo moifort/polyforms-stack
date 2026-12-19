@@ -1,9 +1,22 @@
 // boot-marks stays first, so that it evaluates first in the bundle and splits the externals
 // from our own modules: bunfig.toml turns import sorting off for this file.
 import { markBootStep } from '~/system/boot-marks'
-import * as Sentry from '@sentry/node'
+import * as Sentry from '@sentry/bun'
 import { config } from '~/system/config/index'
 import { flushReports } from '~/system/logger'
+
+const SERVER_INTEGRATIONS = new Set([
+  'BunServer',
+  'BunHttpServer',
+  'Nitro',
+  'Express',
+  'Fastify',
+  'Hapi',
+  'Hono',
+  'Koa',
+  'McpServer',
+  'ORPC',
+])
 
 export default defineNitroPlugin((nitroApp) => {
   // Mirrors the iOS `#if DEBUG` gate in the app: only the deployed
@@ -24,12 +37,20 @@ export default defineNitroPlugin((nitroApp) => {
     // each one carries its trace id, so an app error and the resolver that threw
     // still line up in the same trace at a tenth of the transaction volume.
     tracesSampleRate: 0.1,
-    // The SDK otherwise registers a module loader hook (`module.register`, on
-    // its own thread) to instrument third-party packages. That was 0.4 s of
-    // every cold start, and a week of production traces held no span it
-    // produced: the outgoing http.client spans come from Node's own
-    // diagnostics channels, which this does not touch.
+    // The SDK otherwise instruments third-party packages as they load so they
+    // emit diagnostics channels. That was 0.4 s of every cold start, and a week
+    // of production traces held no span it produced: the http.server span comes
+    // from below, the outgoing http.client spans from the Fetch integration,
+    // which wraps Bun's global fetch.
     enableRuntimeChannelInjection: false,
+    // The performance integrations listen on those channels, so they are left out
+    // with them. The server integrations (Bun.serve, Nitro and the frameworks we
+    // do not run) would open a second http.server span around the one below,
+    // which continues the app's trace and is named after the route.
+    defaultIntegrations: false,
+    integrations: Sentry.getDefaultIntegrationsWithoutPerformance().filter(
+      ({ name }) => !SERVER_INTEGRATIONS.has(name),
+    ),
   })
   markBootStep('sentryMs')
 
@@ -55,7 +76,7 @@ export default defineNitroPlugin((nitroApp) => {
             } finally {
               // What the loggers reported while serving — a model call that
               // failed and was recovered from — leaves before the response
-              // does, since Cloud Functions throttles the CPU right after.
+              // does, since Cloud Run throttles the CPU right after.
               await flushReports()
             }
           },
@@ -66,8 +87,8 @@ export default defineNitroPlugin((nitroApp) => {
     const statusCode = (error as { statusCode?: number }).statusCode
     if (statusCode && statusCode >= 400 && statusCode < 500) return
 
-    // The uid rides on the event rather than a global scope: the function serves
-    // up to 80 requests at once, so a shared scope would credit an error to
+    // The uid rides on the event rather than a global scope: an instance serves
+    // up to 16 requests at once, so a shared scope would credit an error to
     // whoever happened to be in flight. It turns "an error" into "how many
     // accounts are affected", and points straight at the documents to inspect.
     const userId = event?.context.userId
@@ -78,7 +99,7 @@ export default defineNitroPlugin((nitroApp) => {
         method: event?.method,
       },
     })
-    // Cloud Functions gen2 throttles the CPU once the response is sent —
+    // Cloud Run throttles the CPU once the response is sent —
     // flush now or the event may never leave the instance.
     await Sentry.flush(2000)
   })
