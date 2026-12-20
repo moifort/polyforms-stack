@@ -11,6 +11,20 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.40.1 (2026.12.20)
+
+The server no longer cuts a request that stays silent for 10 s.
+
+### Fixed
+- `templates/backend/Dockerfile`: the image sets `NITRO_BUN_IDLE_TIMEOUT` to the Cloud Run
+  `timeout` (60 s). Without it `Bun.serve()` answered 503 to any request silent for 10 s,
+  scheduled routes and model calls included.
+- `rules/11-ops.md` (Scale to zero): the idle timeout follows the service's `timeout`.
+
+### Upgrade
+- `bun-idle-timeout` (**safe**, backend): add `NITRO_BUN_IDLE_TIMEOUT` to the `Dockerfile`,
+  equal to `infra/function.tf`'s `timeout`, at most 255.
+
 ## 0.40.0 (2026.12.20)
 
 The server binds its port before it imports anything external, and ships as one compiled

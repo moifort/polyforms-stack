@@ -78,6 +78,11 @@ Apollo load on the first request that needs them (`ensureFirebase()`, `ensureSen
 with no `node_modules`. A static import of an external package from a plugin, a middleware or a
 module they reach puts it back on every cold start.
 
+**The server waits as long as Cloud Run.** `Bun.serve()` closes a request that sends nothing for
+10 s unless told otherwise, and a scheduled job or an AI call is often silent longer. The image
+sets `NITRO_BUN_IDLE_TIMEOUT` to the service's `timeout` in `infra/function.tf` (Bun accepts
+at most 255 s); changing one changes the other.
+
 ## Monitoring and Sentry
 
 One Sentry project per side (`<app>-node`, `<app>-ios`), org `polyforms`. Triage of an issue:
