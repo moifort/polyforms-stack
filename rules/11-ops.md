@@ -71,6 +71,13 @@ What is worked on instead is the cold start itself, **measured before it is chan
 locally on the built bundle before it is pushed. What the template already does and how to
 measure: the `cold-start` skill.
 
+**Nothing external loads before the port binds.** The entry bundle (`.output/server/index.mjs`)
+imports Node builtins only: Firebase, Sentry, the App Store library, the GraphQL schema and
+Apollo load on the first request that needs them (`ensureFirebase()`, `ensureSentry()`,
+`getApollo()`), and the image is one executable compiled by `bun build --compile --bytecode`,
+with no `node_modules`. A static import of an external package from a plugin, a middleware or a
+module they reach puts it back on every cold start.
+
 ## Monitoring and Sentry
 
 One Sentry project per side (`<app>-node`, `<app>-ios`), org `polyforms`. Triage of an issue:

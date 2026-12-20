@@ -11,6 +11,39 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.40.0 (2026.12.20)
+
+The server binds its port before it imports anything external, and ships as one compiled
+executable: a cold start no longer opens a single `node_modules` file.
+
+### New
+- `templates/backend/server/system/sentry/runtime.ts`: `ensureSentry()` loads and starts
+  `@sentry/bun` on the first request and wires the logger's reports.
+- `templates/backend/server/system/graphql-server.ts`: `createApolloServer()`, the former
+  `02-graphql` plugin, called on the first `/graphql` request.
+
+### Changed
+- `templates/backend/Dockerfile`: a `compile` stage runs `bun build --compile --bytecode
+  --minify --sourcemap=external` on `.output/server`; the image is that executable on
+  `gcr.io/distroless/cc-debian12:nonroot`.
+- `server/system/firebase.ts`: `ensureFirebase()` imports and starts firebase-admin on first
+  use; `db()` throws before it. The auth middleware awaits it, imports `firebase-admin/auth`
+  on the token path and warms Apollo for `/graphql` meanwhile; `identity.ts` imports
+  `firebase-admin/auth` where it deletes a user.
+- `server/utils/apollo.ts`: `getApollo()` and `warmApollo()` replace `setApollo()` and
+  `useApollo()`; `server/plugins/02-graphql.ts` is gone.
+- `server/plugins/00-sentry.ts`, `server/system/logger.ts`, `server/system/auth/google-id-token.ts`:
+  no static import of `@sentry/bun` or `google-auth-library`.
+- `server/system/boot-marks.ts`: `resetBootClock()` and `recordBootStep()` time the lazy phases;
+  `boot steps` is logged once Apollo has started.
+- `rules/11-ops.md` (Scale to zero): nothing external loads before the port binds.
+  `skills/cold-start/SKILL.md` says how, and how to check the entry bundle.
+
+### Upgrade
+- `lazy-boot-binary` (**review**, backend): lazy Firebase, Sentry and Apollo, the compiled
+  image. Verify that the built `index.mjs` imports `node:` modules only and that `server ready`
+  drops in the Cloud Run logs.
+
 ## 0.39.0 (2026.12.20)
 
 The server runs on Bun in a Cloud Run container, and the pipelines stop rebuilding from

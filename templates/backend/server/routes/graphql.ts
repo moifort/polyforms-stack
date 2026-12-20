@@ -2,7 +2,7 @@ import { type ApolloServer, HeaderMap } from '@apollo/server'
 import type { UserId } from '~/domain/shared/types'
 
 export default defineEventHandler(async (event) => {
-  const apollo = useApollo()
+  const apollo = await getApollo()
   const userId = (event.context as { userId?: UserId }).userId
   if (!userId) throw createError({ statusCode: 401, statusMessage: 'Missing user context' })
   // No loader set: a book carries its series name and volume number, so grouping
