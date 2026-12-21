@@ -28,6 +28,7 @@ The compiled server keeps class names: Firestore queries on an integer work agai
   `bun build` of the `compile` stage. Verify: `grep -n -- "--keep-names" Dockerfile` answers
   one line; after the deploy, Sentry shows no new `toProto3JSON` or `e.on is not a function`
   event.
+
 ## 0.40.1 (2026.12.20)
 
 The server no longer cuts a request that stays silent for 10 s.

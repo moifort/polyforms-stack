@@ -1,6 +1,6 @@
 {
   "name": "@moifort/stack",
-  "version": "0.40.1",
+  "version": "0.40.2",
   "description": "The Polyforms stack: rules, skills, hooks, routines and templates for a Firebase + iOS app, versioned and upgraded through Renovate.",
   "license": "MIT",
   "repository": "github:moifort/polyforms-stack",
