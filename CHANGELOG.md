@@ -11,6 +11,23 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.40.2 (2026.12.21)
+
+The compiled server keeps class names: Firestore queries on an integer work again.
+
+### Fixed
+- `templates/backend/Dockerfile`: `bun build --minify` renamed every class, and
+  `proto3-json-serializer` (Firestore over REST) recognises a 64-bit integer by
+  `value.constructor.name === 'Long'`. Every query or write carrying an integer (a year, a
+  count) failed with `toProto3JSON: don't know how to convert value 2026`, and a streamed query
+  with `e.on is not a function` (google-gax hands the encoding failure to `end-of-stream`). The
+  compile step now passes `--keep-names`.
+
+### Upgrade
+- In `Dockerfile` (**safe**, backend): add a `--keep-names \` line after `--minify \` in the
+  `bun build` of the `compile` stage. Verify: `grep -n -- "--keep-names" Dockerfile` answers
+  one line; after the deploy, Sentry shows no new `toProto3JSON` or `e.on is not a function`
+  event.
 ## 0.40.1 (2026.12.20)
 
 The server no longer cuts a request that stays silent for 10 s.
