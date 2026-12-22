@@ -11,6 +11,19 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.42.0 (2026.12.22)
+
+Whoever opens a pull request stays on it until main is green.
+
+### New
+- `rules/04-push.md` (A pull request has one owner until main is green): whoever opens a pull
+  request comes back to it until it is green, merged, and `main` is green, the suites only `main`
+  can play included. Watching `main` was asked before; coming back until green had no owner.
+
+### Upgrade
+- Nothing to do in the code. A project whose own instructions say who follows a pull request takes
+  the same wording.
+
 ## 0.41.0 (2026.12.22)
 
 Sentry noise is ignored until its next occurrence instead of staying open.
@@ -22,10 +35,6 @@ Sentry noise is ignored until its next occurrence instead of staying open.
   so its next occurrence reopens it. The routine never ignored an issue before.
 - `rules/00-collaboration.md` (Where feedback goes): every standing request is written down in
   the same task, in this package when it holds in any project and in the instructions it came from.
-
-- `rules/04-push.md` (A pull request has one owner until main is green): whoever opens a pull
-  request comes back to it until it is green, merged, and `main` is green, the suites only `main`
-  can play included. Watching `main` was asked before; coming back until green had no owner.
 
 ### Upgrade
 - Nothing to do in a project. On the machine that runs the Sentry routine: update its prompt from
