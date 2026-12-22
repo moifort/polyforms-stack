@@ -45,3 +45,14 @@ must do, each migration with its risk, or "nothing to do"). Only the parts with 
   from its version's changelog section, a catalogue entry without its file. Something planned
   and not built says "Not shipped yet" where it is described. A new kind of claim a rule can
   get wrong is a new check in `src/validate-content.ts`, not a re-read.
+
+## Existing project checks
+
+For each Docker, Bun or workflow template changed, add a line in the changelog Upgrade
+section using the exact path and migration ID, e.g.
+`- Upgrade check templates/backend/Dockerfile — compiled-bun`.
+Include the migration and a matching test in scripts/upgrades/<id>.ts that applies the
+upgrade twice on an old project and checks local settings. For a creation-only change
+replace the ID with `none: <reason>`. CI checks the changed templates against the base SHA.
+Run `bun scripts/upgrades/compiled-bun.ts` with the v0.40.1 tag available for the archived
+Docker and Terraform sample.

@@ -15,9 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run preflight
+      - name: Check upgrades from existing projects
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bun scripts/check-upgrades.ts "$BASE"
 
   # A project generated with the backend stack must pass its own checks: the
   # templates are code, and a template that breaks is caught here, not in Bazar.
