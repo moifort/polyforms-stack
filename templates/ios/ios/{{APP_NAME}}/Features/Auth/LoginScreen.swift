@@ -25,18 +25,29 @@ struct LoginScreen: View {
                     .multilineTextAlignment(.center)
             }
             Spacer()
-            SignInWithAppleButton(.signIn) { request in
-                let raw = AppleNonce.random()
-                nonce = raw
-                request.requestedScopes = [.fullName, .email]
-                request.nonce = AppleNonce.sha256(raw)
-            } onCompletion: { result in
-                Task { await handle(result) }
+            // The system button cannot hold the ring, so the shared working state
+            // draws over it, on the same capsule: from the tap until Apple's sheet
+            // covers it (it can take seconds), then until Firebase answers.
+            WorkingLabel {
+                SignInWithAppleButton(.signIn) { request in
+                    error = nil
+                    isSigningIn = true
+                    let raw = AppleNonce.random()
+                    nonce = raw
+                    request.requestedScopes = [.fullName, .email]
+                    request.nonce = AppleNonce.sha256(raw)
+                } onCompletion: { result in
+                    Task { await handle(result) }
+                }
+                .signInWithAppleButtonStyle(.black)
             }
-            .signInWithAppleButtonStyle(.black)
+            .foregroundStyle(.white)
+            .environment(\.workingRingSize, 22)
             .frame(height: 50)
+            .background(.black, in: .capsule)
+            .clipShape(.capsule)
+            .actionWorking(isSigningIn)
             .padding(.horizontal, 32)
-            .disabled(isSigningIn)
             if let error {
                 Text(error)
                     .font(.footnote)
@@ -48,7 +59,7 @@ struct LoginScreen: View {
     }
 
     private func handle(_ result: Result<ASAuthorization, Error>) async {
-        isSigningIn = true
+        // Set on the tap; cleared here whatever Apple answered, a cancel included.
         defer { isSigningIn = false }
         do {
             let auth = try result.get()
@@ -69,6 +80,8 @@ struct LoginScreen: View {
             // Firebase answers, and onboarding reads the name on appearing.
             session.rememberAppleName(credential.fullName)
             _ = try await Auth.auth().signIn(with: oauth)
+        } catch ASAuthorizationError.canceled {
+            // The person closed Apple's sheet: nothing went wrong.
         } catch {
             self.error = (error as NSError).localizedDescription
         }

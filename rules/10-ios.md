@@ -198,7 +198,10 @@ Two kinds of button, never mixed (rule stated 2026-12-08):
   and never `.disabled` while it works: taps are ignored, the look stays. Nothing shows for a
   call shorter than 300 ms; once shown, the ring stays 0.5 s at least. A capsule may contract
   into a circle around the ring; a round button, a bar button or a row keeps its size and only
-  swaps its icon or accessory for the ring.
+  swaps its icon or accessory for the ring. A system button that takes no label
+  (`SignInWithAppleButton`) goes inside `WorkingLabel`, on a capsule of its own colour with the
+  ring in its label colour, and its working state starts in its request closure, on the tap:
+  Apple's sheet can take seconds to rise, and the completion only clears it.
 - **Never the system `ProgressView` inside a button.** Page and list loaders keep theirs.
 
 ## Scrolling performance

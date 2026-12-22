@@ -13,18 +13,40 @@ section as its message.
 
 ## 1.26.0 (2026.12.31)
 
-Screens drop the counts that add noise, and mockups draw tags as the app does.
+Screens drop the counts that add noise, and mockups draw tags as the app does. The
+"Continue with Apple" button shows the working ring from the tap, while Apple's sheet rises.
 
 ### New
 - `rules/18-design.md` (Counts): no total beside a section title, and a quantity shows from two.
 - `rules/18-design.md` (Mockups): a tag, a badge or a label is drawn from its source component,
   never approximated.
 
+### Fixed
+- `templates/ios/…/Features/Auth/LoginScreen.swift`: nothing showed between the tap on the Apple
+  button and Apple's sheet, which can take several seconds, and the button greyed out
+  (`.disabled`) while Firebase answered. The button now sits in `WorkingLabel` on a black
+  capsule with `.actionWorking(isSigningIn)`; `isSigningIn` turns on in the request closure (the
+  tap) and the completion only clears it (`defer`), so a cancel or an error ends it. A closed
+  sheet (`ASAuthorizationError.canceled`) no longer shows an error.
+- `rules/10-ios.md` (buttons act at once, or the ring): a system button that takes no label goes
+  inside `WorkingLabel`, and its working state starts on the tap.
+
 ### Upgrade
 - Run `bunx stack sync`. Then, in a project with an app (**review**), list what draws a count:
   `grep -rnE '"×|\.count\)"' ios/*/Features ios/*/Shared --include='*.swift'`. Remove a total set
   beside a section title, and guard a quantity with `count > 1`. Verify: `bun run ios:build`, and
   a capture of each screen changed.
+- In `ios/<App>/Features/Auth/LoginScreen.swift` (**safe**, iOS): wrap `SignInWithAppleButton` in
+  `WorkingLabel { … }`, then apply, in order, `.foregroundStyle(<ring colour: .white on a black
+  button, .black on a white one>)`, `.environment(\.workingRingSize, 22)`, `.frame(height: <the
+  button's height>)`, `.background(<the button's colour>, in: .capsule)`, `.clipShape(.capsule)`,
+  `.actionWorking(isSigningIn)`; remove `.disabled(isSigningIn)`. Move `isSigningIn = true` from
+  `handle(_:)` to the first line of the request closure (with `error = nil`), keep only
+  `defer { isSigningIn = false }` in `handle(_:)`, and add `catch ASAuthorizationError.canceled {}`
+  before the generic `catch`. A project that already draws its own overlay over the button
+  replaces it the same way. Verify: build, run on the simulator, tap the button: the ring shows
+  after 300 ms on the button, and the button never greys; `grep -n "disabled(isSigningIn)"
+  ios/*/Features/Auth/LoginScreen.swift` answers nothing.
 
 ## 1.25.0 (2026.12.31)
 
