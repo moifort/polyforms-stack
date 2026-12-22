@@ -59,7 +59,9 @@ that says otherwise.
 
 ## Where feedback goes
 
-A correction given in conversation is written down in the same task, not remembered privately:
+Every standing request or correction given in conversation is written down in the same task, without
+waiting to be asked, not remembered privately. One that holds in any project goes into this package
+**and** into the instructions of the project or scheduled task it came from:
 
 | What it is | Where it goes |
 |---|---|

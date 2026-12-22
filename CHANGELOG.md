@@ -11,6 +11,23 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 0.41.0 (2026.12.22)
+
+Sentry noise is ignored until its next occurrence instead of staying open.
+
+### Changed
+- `rules/11-ops.md` (Monitoring and Sentry), `routines/sentry-autofix.md` (step 5) and the Sentry
+  row of `rules/16-routines.md`: an issue that needs no code change, that a deployed fix already
+  covers, or that has been silent for seven days with no lead is ignored with `ignoreCount: 1`,
+  so its next occurrence reopens it. The routine never ignored an issue before.
+- `rules/00-collaboration.md` (Where feedback goes): every standing request is written down in
+  the same task, in this package when it holds in any project and in the instructions it came from.
+
+### Upgrade
+- Nothing to do in a project. On the machine that runs the Sentry routine: update its prompt from
+  `stack/routines/sentry-autofix.md`. Check after a night: every issue the report lists as ignored
+  reads `status: ignored` and `statusDetails.ignoreCount: 1`.
+
 ## 0.40.2 (2026.12.21)
 
 The compiled server keeps class names: Firestore queries on an integer work again.
