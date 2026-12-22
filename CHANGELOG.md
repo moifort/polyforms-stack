@@ -36,7 +36,6 @@ Sentry noise is ignored until its next occurrence instead of staying open.
 - `rules/00-collaboration.md` (Where feedback goes): every standing request is written down in
   the same task, in this package when it holds in any project and in the instructions it came from.
 
-
 ### Upgrade
 - Nothing to do in a project. On the machine that runs the Sentry routine: update its prompt from
   `stack/routines/sentry-autofix.md`. Check after a night: every issue the report lists as ignored
