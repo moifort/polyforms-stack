@@ -122,8 +122,8 @@ day, whichever trigger comes first.
 
 ## Steps
 1. Fetch, and run the script from a detached worktree of `origin/main` (the main checkout is
-   shared with other sessions): `android/e2e/run.sh`, 100 minutes at most as a safety ceiling
-   (normal runs with the fast runner finish in about 10 to 12 minutes instead of 80+ minutes). It writes
+   shared with other sessions): `android/e2e/run.sh`, 20 minutes at most after acquiring the locks
+   (normal runs with the fast runner finish in about 10 to 12 minutes). It writes
    `<data dir>/runs/latest/report.md` with `junit.xml`, `maestro.log` and the screenshots of
    every failed step. Exit 0 all green, 1 a flow failed, 2 the run could not start.
 2. Exit 2: say why in one line at the top (phone unplugged, debugging not authorised,
