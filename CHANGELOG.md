@@ -11,6 +11,27 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.2.0 (2026.12.22)
+
+No test reaches the network: a call to a third party fails its test at once.
+
+### New
+- `templates/base/scripts/offline-tests.ts`, preloaded by `bun test` (`[test] preload` in
+  `bunfig.toml`): a `fetch` or `node:http(s)` call to anything but loopback is refused
+  immediately, and the test that made it fails even when the code recovers from the refusal.
+  The message names the method and the URL without its query string. Seven integration tests of
+  one project were looking covers up on live sites and timing out in CI; with the guard they
+  fail in 0.3 s on the machine.
+- `rules/09-backend.md` (Tests): no test reaches the network; the fix is a mock of the module
+  that asks, never an allowed host.
+
+### Upgrade
+- Upgrade check templates/base/bunfig.toml — offline-tests
+- `offline-tests` (**review**, any stack): run
+  `bun node_modules/@moifort/stack/migrations/1.2.0/offline-tests.ts`, then the test families
+  separately; mock the module behind each `network call in a test: <METHOD> <url>`. Verify with
+  the migration's `--check` and green families.
+
 ## 1.1.0 (2026.12.22)
 
 ### Changed
