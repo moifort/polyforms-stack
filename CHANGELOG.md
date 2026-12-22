@@ -13,11 +13,14 @@ section as its message.
 
 ## 1.3.0 (2026.12.22)
 
-End-to-end suites stay out of sessions, and "remember this" writes a rule here.
+End-to-end suites stay out of sessions, "remember this" writes a rule here, and mockups are
+interactive pages that show every case, in light and dark.
 
 ### New
 - `rules/00-collaboration.md`: what the person asks to remember goes into this package's rules,
   not into the agent's private memory.
+- `rules/18-design.md` (Mockups): a mockup is one interactive HTML page with a light and dark
+  switch, a picker of the cases that can happen, and the variants as a switch.
 
 ### Changed
 - `rules/01-workflow.md` (No end-to-end run in a session): the end-to-end suites run at night,
@@ -29,6 +32,9 @@ End-to-end suites stay out of sessions, and "remember this" writes a rule here.
   runs them every night: a routine, or a workflow with a `schedule`
   (`grep -n "cron" .github/workflows/*.yml`). When nothing does, tell the person: only the
   release gate would then play them.
+- A project whose own docs describe how a mockup is presented
+  (`grep -rniE "mockup|maquette" docs CLAUDE.md`) drops the lines the rule now covers. Verify:
+  `bun run stack:check`.
 
 ## 1.2.0 (2026.12.22)
 
