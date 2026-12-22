@@ -45,6 +45,18 @@ conversation: every brief carries the whole context it needs. The answer is the 
 `agent_message` of the JSON lines; `turn.completed` carries the tokens, noted in the state file.
 `holyastra` has no Bun: Astra cannot run the project's scripts, this session does.
 
+## The person's requests
+Read them first; each new one is added the same day
+([16-routines](../rules/16-routines.md#the-persons-requests-are-written-down)).
+- Never wait on the iOS check for this routine's pull requests: they change `android/` alone.
+- Never defer a port as too large or too visual. Where a test phone is plugged into the server,
+  such a port is checked on it, under the phone's lock and never while the end-to-end run holds
+  it, with the end-to-end build; the person's own copy of the app is never opened.
+- Asked to catch up during the day, port every commit since `ported-up-to` at once, without
+  waiting for the night.
+- A build meant for a person is the signed release APK, with sign-in, never the end-to-end one.
+- Another run's state never holds back this routine's own pull request once every check is green.
+
 ## State between nights
 `<data dir>/state.md` (persistent across runs) holds the last iOS commit ported (`ported-up-to:
 <sha>`), the pull requests opened with their outcome, the iOS commits skipped with why, and the
