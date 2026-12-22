@@ -11,6 +11,21 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.26.0 (2026.12.31)
+
+Screens drop the counts that add noise, and mockups draw tags as the app does.
+
+### New
+- `rules/18-design.md` (Counts): no total beside a section title, and a quantity shows from two.
+- `rules/18-design.md` (Mockups): a tag, a badge or a label is drawn from its source component,
+  never approximated.
+
+### Upgrade
+- Run `bunx stack sync`. Then, in a project with an app (**review**), list what draws a count:
+  `grep -rnE '"×|\.count\)"' ios/*/Features ios/*/Shared --include='*.swift'`. Remove a total set
+  beside a section title, and guard a quantity with `count > 1`. Verify: `bun run ios:build`, and
+  a capture of each screen changed.
+
 ## 1.25.0 (2026.12.31)
 
 What one project teaches reaches the others, even when the proposal looked proper to that project.

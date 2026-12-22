@@ -211,6 +211,14 @@ points there. `scripts/orchestrator-sweep.sh` prints, in one call, what the pare
 each of the person's messages: `main` ahead or dirty and since when, the slots and who holds them, stray worktrees and branches,
 the build slot's owner, open pull requests.
 
+## Counts
+
+A number is drawn only when it tells something the screen does not already show:
+
+- **No total beside a section title** ("Whisky", never "Whisky 5"): the section shows its
+  content, and the total is noise.
+- **A quantity shows from two**: one item carries no "×1".
+
 ## Mockups
 
 HTML mockups are throwaway renderings used before the board or the code.
@@ -227,6 +235,8 @@ HTML mockups are throwaway renderings used before the board or the code.
   An element that looks redundant afterwards is kept and flagged, not removed.
 - Reuse the components of mockups already validated (styles, cards, covers, pills, rails,
   menus) rather than inventing new ones.
+- A tag, a badge or a label is drawn from its source component (font, border, radius, fill, ink,
+  text format), never approximated: a mockup that restyles it is not ready to show.
 - A standalone mockup with embedded images stays under **512 KB**, or it does not open on the
   phone: shrink and compress the images, check the size before sending.
 
