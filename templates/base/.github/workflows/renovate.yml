@@ -3,15 +3,11 @@ name: Renovate
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 20 * * *' # 22:00 in Paris in summer, 21:00 in winter
+    - cron: '0 20 * * *'
+
+permissions:
+  contents: read
 
 jobs:
-  renovate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: renovatebot/github-action@v46.3.9
-        with:
-          token: ${{ secrets.RENOVATE_TOKEN }}
-        env:
-          RENOVATE_REPOSITORIES: ${{ github.repository }}
+  lookup:
+    uses: moifort/polyforms-stack/.github/workflows/renovate.yml@aab2f6be2483fb59df660f1e3835b24c5ca6cca8

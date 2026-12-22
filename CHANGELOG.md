@@ -11,6 +11,17 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.1.0 (2026.12.22)
+
+### Changed
+- A pinned read-only workflow supplies Renovate inventories without a personal token.
+  Projects retain their schedules and version constraints. Upgrade agents own PRs.
+
+### Upgrade
+- Upgrade check templates/base/.github/workflows/renovate.yml — renovate-lookup
+- Review the `renovate-lookup` migration for every project. Verify the inventory consumer
+  and independent alert access. Preserve customized jobs and existing secrets.
+
 ## 1.0.0 (2026.12.22)
 
 ### New

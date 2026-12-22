@@ -13,8 +13,8 @@ backend in TypeScript, a SwiftUI app, Terraform, GitHub Actions, Sentry.
 
 ## Keep an app up to date
 
-Renovate opens a pull request when a new version is published. The upgrade routine syncs the
-rules into the project's `stack/` folder and applies the version's migrations, listed in
+Renovate produces a nightly [read-only inventory](rules/12-ci.md#renovate-inventory).
+Upgrade agents review it, open a pull request, sync the package and apply migrations from
 [CHANGELOG.md](CHANGELOG.md).
 
 ## What is inside
