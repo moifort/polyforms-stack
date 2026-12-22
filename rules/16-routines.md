@@ -61,7 +61,8 @@ and project at the next version.
 ## Rules
 
 - A routine verifies before committing, then goes through a pull request: it never pushes to
-  `main` directly, it merges once every check is green, and it watches `main` after.
+  `main` directly, it merges once every check is green, and it stays on it until `main` is green
+  ([04-push.md](04-push.md#a-pull-request-has-one-owner-until-main-is-green)).
 - A routine pushes at most three commits per pass (Sentry) or one (the others), and a report
   that says "pushed" always carries the CI result per workflow.
 - A routine never asks the person in its session; a decision becomes a `decision` issue.

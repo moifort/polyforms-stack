@@ -19,6 +19,25 @@ check, the app builds in the configuration the release compiles), so green on th
 means green on `main`. A check list still empty is not green: wait until every workflow the
 change triggers has reported (`gh pr checks <n> --watch`), then merge.
 
+## A pull request has one owner until main is green
+
+**Whoever opens a pull request, or takes one over, stays on it until it is green, merged, and
+`main` is green after it.** Opening it, or reporting that its checks run, finishes nothing.
+
+1. **Until it is green.** Come back at every change of its checks: read the failing log, fix the
+   cause on the branch, push, watch again. Likewise for a conflict or a review comment. A check is
+   never weakened, skipped or deleted to get to green.
+2. **Merge it** once every check is green, by squash, on the head that was checked.
+3. **Until `main` is green.** Watch every run of the merge commit to the end, Deploy included. What
+   only `main` can prove, a nightly or end-to-end suite the change repairs, is replayed after the
+   merge. A red is fixed forward by the same owner, in a new pull request that follows this same
+   list.
+
+A session that must stop first (a limit of rounds or time, a tool that is down) says what is left
+and is woken for it: a watch on the pull request, or the next run of the routine, which takes its
+own open pull request up before any new work. It hands back to the person only what needs the
+person: a decision, a secret, an access, a release. It then says what blocks and what it tried.
+
 ## A linear main
 
 `main` has no merge commit. Work lands by rebase or fast-forward; a pull request is merged by
