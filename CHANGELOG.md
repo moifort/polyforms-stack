@@ -11,6 +11,25 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.3.0 (2026.12.22)
+
+End-to-end suites stay out of sessions, and "remember this" writes a rule here.
+
+### New
+- `rules/00-collaboration.md`: what the person asks to remember goes into this package's rules,
+  not into the agent's private memory.
+
+### Changed
+- `rules/01-workflow.md` (No end-to-end run in a session): the end-to-end suites run at night,
+  never to verify a task nor before a push, unless the person asks. `rules/04-push.md` and
+  `rules/05-release.md` point to it.
+
+### Upgrade
+- Run `bunx stack sync`. In a project with end-to-end suites (**review**), check that something
+  runs them every night: a routine, or a workflow with a `schedule`
+  (`grep -n "cron" .github/workflows/*.yml`). When nothing does, tell the person: only the
+  release gate would then play them.
+
 ## 1.2.0 (2026.12.22)
 
 No test reaches the network: a call to a third party fails its test at once.
