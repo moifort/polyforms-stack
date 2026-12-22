@@ -117,3 +117,38 @@ describe('withHooks', () => {
     expect(twice.permissions).toEqual({ allow: [] })
   })
 })
+
+test('all clients see the same skills and local changes survive an upgrade', async () => {
+  const plan = await planSync(
+    packageDir(),
+    { stacks: ['backend'], placeholders: await values(['backend']), exclude: [] },
+    '1.0.0',
+  )
+  await applyPlan(project, plan)
+  expect(await Bun.file(join(project, '.agents/skills/domain/SKILL.md')).text()).toContain(
+    'name: domain',
+  )
+  expect(await Bun.file(join(project, 'AGENTS.md')).text()).toEqual(
+    await Bun.file(join(project, 'GEMINI.md')).text(),
+  )
+  await Bun.write(join(project, '.agents/skills/local/SKILL.md'), 'own')
+  plan.files.delete('.claude/skills/domain/SKILL.md')
+  expect((await checkPlan(project, plan)).join()).toContain('stale managed')
+  await applyPlan(project, plan)
+  expect(await Bun.file(join(project, '.agents/skills/domain/SKILL.md')).exists()).toBe(false)
+  expect(await Bun.file(join(project, '.agents/skills/local/SKILL.md')).text()).toBe('own')
+  await Bun.write(join(project, 'stack/rules/00-collaboration.md'), 'mine')
+  await expect(applyPlan(project, plan)).rejects.toThrow('modified locally')
+})
+test('Docker upgrades follow local service limits and are idempotent', async () => {
+  const { dockerChecks } = await import('./ops')
+  await Bun.write(join(project, 'infra/function.tf'), '  timeout = "180s"')
+  await Bun.write(
+    join(project, 'Dockerfile'),
+    'RUN bun build index.mjs \\\n --compile \\\n --minify\nENV NITRO_BUN_IDLE_TIMEOUT=60\nCMD ["./server"]',
+  )
+  expect(await dockerChecks(project, false)).toHaveLength(2)
+  expect(await dockerChecks(project, true)).toEqual([])
+  expect(await dockerChecks(project, true)).toEqual([])
+  expect(await Bun.file(join(project, 'Dockerfile')).text()).toContain('TIMEOUT=180')
+})

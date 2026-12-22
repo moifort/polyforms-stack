@@ -3,12 +3,15 @@ import { parseArgs } from 'node:util'
 import { readConfig, type Stack, STACKS } from '../src/config'
 import { defaultPlaceholders, requiredPlaceholders, writeConfig } from '../src/init'
 import { migrationsBetween, readMigrations } from '../src/migrations'
+import { dockerChecks, register, reviewDependencies } from '../src/ops'
 import { packageDir, packageVersion } from '../src/package'
 import { applyPlan, applyTemplates, checkPlan, planSync } from '../src/sync'
 
 const usage = `stack <command>
 
   init --stacks backend,ios --set APP_NAME=Name --set MAIN_BRANCH=main   write stack.config.json, then sync
+  ops register [profile]                                                 opt this repository into discovery
+  doctor [--fix]                                                         check compiled Bun images and service limits
   sync                                                                   render rules, routines, skills, hooks into the project
   check                                                                  non-zero when the project differs from sync
   migrations <from> <to> [--json]                                        the migrations between two versions, for the project's stacks
@@ -22,6 +25,17 @@ const main = async (argv: string[]): Promise<number> => {
   const version = await packageVersion()
 
   switch (command) {
+    case 'ops': {
+      if (rest[0] !== 'register') throw Error('Expected ops register [profile]')
+      await register(projectDir, await readConfig(projectDir), rest[1])
+      await reviewDependencies(projectDir)
+      return 0
+    }
+    case 'doctor': {
+      const issues = await dockerChecks(projectDir, rest.includes('--fix'))
+      for (const issue of issues) console.error(issue)
+      return issues.length ? 1 : 0
+    }
     case 'init': {
       const { values } = parseArgs({
         args: rest,
@@ -45,7 +59,12 @@ const main = async (argv: string[]): Promise<number> => {
         return 1
       }
       const used = Object.fromEntries(required.map((n) => [n, placeholders[n] as string]))
-      await writeConfig(projectDir, { stacks, placeholders: used, exclude: [] })
+      await writeConfig(projectDir, {
+        stacks,
+        placeholders: used,
+        exclude: [],
+        ops: { enabled: true, profile: 'development' },
+      })
       const config = await readConfig(projectDir)
       const today = new Date().toISOString().slice(0, 10)
       const { written, kept } = await applyTemplates(pkg, projectDir, config, {
@@ -53,6 +72,7 @@ const main = async (argv: string[]): Promise<number> => {
         STACK_VERSION: version,
         TODAY: today,
       })
+      await reviewDependencies(projectDir)
       const plan = await planSync(pkg, config, version)
       await applyPlan(projectDir, plan)
       console.log(

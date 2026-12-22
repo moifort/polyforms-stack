@@ -1,7 +1,8 @@
-import { chmod, mkdir, readdir, rm } from 'node:fs/promises'
+import { chmod, mkdir, readdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { applies, HOOK_STACKS, ROUTINE_STACKS, RULE_STACKS, SKILL_STACKS } from './catalogue'
 import type { StackConfig } from './config'
+import { managed } from './managed'
 import { render } from './render'
 import { planTemplates } from './templates'
 
@@ -29,7 +30,10 @@ export const planSync = async (
   const { stacks, exclude } = config
 
   const rules = await listFiles(`${packageDir}/rules`, (f) => f.endsWith('.md'))
-  const ruleImports: string[] = []
+  const ruleImports: string[] = [
+    'Read the relevant indexed rules below before working. Local product constraints and device policy take precedence.',
+    'Propose reusable improvements with evidence, scope, risks and a check in the final report. Await explicit approval only for propagation. Finish the original task independently. Never publish a version without permission.',
+  ]
   for (const name of rules) {
     if (!applies(RULE_STACKS[name], stacks) || exclude.includes(name)) continue
     const text = await Bun.file(`${packageDir}/rules/${name}`).text()
@@ -47,7 +51,9 @@ export const planSync = async (
   const skills = await readdir(`${packageDir}/skills`, { withFileTypes: true }).catch(() => [])
   for (const skill of skills) {
     if (!skill.isDirectory() || !applies(SKILL_STACKS[skill.name], stacks)) continue
-    for (const file of await listFiles(`${packageDir}/skills/${skill.name}`, () => true)) {
+    const dir = join(packageDir, 'skills', skill.name)
+    for (const file of (await readdir(dir, { recursive: true })).sort()) {
+      if (!(await Bun.file(join(dir, file)).exists())) continue
       const text = await Bun.file(`${packageDir}/skills/${skill.name}/${file}`).text()
       files.set(`.claude/skills/${skill.name}/${file}`, text)
     }
@@ -121,8 +127,7 @@ export const applyTemplates = async (
 }
 
 export const applyPlan = async (projectDir: string, plan: Plan): Promise<void> => {
-  await rm(join(projectDir, 'stack/rules'), { recursive: true, force: true })
-  await rm(join(projectDir, 'stack/routines'), { recursive: true, force: true })
+  await managed(projectDir, plan.files, true)
   for (const [path, content] of plan.files) {
     const target = join(projectDir, path)
     await mkdir(dirname(target), { recursive: true })
@@ -148,7 +153,7 @@ export const applyPlan = async (projectDir: string, plan: Plan): Promise<void> =
 
 /** The differences between the project and what sync would produce; empty when in sync. */
 export const checkPlan = async (projectDir: string, plan: Plan): Promise<string[]> => {
-  const problems: string[] = []
+  const problems = await managed(projectDir, plan.files, false)
   for (const [path, content] of plan.files) {
     const file = Bun.file(join(projectDir, path))
     if (!(await file.exists())) problems.push(`${path}: missing`)

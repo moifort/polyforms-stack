@@ -98,8 +98,7 @@ again until green. Never force-push, never amend a pushed commit. If the cause i
 
 A successful push closes the session's working set:
 
-- the `shutdown-simulators-after-push` hook shuts every booted simulator (they otherwise hold 50
-  to 70 % of the CPU) and leaves DeviceHub open; do not relaunch them unless asked;
+- leave shared simulators and other sessions running. Never shut down the whole pool.
 - stop every process started for the task that is no longer useful: dev server, watcher,
   preview, background build;
 - delete what the session generated and that is not meant to be kept: capture files, scratch

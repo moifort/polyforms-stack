@@ -26,3 +26,18 @@ rules into the project's `stack/` folder and applies the version's migrations, l
 | `routines/` | The scheduled Claude tasks |
 | `templates/` | What `init` writes into a new project, per stack |
 | `migrations/` | What to change in a project when a version changes a rule |
+
+## Adopt and upgrade
+
+On an existing project, install the exact package as a development dependency, configure
+the applicable stacks and placeholders, then use `bunx stack sync`. Commit the generated
+inventory and the AGENTS.md, GEMINI.md and .agents/skills links with their targets. Keep
+product constraints outside the shared block. Verify a clean checkout with `bunx stack check`.
+`bunx stack doctor` checks the compiled image and the local service timeout. Review the
+diff after `bunx stack doctor --fix`. Review all intermediate release notes and migrations.
+
+An installation operated by a private supervisor opts in via `bunx stack ops register production`
+(or development or maintenance). This also disables immediate Renovate merges for version
+updates that need analysis. New projects start in development. Only an authorised owner can
+enable scheduling on a host. Set ops.enabled to false to opt out. Task overrides use the
+task name with enabled or a local 24-hour time. No provider credentials belong in this file.

@@ -1,42 +1,19 @@
 # Scheduled routines
 
-Claude tasks that run on a schedule. Each one states its cadence, where it runs, its
-repositories, what it may do, and what it never does. A routine's push is the one exception to
-"never push unasked" ([02-commits.md](02-commits.md#push)).
-
-## Where a routine runs
-
-**In the cloud by default**, as a cloud scheduled task on the person's claude.ai account: it runs
-when the machine is off, from a fresh clone of the repositories, with the connectors and the
-environment variables the task is given, and pushes as the person's GitHub identity. Minimum
-interval one hour. What a cloud run does not have: the machine's files (no keychain, no local
-`.env`, no observer `gcloud` configuration), Xcode and the simulators, the person's browser
-sessions. So:
-
-- a cloud routine gets its credentials as environment variables of its cloud environment (the
-  Sentry token, the store API key), never from a file in a
-  repository;
-- every change a routine makes, whatever it touches and wherever it runs, is pushed as a branch
-  with a pull request, and merged once every check is green and a check built the code it
-  changes ([04-push.md](04-push.md#who-pushes-to-main)), never pushed to `main` directly;
-- a routine that needs the machine (a simulator, the keychain, a capture, the observer `gcloud`
-  configuration the daily health pass reads production through) is a **desktop**
-  scheduled task, which runs only while the app is open and the Mac awake, and catches up one
-  missed run on wake.
-
-Each routine's prompt names its runtime in its frontmatter (`runtime: cloud` or `desktop`); the
-install and upgrade skills create a cloud task through the `/schedule` tooling or a desktop task
-through the app, and update it on a version change.
+An opted-in project uses the private supervisor and its own independent scheduled tasks.
+Each uses an isolated checkout at the latest main revision. Rebase, test the resulting
+revision, follow integration and verify the outcome. Keep evidence for retries and interrupted
+runs. Never weaken a test, change product intent or exceed permissions to reach green.
+Each task reports its own results and improvement proposals. A scheduled run never waits
+for a proposal decision. Dependency updates belong exclusively to the dependency routine
+and package migrations to the stack upgrade routine. The supervisor owns scheduling,
+quota checks and project-specific runbooks. The catalogue below describes legacy defaults
+for independent installations.
 
 ## When a routine cannot decide
 
-A routine never asks the person in its own session: nobody is there. It **opens a GitHub issue**
-in the project, labelled `decision`, with the question, the options and what it will do by
-default if nobody answers, and references it from the pull request or the report. GitHub
-notifies the person on their phone and desktop; the answer is written in the issue; the next pass
-reads the issues labelled `decision` that got an answer and acts on them. A push notification to
-the phone (`PushNotification`) is sent in addition when the session can, best effort: it needs
-Remote Control connected and is not reliable from a scheduled run.
+Document blockers in the private task report. Shared improvements go to the private
+approval inbox. Never publish a question, decision or report externally without permission.
 
 | Routine | Cadence, runtime | Does | Never |
 |---|---|---|---|

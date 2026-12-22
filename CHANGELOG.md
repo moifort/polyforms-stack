@@ -11,6 +11,22 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.0.0 (2026.12.22)
+
+### New
+- Tracked agent entry points, generated file inventory and optional private supervision.
+- Independent dependency review and non-blocking approval for shared improvements.
+
+### Changed
+- New applications opt into discovery. Existing projects register explicitly.
+- The legacy post-push hook leaves shared devices running.
+
+### Upgrade
+- Run `bunx stack sync`, review and commit the links and managed inventory. Resolve local
+  collisions explicitly. Use `bunx stack ops register` only for supervised repositories.
+- `compiled-bun` (safe, backend) checks compiled Docker stages and per-service timeouts.
+- Set Renovate automerge to false for updates subject to pre-merge analysis.
+
 ## 0.42.0 (2026.12.22)
 
 Whoever opens a pull request stays on it until main is green.
