@@ -1,0 +1,61 @@
+name: Renovate
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 20 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Look up upgrades without a write token
+        env:
+          GITHUB_COM_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e GITHUB_COM_TOKEN -e LOG_FORMAT=json -e LOG_LEVEL=debug \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo \
+            ghcr.io/renovatebot/renovate:45.48.2@sha256:68179876f7a3c315bebb893905f7db630953f6d06b8b74ea2f27751e21594f97 renovate --platform=local --dry-run=lookup \
+            > "$RUNNER_TEMP/renovate.jsonl" || { echo "::error::Renovate lookup failed"; exit 1; }
+          python3 - <<'PY'
+          import json, os, pathlib
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          found = False
+          updates = []
+          unresolved = []
+          for line in (tmp / 'renovate.jsonl').open():
+              if not line.startswith('{'):
+                  continue
+              row = json.loads(line)
+              if row.get('msg') != 'packageFiles with updates':
+                  continue
+              found = True
+              for manager, files in row['config'].items():
+                  for file in files:
+                      for dep in file.get('deps', []):
+                          if dep.get('warnings'):
+                              unresolved.append([manager, file['packageFile'], dep.get('depName', '?')])
+                          for change in dep.get('updates', []):
+                              if change.get('newValue'):
+                                  updates.append([manager, file['packageFile'], dep['depName'],
+                                                  dep.get('currentValue'), change['newValue']])
+          if not found:
+              raise SystemExit('Missing Renovate dependency inventory')
+          print(f'Found {len(updates)} available updates')
+          (tmp / 'lookup.json').write_text(json.dumps({'revision': os.environ['GITHUB_SHA'], 'updates': updates, 'unresolved': unresolved}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renovate-lookup
+          path: ${{ runner.temp }}/lookup.json
+          retention-days: 7
+          if-no-files-found: error
