@@ -66,8 +66,13 @@ person (no check builds it): leave it, list it in the report.
    Keep issues with events in the last 7 days. Skip external or transient causes (timeouts,
    third-party 5xx, user cancellations) unless the code handles them wrongly (an `error` logged for
    an expected case, for instance).
-2. A regression (`isRegression`, substatus `regressed`) of an issue resolved in a release means the
-   fix was wrong or incomplete: investigate again and say so.
+2. A regression (`isRegression`, substatus `regressed`) of an issue resolved in a release is
+   investigated again. Compare the oldest and latest events first: release (does it contain the
+   fix?), blocking library, thread stacks, breadcrumbs, device state. Same stack: the fix was wrong
+   or incomplete, say so. Different stacks: the grouping may have merged two problems (app hangs
+   whose only app frame is `main` share one hash, see `events/{event_id}/grouping-info/`), so do
+   not blame the fix, and correct the grouping. A different stack does not prove a different
+   cause: without a proven one, the regression stays open and the report says so.
 3. Fetch the latest event (`/organizations/polyforms/issues/{id}/events/latest/`): stack, message,
    `.context`, tags, release. Find the root cause in the code. Without a confident root cause, do
    not guess: report "to investigate" with the findings.
