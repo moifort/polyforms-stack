@@ -11,6 +11,19 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.3.1 (2026.12.23)
+
+A Sentry regression is compared with the original error before the earlier fix is blamed.
+
+### Changed
+- `routines/sentry-autofix.md`: on a regression, the routine compares the release, blocking
+  library, stacks and journey of the oldest and latest events. Different stacks point at the
+  grouping, not at the fix, and an unproven cause leaves the issue open.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled task from the rendered routine. Nothing else
+  to do.
+
 ## 1.3.0 (2026.12.22)
 
 End-to-end suites stay out of sessions, "remember this" writes a rule here, and mockups are
