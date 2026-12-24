@@ -11,6 +11,20 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.5.0 (2026.12.24)
+
+The iOS end-to-end routine repairs its red suite instead of reporting it.
+
+### Changed
+- `routines/e2e-nightly.md` (The iOS side): the task fixes what fails, through its pull request,
+  and replays the suite on `main` until it is green. It changed no code before.
+- `routines/e2e-nightly.md`: on a simulator shared by several projects, the e2e build finds its
+  test photo by its size, never as the newest one.
+
+### Upgrade
+- Nothing to do in the code. A project whose iOS end-to-end task has its own instructions: replace
+  "report only" there with the repair.
+
 ## 1.4.0 (2026.12.24)
 
 User feedback sent from the app is analysed every night.
