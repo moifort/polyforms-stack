@@ -11,6 +11,30 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.6.0 (2026.12.25)
+
+Gemini Neon gives a second look at risky changes and at decisions hard to undo, and an idea or a
+decision is answered with a critical look instead of an agreement.
+
+### New
+- `rules/00-collaboration.md` (A critical look at the end): the answer to an idea, a proposal or a
+  decision ends with a verdict on the request itself, with its reason, its alternative and how
+  sure it is. Never flattery, never an invented objection. An objection that would change what
+  gets built comes before the work, which waits for the person's answer.
+- `rules/03-code-review.md` (Second review by Neon): through T3 Code, Gemini Neon reads the
+  uncommitted diff when it touches data, access, payments, the API contract, infrastructure or
+  logic across several files, and the decision itself before an architecture, a data model or a
+  new paid service. Each finding is verified, and the report counts the right ones. Without Neon,
+  the task goes on and the report says so.
+
+### Changed
+- `rules/00-collaboration.md` (No agent, no plan mode, no spec by default): this second look is the one standing exception.
+- `rules/01-workflow.md` (The cycle): the framing asks for Neon's opinion on a decision hard to undo,
+  and the review step names both reviews.
+
+### Upgrade
+- Run `bunx stack sync`. Nothing to do in the code: the rules apply from the next session.
+
 ## 1.5.0 (2026.12.24)
 
 The iOS end-to-end routine repairs its red suite instead of reporting it, and what drove the
