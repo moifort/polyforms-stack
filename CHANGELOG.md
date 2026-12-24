@@ -11,6 +11,20 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.4.0 (2026.12.24)
+
+User feedback sent from the app is analysed every night.
+
+### New
+- `routines/sentry-autofix.md` (User feedback), `rules/11-ops.md` (Monitoring and Sentry) and the
+  Sentry row of `rules/16-routines.md`: the routine queries `issue.category:feedback`, which the
+  normal search leaves out. It fixes and reports a confirmed bug, and submits a feature request
+  for validation without building it.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled task from the rendered routine. Check after a
+  night: the report gives a verdict for every open feedback issue.
+
 ## 1.3.1 (2026.12.23)
 
 A Sentry regression is compared with the original error before the earlier fix is blamed.
