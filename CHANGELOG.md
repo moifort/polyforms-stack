@@ -13,16 +13,30 @@ section as its message.
 
 ## 1.5.0 (2026.12.24)
 
-The iOS end-to-end routine repairs its red suite instead of reporting it.
+The iOS end-to-end routine repairs its red suite instead of reporting it, and what drove the
+deleted server containers leaves the package: every scheduled task runs through T3 Code.
 
 ### Changed
 - `routines/e2e-nightly.md` (The iOS side): the task fixes what fails, through its pull request,
   and replays the suite on `main` until it is green. It changed no code before.
 - `routines/e2e-nightly.md`: on a simulator shared by several projects, the e2e build finds its
   test photo by its size, never as the newest one.
+- Removed: `templates/pi6/` (the `holygemini` and `holyastra` containers), and the two routines
+  that needed them, `routines/gemini-audit.md` and `routines/android-catch-up-astra.md`. The
+  code audit stays `nightly-audit`, the Android port `android-catch-up`.
+- `templates/ios/scripts/orchestrator-sweep.sh`: it no longer asks the server for its running
+  tasks, which lived in a deleted container. `rules/18-design.md` says so.
 
 ### Upgrade
-- Nothing to do in the code. A project whose iOS end-to-end task has its own instructions: replace
+- Run `bunx stack sync`: it deletes the two removed routines from `stack/routines/`. Verify:
+  `bun run stack:check`. A scheduled task still made from one of them is deleted by hand.
+- A project that has `scripts/orchestrator-sweep.sh` (**safe**): delete its last block, from the
+  comment `# pi6: a task running now` to the end, and drop `pi6` from the header comments. Verify:
+  `bash -n scripts/orchestrator-sweep.sh` passes and `grep -c pi6 scripts/orchestrator-sweep.sh`
+  answers 0. Its own docs drop the mention too (`grep -rnE "holy(gemini|astra|claude)" docs`).
+- Upgrade check templates/pi6/holyastra/Dockerfile — none: the container is deleted, no project ever received it
+- Upgrade check templates/pi6/holygemini/Dockerfile — none: the container is deleted, no project ever received it
+- End-to-end repair: nothing to do in the code. A project whose iOS end-to-end task has its own instructions: replace
   "report only" there with the repair.
 
 ## 1.4.0 (2026.12.24)
