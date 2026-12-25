@@ -42,6 +42,21 @@ describe('sync', () => {
     ).rejects.toThrow('missing placeholder value')
   })
 
+  test('the health routine names the project and observer of the configuration', async () => {
+    const placeholders = { ...(await values(['backend'])), APP_SLUG: 'sample' }
+    const health = async (own: Record<string, string>) => {
+      const config = { stacks: ['backend' as const], placeholders: { ...placeholders, ...own } }
+      const plan = await planSync(packageDir(), { ...config, exclude: [] }, '1.0.0')
+      return plan.files.get('stack/routines/daily-health.md') as string
+    }
+    expect(await health({})).toContain('CLOUDSDK_CONFIG=$HOME/.config/claude-observer/gcloud')
+    expect(await health({})).toContain('project.id = "sample-polyforms"')
+    const own = await health({ GCP_PROJECT: 'sample-prod', OBSERVER_CONFIG: '/data/observer' })
+    expect(own).toContain('project.id = "sample-prod"')
+    expect(own).toContain('CLOUDSDK_CONFIG=/data/observer')
+    expect(own).not.toMatch(/sample-polyforms|claude-observer/)
+  })
+
   test('applies, then checks clean; a hand edit and a stale block are reported', async () => {
     const config = {
       stacks: ['backend', 'ios'] as const,

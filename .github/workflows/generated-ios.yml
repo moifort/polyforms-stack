@@ -103,5 +103,6 @@ jobs:
           bun install
           bun run ios:build
           bun run ios:test
+          scripts/check-tests-ran.sh "$(find build/derived/Logs/Test -name '*.xcresult' -maxdepth 1 | tail -1)"
           bun run ios:strings
           bun run ios:components

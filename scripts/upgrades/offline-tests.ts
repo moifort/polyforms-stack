@@ -37,6 +37,23 @@ try {
   migrate(root, true)
   assert.equal(readFileSync(bunfigPath, 'utf8'), first)
 
+  // A preload commented out, or set for `bun run` alone, protects nothing.
+  const inactive = [
+    first.replace(/^preload/m, '# preload'),
+    `preload = ["./scripts/offline-tests.ts"]\n${first.replace(/^preload.*\n/m, '')}`,
+  ]
+  for (const bunfig of inactive) {
+    writeFileSync(bunfigPath, bunfig)
+    assert.throws(() => migrate(root, true))
+    migrate(root, false)
+    migrate(root, true)
+    const repaired = readFileSync(bunfigPath, 'utf8')
+    assert.match(repaired, /timeout = 9000/)
+    migrate(root, false)
+    assert.equal(readFileSync(bunfigPath, 'utf8'), repaired)
+  }
+  writeFileSync(bunfigPath, first)
+
   // A lookup the code recovers from still fails its test, at once, without the query string.
   const swallowed = run('swallowed.unit.test.ts')
   const output = swallowed.stdout + swallowed.stderr

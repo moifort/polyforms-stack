@@ -54,3 +54,13 @@ jobs:
           bun run build
           bun run rules:check
           bun run stack:check
+      # What needs no Mac in a project with every app: its component rules, and its workflows
+      # read as GitHub reads them.
+      - name: Component rules and workflow syntax of a project with every app
+        run: |
+          mkdir -p workflows && cd workflows && git init -q
+          bun ../stack/bin/stack.ts init --stacks backend,ios,android
+          bun scripts/check-ios-components.ts
+          cp ../stack/.github/workflows/*.yml .github/workflows/
+          lint=$(sed -n 's#.*uses: docker://\(rhysd/actionlint.*\)#\1#p' .github/workflows/workflow-lint.yml)
+          docker run --rm -v "$PWD:/repo:ro" -w /repo "$lint" -color -shellcheck= -pyflakes=

@@ -11,6 +11,82 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.8.0 (2026.12.25)
+
+What the projects learned in a week of audits, health checks and nightly runs: writes that survive
+a concurrent change, calls that end, tests that really ran, and routines that prove what they claim.
+
+### New
+- `templates/backend/server/utils/user-documents.ts`: `revise` changes a document in a transaction, so
+  a pass at night no longer puts back a setting changed meanwhile.
+- `templates/backend/server/utils/fetch.ts`: `fetchPublic` downloads an address a model, a page or a
+  person gave, from public hosts alone, redirects included, up to a size.
+- `templates/backend/scripts/check-rules.ts`: `outbound-deadline` refuses an outgoing call that can wait
+  for ever, `direct-fetch` a bare `fetch` in a domain.
+- `templates/ios/scripts/check-ios-components.ts`: refuses a loop that waits without reading whether
+  its task was cancelled.
+- `templates/ios/scripts/check-tests-ran.sh`: a unit test step that ran no test fails.
+- `templates/ios/scripts/board-texts.ts`: lists the texts of the design board the app no longer says.
+- `templates/base/.github/workflows/workflow-lint.yml`: actionlint on every change of a workflow.
+- `templates/backend/.github/workflows/image-actions.yml`: the Docker actions are played on a pull
+  request before Deploy uses them.
+- `rules/09-backend.md`: deadlines and retries, one total deadline for chained lookups, public
+  downloads, concurrent writes, the order of store transactions, both scopes of a shared space, passes
+  over shared documents, end-to-end requests that warm nothing, budgets on the app's own query,
+  what a paid pass obtained.
+- `rules/13-ai.md` (Keeping a paid answer): an incomplete result expires in every cache that holds it.
+- `rules/10-ios.md` and `rules/19-android.md`: signing out leaves nothing of the account on the
+  device, a gesture made during a slow call stays, receivers test their own actions, an alert carries
+  its kind and text in `data`, an icon button has a name.
+- `rules/18-design.md`: shared elements are drawn, example pictures show what is named, the app's
+  pictures are part of the comparison, a commit names its artboards.
+- `rules/04-push.md` and `rules/16-routines.md`: the tested head contains `main`, an edited pull request
+  is read back, a routine checks its Bun, its worktree and its disk before it works.
+
+### Changed
+- `templates/ios/.github/workflows/build-ios.yml`: the Release compile waits for the Debug build, and a
+  manual run can compile Release alone (`release_only`).
+- `templates/backend/infra/ci-cache.tf`: the CI cache lives in one region.
+- `routines/daily-health.md`: the Google Cloud project and the observer come from `GCP_PROJECT` and
+  `OBSERVER_CONFIG` of `stack.config.json`, with the organisation's names by default. The p95 is given
+  with and without the operations that call a model, and long log reads are paged.
+- `routines/sentry-autofix.md`, `data-catch-up.md`, `android-catch-up.md`, `e2e-nightly.md`,
+  `ci-autofix.md`, `dependency-upgrade.md` and `stack-upgrade.md`: which build a reader has, one edition
+  and one work per search, the final files of a port compared, verdicts that do not mix, a red
+  `workflow_call`, licence terms and dated inventories.
+- `stack migrations` lists the manual steps of 1.3.0 and 1.5.0, which only the changelog named. The
+  package's checks refuse a step with a risk and no migration, and a routine's new delay left unsaid.
+
+### Fixed
+- The check of `offline-tests` passed with its preload commented out.
+- `isTimeout` missed a deadline wrapped by `$fetch`, so the retry written for it never ran.
+- `schema:check` ran on the machine's Node, and failed on Node 20.
+- `scripts/testflight.ts` named one missing App Store Connect setting per run. It names them all.
+- The shared Renovate lookup says why it found no inventory.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled tasks from the rendered routines. A project whose
+  Google Cloud project is not `<app>-polyforms`, or that has its own observer, first sets `GCP_PROJECT`
+  and `OBSERVER_CONFIG` in the placeholders of `stack.config.json`.
+- Upgrade check templates/base/.github/workflows/renovate.yml — renovate-lookup-log
+- Upgrade check templates/base/.github/workflows/workflow-lint.yml — workflow-lint
+- Upgrade check templates/backend/.github/workflows/image-actions.yml — image-actions
+- Upgrade check templates/ios/.github/workflows/build-ios.yml — ios-release-after-ios
+- `offline-tests-active` (**review**, any), `renovate-lookup-log` (**safe**, any), `workflow-lint`
+  (**review**, any): each has its script and its check.
+- `ci-cache-region` (**review**, backend): Terraform replaces the CI cache bucket, one cold build.
+- `ios-release-after-ios` (**review**, iOS) and `image-actions` (**review**, backend): the two workflows.
+- `outbound-calls` (**review**, backend): the two checks list the calls to fix.
+- `concurrent-writes` (**review**, backend): documents read then saved, answers of a model, store
+  transactions.
+- `stamps-and-budgets` (**review**, backend): read models, shared spaces and periodic passes.
+- `partial-answers-expire` (**review**, ai): the caches that hold a paid answer.
+- `schema-check-on-bun` (**safe**, backend) and `app-store-settings` (**safe**, iOS): one line, one function.
+- `cancelled-waits` (**review**, iOS), `sign-out-clears-device` (**review**, iOS and Android) and
+  `android-alerts-and-names` (**review**, Android).
+- `e2e-verdicts` (**review**, a project with end-to-end suites): its scripts, flows and launcher.
+- `board-texts` (**safe**, iOS): a project with a design board.
+
 ## 1.6.0 (2026.12.25)
 
 Gemini Neon gives a second look at risky changes and at decisions hard to undo, and an idea or a
@@ -54,10 +130,9 @@ deleted server containers leaves the package: every scheduled task runs through 
 ### Upgrade
 - Run `bunx stack sync`: it deletes the two removed routines from `stack/routines/`. Verify:
   `bun run stack:check`. A scheduled task still made from one of them is deleted by hand.
-- A project that has `scripts/orchestrator-sweep.sh` (**safe**): delete its last block, from the
-  comment `# pi6: a task running now` to the end, and drop `pi6` from the header comments. Verify:
-  `bash -n scripts/orchestrator-sweep.sh` passes and `grep -c pi6 scripts/orchestrator-sweep.sh`
-  answers 0. Its own docs drop the mention too (`grep -rnE "holy(gemini|astra|claude)" docs`).
+- `orchestrator-sweep-server` (**safe**, a project that has `scripts/orchestrator-sweep.sh`): delete its
+  last block, from the comment `# pi6: a task running now` to the end, and drop `pi6` from the header
+  comments. Its own docs drop the mention too (`grep -rnE "holy(gemini|astra|claude)" docs`).
 - Upgrade check templates/pi6/holyastra/Dockerfile — none: the container is deleted, no project ever received it
 - Upgrade check templates/pi6/holygemini/Dockerfile — none: the container is deleted, no project ever received it
 - End-to-end repair: nothing to do in the code. A project whose iOS end-to-end task has its own instructions: replace
@@ -107,10 +182,12 @@ interactive pages that show every case, in light and dark.
   `rules/05-release.md` point to it.
 
 ### Upgrade
-- Run `bunx stack sync`. In a project with end-to-end suites (**review**), check that something
-  runs them every night: a routine, or a workflow with a `schedule`
-  (`grep -n "cron" .github/workflows/*.yml`). When nothing does, tell the person: only the
-  release gate would then play them.
+- Run `bunx stack sync`.
+- `e2e-runs-nightly` (**review**, a project with end-to-end suites): check that something runs them
+  every night, a routine or a workflow with a `schedule`. When nothing does, tell the person: only
+  the release gate would then play them.
+- Routine routines/e2e-nightly.md: the Android run is allowed 40 minutes instead of 20. Raise the limit
+  of whatever wraps it.
 - A project whose own docs describe how a mockup is presented
   (`grep -rniE "mockup|maquette" docs CLAUDE.md`) drops the lines the rule now covers. Verify:
   `bun run stack:check`.

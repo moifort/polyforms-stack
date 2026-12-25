@@ -2,6 +2,7 @@ import { chmod, mkdir, readdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { applies, HOOK_STACKS, ROUTINE_STACKS, RULE_STACKS, SKILL_STACKS } from './catalogue'
 import type { StackConfig } from './config'
+import { conventions } from './init'
 import { managed } from './managed'
 import { render } from './render'
 import { planTemplates } from './templates'
@@ -26,7 +27,11 @@ export const planSync = async (
   version: string,
 ): Promise<Plan> => {
   const files = new Map<string, string>()
-  const values = { ...config.placeholders, STACK_VERSION: version }
+  const values = {
+    ...conventions(config.placeholders.APP_SLUG ?? ''),
+    ...config.placeholders,
+    STACK_VERSION: version,
+  }
   const { stacks, exclude } = config
 
   const rules = await listFiles(`${packageDir}/rules`, (f) => f.endsWith('.md'))
