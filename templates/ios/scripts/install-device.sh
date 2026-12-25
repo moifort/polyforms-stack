@@ -2,7 +2,7 @@
 #
 # Build, install and launch the app on the physical iPhone named in
 # project-context.md, whose CoreDevice id is IOS_DEVICE_ID (in .env or the shell).
-# On request only: see the stack rule 10-ios.md, "Physical device".
+# After a push that changed the app, or on request: see the stack rule 10-ios.md, "Physical device".
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env ] && set -a && . ./.env && set +a

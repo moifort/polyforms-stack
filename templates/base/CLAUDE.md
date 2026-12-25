@@ -17,6 +17,7 @@ devices, certificates, pending work) are in [project-context.md](project-context
 | Tests, by family | `bun run test:unit`, `bun run test:int`, `bun run test:feat` |
 | Preflight (all of the above plus lint) | `bun run preflight` |
 | Linter | `bun run lint` / `bun run lint:fix` |
+| Push everything that waits on `main` | `scripts/push.sh`, on the person's "push" alone |
 | GraphQL schema | `bun run generate:graphql` |
 | Schema compatibility | `bun run schema:check` |
 | Deprecations | `bun run deprecations` |

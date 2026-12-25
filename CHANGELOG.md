@@ -11,6 +11,34 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.9.0 (2026.12.25)
+
+One push for everything that waits on `main`, then one install once the deploy is green. Sessions that
+finish together no longer ask for a push each.
+
+### New
+- `templates/base/scripts/push.sh`: checks `main` once, pushes the very commit that passed, and says
+  what left. A lock lets one session push at a time, worktrees included: a second one waits, finds
+  its commits gone and stops.
+
+### Changed
+- `rules/02-commits.md` (Push): a session ends once its work is merged, and says how many commits wait.
+  It asks neither to push nor to install.
+- `rules/04-push.md` (One push for everything that waits): a "push" said to any session takes all of
+  `main`, the commits of the other sessions included.
+- `rules/10-ios.md` (Physical device): the install closes a push, not a task. The session that pushed
+  does it without asking, once Deploy is green, or right after a push that starts none. Until now an
+  app-only change was installed before its push.
+- `templates/ios/scripts/pre-push.sh`: skips the component check in a project that does not have it.
+
+### Fixed
+- `templates/ios/scripts/pre-push.sh`: on a very large batch of files, `printf | grep -q` under
+  `pipefail` could answer no, and the app and schema checks were skipped without a word.
+
+### Upgrade
+- Run `bunx stack sync`. Then `grouped-push` (**review**, any): the script, and what the project's own
+  docs say about who pushes and when the app is installed.
+
 ## 1.8.0 (2026.12.25)
 
 What the projects learned in a week of audits, health checks and nightly runs: writes that survive

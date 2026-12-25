@@ -163,3 +163,205 @@ describe('board-texts', () => {
     expect(code).toBe(0)
   })
 })
+
+describe('push', () => {
+  const git = (...args: string[]) => run(['git', ...args])
+  const commit = async (path: string) => {
+    await write(path, path)
+    git('add', path)
+    git('commit', '-qm', `feat: ${path}`)
+  }
+  const pushed = () => git('ls-remote', 'origin', 'refs/heads/main').output.slice(0, 40)
+  const sha = (name: string) => git('rev-parse', name).output.trim()
+  // The checks of the sample: they note the commit found on disk, then do what the test asks.
+  const checks = async (then = 'exit 0') => {
+    await write(
+      'scripts/pre-push.sh',
+      `#!/bin/sh\ngit rev-parse HEAD >>"$RUNS"\necho verdict\n${then}\n`,
+    )
+    git('add', 'scripts/pre-push.sh')
+    git('commit', '-qm', 'test: checks')
+  }
+  const env = () => ({ RUNS: join(project, 'build/runs'), HOME: project })
+  const checked = async () => {
+    const runs = Bun.file(env().RUNS)
+    return (await runs.exists()) ? (await runs.text()).trim().split('\n') : []
+  }
+  const script = (from: string) => ['bash', join(project, from, 'scripts/push.sh')]
+  const push = (from = '.', more: Record<string, string> = {}) =>
+    run(script(from), { ...env(), ...more })
+  const start = (from: string) => {
+    const { PATH = '' } = process.env
+    return Bun.spawn(script(from), { env: { PATH, ...env() }, stdout: 'pipe' })
+  }
+  const worktree = (...args: string[]) => git('worktree', 'add', '-q', ...args)
+
+  beforeEach(async () => {
+    git('init', '-q', '-b', 'main')
+    for (const [key, value] of [
+      ['user.name', 'Sample'],
+      ['user.email', 'sample@example.com'],
+      ['commit.gpgsign', 'false'],
+    ])
+      git('config', key, value)
+    git('init', '-q', '--bare', 'build/origin.git')
+    git('remote', 'add', 'origin', join(project, 'build/origin.git'))
+    await install('base', 'push.sh')
+    await write('.gitignore', 'build/\n')
+    git('add', '.gitignore', 'scripts')
+    await checks()
+    git('push', '-q', 'origin', 'main')
+  })
+
+  test('takes every commit that waits, checked once, then has nothing left', async () => {
+    await commit('server/a.ts')
+    await commit('ios/B.swift')
+    const { code, output } = push()
+    expect(output).toContain('✓ push: 2 commit(s) pushed')
+    expect(output).toContain('feat: server/a.ts')
+    expect(output).toContain('one install on the phone')
+    expect(code).toBe(0)
+    expect(pushed()).toBe(sha('main'))
+    const again = push()
+    expect(again.output).toContain('✓ push: nothing waits')
+    expect(again.code).toBe(0)
+    expect(await checked()).toEqual([sha('main')])
+  })
+
+  test('asks for no install when the app did not change', async () => {
+    await commit('server/a.ts')
+    expect(push().output).toContain('nothing to install')
+  })
+
+  test('pushes nothing on a red check, and names the commits', async () => {
+    const before = pushed()
+    await checks('exit 1')
+    const { code, output } = push()
+    expect(code).toBe(1)
+    expect(output).toContain('verdict')
+    expect(output).toContain('test: checks')
+    expect(pushed()).toBe(before)
+  })
+
+  test('runs the preflight in a project without its own checks', async () => {
+    git('rm', '-q', 'scripts/pre-push.sh')
+    git('commit', '-qm', 'chore: no checks')
+    const before = pushed()
+    await write('package.json', '{ "scripts": { "preflight": "exit 1" } }')
+    git('add', 'package.json')
+    git('commit', '-qm', 'chore: red')
+    expect(push().code).toBe(1)
+    expect(pushed()).toBe(before)
+    await write('package.json', '{ "scripts": { "preflight": "exit 0" } }')
+    git('commit', '-qam', 'chore: green')
+    expect(push().code).toBe(0)
+    expect(pushed()).toBe(sha('main'))
+  })
+
+  test('checks with the packages main asks for, and stops when they do not install', async () => {
+    await write('build/bin/bun', '#!/bin/sh\necho "$@" >>build/bun.log\nexit "$BUN_EXIT"\n')
+    await chmod(join(project, 'build/bin/bun'), 0o755)
+    await commit('bun.lock')
+    const PATH = `${project}/build/bin:${process.env.PATH}`
+    expect(push('.', { PATH, BUN_EXIT: '1' })).toMatchObject({ code: 1 })
+    expect(await checked()).toEqual([])
+    expect(push('.', { PATH, BUN_EXIT: '0' }).code).toBe(0)
+    expect(await Bun.file(join(project, 'build/bun.log')).text()).toContain('--frozen-lockfile')
+  })
+
+  test('two sessions at once make one push, whatever the checks leave running', async () => {
+    await checks('sleep 1\nsleep 20 >/dev/null 2>&1 &\nexit 0')
+    worktree('--detach', 'build/wt-1', 'main')
+    const before = Date.now()
+    const both = ['.', 'build/wt-1'].map(start)
+    const outputs = await Promise.all(both.map(({ stdout }) => new Response(stdout).text()))
+    expect(await Promise.all(both.map(({ exited }) => exited))).toEqual([0, 0])
+    expect(outputs.filter((output) => output.includes('1 commit(s) pushed'))).toHaveLength(1)
+    expect(outputs.filter((output) => output.includes('nothing waits'))).toHaveLength(1)
+    expect(await checked()).toHaveLength(1)
+    expect(Date.now() - before).toBeLessThan(15_000)
+  })
+
+  test('a push cancelled during its checks pushes nothing', async () => {
+    await checks('sleep 2')
+    const before = pushed()
+    const cancelled = start('.')
+    while ((await checked()).length === 0) await Bun.sleep(50)
+    cancelled.kill()
+    await new Response(cancelled.stdout).text()
+    expect(pushed()).toBe(before)
+  })
+
+  test("leaves another session's files alone, and checks main from a worktree", async () => {
+    worktree('--detach', 'build/wt-1', 'main')
+    await commit('server/a.ts')
+    await write('server/b.ts', 'untracked')
+    expect(push()).toMatchObject({ code: 1 })
+    await write('server/a.ts', 'unfinished')
+    expect(push().output).toContain('uncommitted or untracked files here')
+    expect(await checked()).toEqual([])
+    expect(push('build/wt-1').code).toBe(0)
+    expect(await checked()).toEqual([sha('main')])
+    expect(pushed()).toBe(sha('main'))
+    expect(await Bun.file(join(project, 'server/a.ts')).text()).toBe('unfinished')
+  })
+
+  test('refuses a worktree whose commits are not on main, even when nothing else waits', async () => {
+    worktree('-b', 'other', 'build/wt-1', 'main')
+    git('-C', 'build/wt-1', 'commit', '-q', '--allow-empty', '-m', 'feat: unmerged')
+    const { code, output } = push('build/wt-1')
+    expect(output).toContain('this checkout has commits main lacks')
+    expect(code).toBe(1)
+  })
+
+  test('refuses a main that lacks a commit of origin', async () => {
+    worktree('-b', 'other', 'build/wt-1', 'main')
+    git('-C', 'build/wt-1', 'commit', '-q', '--allow-empty', '-m', 'feat: routine')
+    git('push', '-q', 'origin', 'other:main')
+    expect(push().output).toContain(`origin/main is at ${sha('other').slice(0, 7)}`)
+    await commit('server/a.ts')
+    const { code, output } = push()
+    expect(output).toContain('origin/main has commits main lacks')
+    expect(code).toBe(1)
+  })
+
+  test('goes through SSH when the token may not push a workflow', async () => {
+    const real = Bun.which('git')
+    // GitHub, played: HTTPS refuses the workflow, SSH takes the push.
+    await write(
+      'build/bin/git',
+      `#!/bin/sh
+if [ "$1 $2 $3" = "remote get-url --push" ]; then echo https://me@github.com/sample/app.git; exit; fi
+if [ "$1 $2" = "push origin" ]; then
+  echo "refusing to allow an OAuth App to update workflow without \`workflow\` scope" >&2; exit 1
+fi
+if [ "$1 $2" = "push git@github.com:sample/app.git" ]; then exec ${real} push build/origin.git "$3"; fi
+exec ${real} "$@"
+`.replaceAll('`workflow`', '\\`workflow\\`'),
+    )
+    await chmod(join(project, 'build/bin/git'), 0o755)
+    await commit('.github/workflows/deploy.yml')
+    const { code, output } = push('.', { PATH: `${project}/build/bin:${process.env.PATH}` })
+    expect(output).toContain('✓ push: 1 commit(s) pushed')
+    expect(code).toBe(0)
+    expect(pushed()).toBe(sha('main'))
+    expect(sha('origin/main')).toBe(sha('main'))
+  })
+
+  test('pushes the commit it checked, and leaves what was merged meanwhile', async () => {
+    worktree('--detach', 'build/wt-1', 'main')
+    await checks(`git -C "${project}" commit -q --allow-empty -m "feat: meanwhile"`)
+    const before = sha('main')
+    const { code, output } = push('build/wt-1')
+    expect(output).toContain('1 more landed on main during the checks')
+    expect(code).toBe(0)
+    expect(pushed()).toBe(before)
+  })
+
+  test('pushes nothing when the files under the checks changed', async () => {
+    const before = pushed()
+    await checks('git commit -q --allow-empty -m "feat: meanwhile"')
+    expect(push().output).toContain('files changed here during the checks')
+    expect(pushed()).toBe(before)
+  })
+})

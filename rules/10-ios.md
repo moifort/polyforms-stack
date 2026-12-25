@@ -238,13 +238,18 @@ bun run ios:build
 
 ## Physical device
 
-The install on the person's phone closes a task that touched the app, once the screenshot of the
-change is approved, never before:
+The install on the person's phone closes a push, not a task: one install for everything the push
+carried, by the session that pushed, without asking.
 
-- **App only**: install right away, before any push. The phone talks to production, which has
-  not changed.
-- **Backend and app**: install after the push, once the Deploy workflow is green. Installing
-  earlier ships an app against a server that does not have its changes yet.
+- **The push started a Deploy**: install once it is green. Installing earlier ships an app against
+  a server that does not have its changes yet.
+- **It started none** (the app alone changed): install right after the push.
+- **A phone that does not answer** is said in the report, with what is left to install. The push
+  itself is done.
+
+A session that has not pushed installs only when the person asks for it, or to capture a screen
+they validate. It says so when `main` holds server changes that wait: the app would run against
+a server that lacks them.
 
 A build behind `origin/main` never goes on the phone: the install scripts run
 `scripts/require-current-main.sh` first, which refuses while the checkout lacks a commit of

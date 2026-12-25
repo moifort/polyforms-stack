@@ -122,7 +122,8 @@ A comment the person sends to Claude from the board is a ticket, handled in a se
    mistakes are the expensive ones: a ticket forgotten, two sessions on `main`, a worktree left
    behind. It hands out tickets, checks them, recycles the reserves and keeps the checkout
    clean. It edits no app code, builds nothing and opens no simulator; the only files it writes
-   are the rules and docs that describe this workflow.
+   are the rules and docs that describe this workflow. A "push" said to it is the exception: it runs
+   it to the install, and sends a red check back to the ticket that caused it.
    - **The parent prepares every ticket before handing it out.** The most capable model is
      there to understand the need, so that the child only has to do the work. It reads the
      request, its capture and the code or artboard concerned (read-only: no build, no render),
