@@ -176,6 +176,11 @@ Sentry groups one problem into one issue and keeps the stack. Sentry activates o
 bundle with its DSN set, never in local development. The logger's extras appear under `.context`
 in the event.
 
+What a person typed (a name, a note) goes under `typed`
+(`logger.warn('enrichment failed', { error, typed: { name } })`): it stays in our own logs and never
+reaches Sentry. A failure logged and then thrown to a caller that logs it is reported twice: log it
+once, where it is handled. A call anyone can forge (a public webhook) is refused at `info`.
+
 **One log line per GraphQL operation.** The `operationMetrics` plugin (`server/plugins/02-graphql.ts`)
 logs `operation served` at `info` with the operation name, its type, `durationMs`, and the
 Firestore reads the request made (`docReads`, `queryReads`, `queryDocs`, and `reads`, what is

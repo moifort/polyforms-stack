@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { createLogger, type LogContext, structuredLine } from '~/system/logger'
+import { createLogger, type LogContext, reportToSentry, structuredLine } from '~/system/logger'
 
 const recorded = () => {
   const reports: { level: string; tag: string; message: string; context: LogContext }[] = []
@@ -37,6 +37,48 @@ describe('the logger', () => {
     logger.info('usage recorded', { tokens: 12 })
 
     expect(reports).toEqual([])
+  })
+})
+
+describe('what leaves for Sentry', () => {
+  const sent = (context: LogContext) => {
+    const extras: Record<string, unknown> = {}
+    const captured: unknown[] = []
+    const scope = {
+      setLevel: () => {},
+      setTag: () => {},
+      setFingerprint: () => {},
+      setExtra: (key: string, value: unknown) => Object.assign(extras, { [key]: value }),
+      setExtras: (values: Record<string, unknown>) => Object.assign(extras, values),
+    }
+    const sentry = {
+      withScope: (run: (current: typeof scope) => void) => run(scope),
+      captureException: (error: unknown) => captured.push(error),
+      captureMessage: (message: string) => captured.push(message),
+    }
+    reportToSentry(
+      sentry as unknown as Parameters<typeof reportToSentry>[0],
+      'warning',
+      'scan',
+      'enrichment failed',
+      context,
+    )
+    return { extras, captured }
+  }
+
+  test('sends the error once, with the context that identifies the case', () => {
+    const cause = new Error('no content')
+    expect(sent({ error: cause, status: 400 })).toEqual({
+      extras: { status: 400, message: 'enrichment failed' },
+      captured: [cause],
+    })
+  })
+
+  // The wine's name is the reader's: our logs keep it, Sentry never sees it.
+  test('keeps what a person typed in our own logs', () => {
+    const context = { typed: { name: 'Cuvée de mamie' } }
+    expect(JSON.stringify(sent(context))).not.toContain('mamie')
+    expect(structuredLine('WARNING', 'scan', 'enrichment failed', context)).toContain('mamie')
   })
 })
 
