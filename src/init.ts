@@ -24,8 +24,17 @@ export const requiredPlaceholders = async (
   for (const name of await templatePlaceholders(packageDir, stacks)) names.add(name)
   names.delete('STACK_VERSION')
   names.delete('TODAY')
+  // Sync settles these: a project sets one only to depart from it.
+  for (const name of Object.keys(conventions(''))) names.delete(name)
   return [...names].sort()
 }
+
+/** What a routine reads when `stack.config.json` does not say: the organisation's conventions. A
+ *  project whose Google Cloud project or observer has another name sets it there. */
+export const conventions = (appSlug: string): Record<string, string> => ({
+  GCP_PROJECT: `${appSlug}-polyforms`,
+  OBSERVER_CONFIG: '$HOME/.config/claude-observer/gcloud',
+})
 
 /** Values init can settle without asking: derived from the folder, or a convention. */
 export const defaultPlaceholders = (projectDir: string): Record<string, string> => {

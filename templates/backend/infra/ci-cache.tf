@@ -6,7 +6,9 @@
 resource "google_storage_bucket" "ci_cache" {
   project                     = google_project.this.project_id
   name                        = "${google_project.this.project_id}-ci-cache"
-  location                    = local.bucket_location
+  # One region, where the jobs that read it are billed: a multi-region bucket pays to copy
+  # every archive between regions, for a cache any build makes again.
+  location                    = var.region
   force_destroy               = true
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"

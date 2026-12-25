@@ -33,6 +33,16 @@ change triggers has reported (`gh pr checks <n> --watch`), then merge.
    merge. A red is fixed forward by the same owner, in a new pull request that follows this same
    list.
 
+**The head that is tested contains `main`.** After bringing `main` into a branch, and before any check:
+`git merge-base --is-ancestor origin/main HEAD`. A merge or a rebase that failed behind a pipe
+(`git merge … | tail`) leaves the old base, whose checks pass and prove nothing. Without a git
+identity on the host the merge fails too: the agent gives its own through `GIT_AUTHOR_*` and
+`GIT_COMMITTER_*` for that command, never the person's, and changes no git configuration.
+
+**A pull request edited is read back** (`gh pr view <n> --json title,body`). Where `gh pr edit` stops
+on `projectCards`, it changed nothing: `gh api -X PATCH repos/<owner>/<repo>/pulls/<n>` with
+`-f title=… -F body=@<file>` does it with the same token.
+
 A session that must stop first (a limit of rounds or time, a tool that is down) says what is left
 and is woken for it: a watch on the pull request, or the next run of the routine, which takes its
 own open pull request up before any new work. It hands back to the person only what needs the
