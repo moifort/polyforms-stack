@@ -11,6 +11,26 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.7.0 (2026.12.25)
+
+A failure the server catches always reaches Sentry, without what a person typed.
+
+### New
+- `templates/backend/server/system/logger.ts`: the `typed` key of a log's context holds what a
+  person typed. It stays in the project's logs and is dropped before Sentry.
+
+### Changed
+- `rules/09-backend.md` (Observability): typed text goes under `typed`, a failure is reported once,
+  and a call anyone can forge is refused at `info`.
+- `routines/sentry-autofix.md`: the routine no longer concludes from an empty Sentry when the
+  project's logger does not reach it. It reads the logs instead.
+
+### Upgrade
+- `logger-reaches-sentry` (**review**): projects whose logger never reported to Sentry adopt the
+  template's, with the level of each `warn` and `error` read again; the others take the `typed`
+  key.
+- Run `bunx stack sync`, then update the Sentry routine's scheduled task from the rendered file.
+
 ## 1.6.0 (2026.12.25)
 
 Gemini Neon gives a second look at risky changes and at decisions hard to undo, and an idea or a
