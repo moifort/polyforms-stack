@@ -18,6 +18,7 @@
     "generate:graphql": "bun scripts/export-graphql-schema.ts",
     "generate": "bun run generate:assets && bun run generate:graphql",
     "deprecations": "bun scripts/deprecations.ts",
+    "bundle:check": "bun scripts/check-bundle-schema.ts",
     "schema:check": "bun --bun graphql-inspector diff \"git:${SCHEMA_BASE:-origin/main}:shared/schema.graphql\" shared/schema.graphql --rule suppressRemovalOfDeprecatedField --rule ./scripts/deprecations/inspector-rule.ts",
     "rules:check": "bun scripts/check-rules.ts",
     "stack:check": "bunx stack check",

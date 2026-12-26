@@ -14,7 +14,7 @@ afterEach(async () => {
   await rm(project, { recursive: true, force: true })
 })
 
-const values = async (stacks: ('backend' | 'ios' | 'ai' | 'site')[]) => {
+const values = async (stacks: ('backend' | 'ios' | 'e2e' | 'ai' | 'site')[]) => {
   const placeholders: Record<string, string> = {}
   for (const name of await requiredPlaceholders(packageDir(), stacks))
     placeholders[name] = `<${name}>`
@@ -34,6 +34,15 @@ describe('sync', () => {
     expect(paths).not.toContain('stack/rules/10-ios.md')
     expect(paths.some((p) => p.includes('shutdown-simulators'))).toBe(false)
     expect(paths).toContain('stack/VERSION')
+  })
+
+  test('the end-to-end routine comes with the e2e stack, Android or not', async () => {
+    const routines = async (stacks: ('ios' | 'e2e')[]) => {
+      const config = { stacks, placeholders: await values(stacks), exclude: [] }
+      return [...(await planSync(packageDir(), config, '1.0.0')).files.keys()]
+    }
+    expect(await routines(['ios', 'e2e'])).toContain('stack/routines/e2e-nightly.md')
+    expect(await routines(['ios'])).not.toContain('stack/routines/e2e-nightly.md')
   })
 
   test('fails before writing when a placeholder has no value', async () => {

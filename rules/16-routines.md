@@ -13,7 +13,9 @@ for independent installations.
 ## When a routine cannot decide
 
 Document blockers in the private task report. Shared improvements go to the private
-approval inbox. Never publish a question, decision or report externally without permission.
+approval inbox, where the person decides them once a day: the report names their ids and asks for
+no decision ([00-collaboration.md](00-collaboration.md#where-feedback-goes)). Never publish a question,
+decision or report externally without permission.
 
 | Routine | Cadence, runtime | Does | Never |
 |---|---|---|---|

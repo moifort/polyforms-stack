@@ -198,6 +198,17 @@ work in bounded batches.
 A pass logs **what it obtained, not only what it asked**: `lookedUp` 40 and `priced` 21, at `info`,
 without a name or an id. A pass that pays for empty answers looks healthy otherwise.
 
+**An unreadable answer is not an outage.** The provider answered, and billed: the call is counted, the
+item is marked as tried and goes behind the others, and the pass goes on. Only a provider that does
+not answer stops a pass. Otherwise the same few items stay at the head of the queue and stop it every
+night. Its test plays a whole wave of unreadable answers: what follows is treated, the calls counted.
+
+**A first value nobody checked is not a reference.** A filter that refuses a reading too far from the
+last one (a price three times higher) needs a last one that was confirmed. The first reading of a
+series, from a model or a third-party page, stays provisional until a second agrees with it: two
+readings that agree with each other replace it. Its test starts from an absurd first value and gives
+two right ones: the series ends on the right one.
+
 Every `/admin/*` route admits only a **Google-signed ID token**, minted for one of the accounts in
 `NITRO_ADMIN_CALLERS` (the scheduler's invoker account and the deploy account, named by
 `infra/admin-callers.tf`), with the function's own URL, `NITRO_SELF_URL`, as audience. The

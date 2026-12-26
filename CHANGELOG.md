@@ -11,6 +11,53 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.11.0 (2026.12.26)
+
+Deploy proves more before it ships: the bundle loads its schema, and Terraform makes up for a push that
+never reached production.
+
+### New
+- `templates/backend/scripts/check-bundle-schema.ts` (`bun run bundle:check`), run by Deploy after the
+  build: loads the GraphQL schema out of the bundle and compares it with `shared/schema.graphql`. The tests
+  run the sources, and no deploy step asked the server for a GraphQL answer.
+- `rules/09-backend.md` (Scheduled routes): an unreadable answer is not an outage, and a first value nobody
+  checked is not a reference.
+- `rules/10-ios.md` (Snapshots) and `rules/19-android.md`: the first frame of a screen reads and decodes no
+  picture from disk.
+- `rules/12-ci.md` (Stack checks): a new check that reads text is played on all the existing code, with a
+  correct neighbour it accepts, before it ships.
+- The `e2e-nightly` routine is rendered in a project with the `e2e` stack and no Android app, and says what
+  applies there.
+
+### Changed
+- `templates/backend/.github/workflows/deploy.yml`: Terraform is decided against the last successful Deploy,
+  no longer against the push before. A push that was cancelled or failed left its index or its
+  variable unapplied for good.
+- `rules/00-collaboration.md` and `rules/16-routines.md`: a proposal goes to the supervisor's inbox and is
+  decided in the daily list. No session asks for its approval any more. A project without a
+  supervisor keeps the request in its report.
+- `routines/daily-health.md`: the data audit leaves the test accounts out and dates a record by its real
+  creation; a read that failed is "not verified", never zero.
+- `bun run validate`, in this package: a search of a project's docs given by an upgrade ignores case.
+
+### Fixed
+- `templates/ios/scripts/check-ios-components.ts`: the argument label of `func open(for item: Item)` was read
+  as a loop.
+- The searches of the docs of 0.32.0, 1.5.0 and 1.9.0 missed a name written in mixed case. A project
+  that ran the one of 1.5.0 runs it again: `grep -rniE "holy(gemini|astra|claude)" .`, outside
+  `node_modules`, since scripts and READMEs name them too.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled tasks of `daily-health` and `e2e-nightly` from the rendered
+  files. A project whose own docs ask for the approval of a proposal in the conversation drops it.
+- Upgrade check templates/backend/.github/workflows/deploy.yml — terraform-since-last-deploy
+- `terraform-since-last-deploy` and `bundle-schema` (**review**, backend): one commit for both, whose merge
+  applies Terraform.
+- `loop-check-labels` (**safe**, iOS): one line of the component check.
+- `data-audit-accounts` (**review**, backend): a project with a `scripts/data-audit.ts`.
+- `first-frame-pictures` (**review**, iOS and Android): the pictures read while a screen opens.
+- `provisional-first-value` (**review**, backend): the filters on a gap, and the passes that stop on an outage.
+
 ## 1.10.0 (2026.12.26)
 
 A secret a server no longer reads is retired in two deploys, so the server keeps starting in between.
@@ -188,7 +235,7 @@ deleted server containers leaves the package: every scheduled task runs through 
   `bun run stack:check`. A scheduled task still made from one of them is deleted by hand.
 - `orchestrator-sweep-server` (**safe**, a project that has `scripts/orchestrator-sweep.sh`): delete its
   last block, from the comment `# pi6: a task running now` to the end, and drop `pi6` from the header
-  comments. Its own docs drop the mention too (`grep -rnE "holy(gemini|astra|claude)" docs`).
+  comments. Its own docs drop the mention too (`grep -rniE "holy(gemini|astra|claude)" docs`).
 - Upgrade check templates/pi6/holyastra/Dockerfile — none: the container is deleted, no project ever received it
 - Upgrade check templates/pi6/holygemini/Dockerfile — none: the container is deleted, no project ever received it
 - End-to-end repair: nothing to do in the code. A project whose iOS end-to-end task has its own instructions: replace

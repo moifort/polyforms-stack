@@ -72,6 +72,7 @@ describe('ios:components on waiting loops', () => {
   test.each([
     'while running {\n  try? await Task.sleep(for: .seconds(1))\n}',
     'for _ in 0..<9 {\n  if done { break }\n  try? await Task.sleep(for: .seconds(1))\n}',
+    'for x: Int in xs {\n  try? await Task.sleep(for: .seconds(x))\n}',
     'while running { // reads Task.isCancelled\n  try? await Task.sleep(for: .seconds(1))\n}',
   ])('refuses %j', async (loop) => {
     const { code, output } = await check(loop)
@@ -84,10 +85,95 @@ describe('ios:components on waiting loops', () => {
     'repeat {\n  try? await Task.sleep(for: .seconds(1))\n} while !Task.isCancelled',
     '// never cancelled: the app-long poll\nwhile true {\n  try? await Task.sleep(for: .seconds(1))\n}',
     'try? await Task.sleep(for: .seconds(1))',
+    'func open(for item: Item, x: Int) {\n  try? await Task.sleep(for: .seconds(1))\n}',
+    'func open(\n  _ x: Int,\n  for item: Item = .first\n) {\n  try? await Task.sleep(for: .seconds(1))\n}',
     'button { try? await Task.sleep(for: .seconds(1)) }\nbutton { try? await Task.sleep(for: .seconds(1)) }',
     'repeat {\n  step()\n} while !done\nbutton { try? await Task.sleep(for: .seconds(1)) }',
   ])('accepts %j', async (loop) => {
     expect((await check(loop)).code).toBe(0)
+  })
+})
+
+describe('Deploy deciding whether Terraform applies', () => {
+  const git = (...args: string[]) => {
+    const { code, output } = run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', ...args])
+    if (code !== 0) throw Error(output)
+    return output.trim()
+  }
+  const commit = async (path: string) => {
+    await write(path, crypto.randomUUID())
+    git('add', path)
+    git('commit', '-qm', path)
+    return git('rev-parse', 'HEAD')
+  }
+  type Run = { event?: string; head_sha: string; run_started_at: string }
+  /** The step as the workflow holds it, with GitHub answering `runs` and the service there. */
+  const decide = async (runs: Run[] | 'refused', event = 'push') => {
+    const deploy = Bun.file(join(packageDir(), 'templates/backend/.github/workflows/deploy.yml'))
+    const workflow = Bun.YAML.parse((await deploy.text()).replaceAll('{{APP_SLUG}}', 'sample')) as {
+      jobs: { deploy: { steps: { id?: string; run?: string }[] } }
+    }
+    const step = workflow.jobs.deploy.steps.find(({ id }) => id === 'plan-mode')?.run as string
+    await write('runs.json', JSON.stringify({ workflow_runs: runs }))
+    // `gh api <path> --jq <filter>`
+    const gh = runs === 'refused' ? 'exit 1' : 'exec jq -r "$4" runs.json'
+    await write('bin/gh', `#!/bin/sh\n${gh}\n`)
+    await write('bin/gcloud', '#!/bin/sh\nexit 0\n')
+    for (const name of ['gh', 'gcloud']) await chmod(join(project, 'bin', name), 0o755)
+    await rm(join(project, 'output'), { force: true })
+    const { code, output } = run(['bash', '-c', step], {
+      PATH: `${project}/bin:${process.env.PATH}`,
+      GITHUB_EVENT_NAME: event,
+      GITHUB_REPOSITORY: 'a/b',
+      GITHUB_SHA: git('rev-parse', 'HEAD'),
+      GITHUB_OUTPUT: join(project, 'output'),
+      PROJECT_ID: 'sample',
+    })
+    expect({ code, output }).toMatchObject({ code: 0 })
+    return (await Bun.file(join(project, 'output')).text()).trim()
+  }
+  const at = (head_sha: string, hour: number, event = 'push'): Run => ({
+    event,
+    head_sha,
+    run_started_at: `2026-12-26T${String(hour).padStart(2, '0')}:00:00Z`,
+  })
+  let deployed: string
+  beforeEach(async () => {
+    git('init', '-q')
+    deployed = await commit('infra/main.tf')
+  })
+
+  test('a push of code alone after a deploy only rolls the image out', async () => {
+    await commit('server/a.ts')
+    expect(await decide([at(deployed, 8)])).toBe('need_tf=false')
+    expect(await decide([at(deployed, 8)], 'workflow_dispatch')).toBe('need_tf=true')
+  })
+  test.each(['infra/index.tf', 'firestore.indexes.json', '.github/workflows/deploy.yml'])(
+    'applies what a cancelled push left behind in %s',
+    async (path) => {
+      await commit(path)
+      await commit('server/a.ts')
+      expect(await decide([at(deployed, 8)])).toBe('need_tf=true')
+    },
+  )
+  test('sees a file that left infra/', async () => {
+    git('mv', 'infra/main.tf', 'server.tf')
+    git('commit', '-qm', 'move')
+    expect(await decide([at(deployed, 8)])).toBe('need_tf=true')
+  })
+  test('applies when no deploy succeeded, or none can be read', async () => {
+    await commit('server/a.ts')
+    expect(await decide([])).toBe('need_tf=true')
+    expect(await decide('refused')).toBe('need_tf=true')
+    expect(await decide([at('0'.repeat(40), 8)])).toBe('need_tf=true')
+  })
+  test('compares with the run that started last, staging apart', async () => {
+    const newer = await commit('infra/index.tf')
+    await commit('server/a.ts')
+    expect(await decide([at(newer, 9), at(deployed, 8)])).toBe('need_tf=false')
+    // The older commit was deployed again: production lacks the index.
+    expect(await decide([at(newer, 9), at(deployed, 10)])).toBe('need_tf=true')
+    expect(await decide([at(newer, 10, 'pull_request'), at(deployed, 8)])).toBe('need_tf=true')
   })
 })
 

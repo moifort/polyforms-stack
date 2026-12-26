@@ -45,6 +45,10 @@ must do, each migration with its risk, or "nothing to do"). Only the parts with 
   from its version's changelog section, a catalogue entry without its file. Something planned
   and not built says "Not shipped yet" where it is described. A new kind of claim a rule can
   get wrong is a new check in `src/validate-content.ts`, not a re-read.
+- A check that reads text, here or in a template: a test that refuses the fault, a test that accepts a
+  correct neighbour, and a run over all the content, the complete templates and the witness
+  ([rules/12-ci.md](rules/12-ci.md#stack-checks)). `ios:components` is not in the witness's preflight:
+  run it there by hand, as CI does.
 
 ## Existing project checks
 

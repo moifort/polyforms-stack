@@ -16,7 +16,7 @@ A "push" takes everything that waits on `main`, whichever session it is said to,
    when the project has no script for them. A project that already has the script takes its two
    `grep … <<<"$changed"` lines: the piped form could skip the app checks on a very large batch.
 3. Read what the project says for itself:
-   `grep -rnE "push|install-device" CLAUDE.md docs --include='*.md'`. Remove what gives the push to one
+   `grep -rniE "push|install-device" CLAUDE.md docs --include='*.md'`. Remove what gives the push to one
    session (a parent, an orchestrator), what asks before the install that follows a push, and what
    tells a session to leave the commits of the others behind. Name `scripts/push.sh` in the commands.
 

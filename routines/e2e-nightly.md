@@ -3,14 +3,21 @@ id: e2e-nightly
 scope: project
 runtime: server
 cadence: "after android-catch-up, 0 7 * * * as a fallback"
-title: "{{APP_NAME}} Android E2E tests (nightly, after the catch-up)"
+title: "{{APP_NAME}} E2E tests (nightly)"
 ---
 
-Nightly end-to-end tests of {{APP_NAME}} on a real Android phone (repository
-`{{CODE_DIR}}/{{REPO_NAME}}`). This session runs on Opus. The tests themselves are a script and
+Nightly end-to-end tests of {{APP_NAME}} (repository `{{CODE_DIR}}/{{REPO_NAME}}`), on a real Android
+phone and, with the `ios` stack, on a simulator of the person's Mac. This session runs on Opus. The tests themselves are a script and
 Maestro flows, deterministic and versioned in the repository: the session does not drive the
 phone, it runs the script, reads what it wrote, analyses a failure and reports in the person's
 language.
+
+**A project without the `android` stack runs the iOS side alone.** It reads
+[its section](#the-ios-side-projects-with-the-ios-stack-and-a-mac-left-on), whose task is then the
+only one and waits for no phone lock, then "Test accounts", "What the flows may cost", "Clean
+production", "One failure counts once", "The cleanup has its own verdict", the QA step and the
+report. What names the phone, adb, the APK, the monkey or the Android catch-up does not apply, its
+trigger included: the cadence is the fallback time.
 
 ## The setup this routine assumes
 - **A test phone on USB to the server** (the Docker host of the routines), on a powered hub,
@@ -100,7 +107,7 @@ language.
   exits non-zero when either the journeys or the cleanup failed: a code added up says "A was not
   deleted" when three journeys failed and the deletion went well.
 - **A flow touches a name, never a point.** A button found by its position has no accessible name: it
-  gets one ([19-android](../rules/19-android.md#components)). Two rows whose labels differ only by
+  gets one (rule 19-android on Android, the accessibility rule of 10-ios on iOS). Two rows whose labels differ only by
   case, or a counter and the row below it, are told apart by an id (`testTagsAsResourceId`), once
   the content that moves them has loaded, and each id is checked to open its own page.
 
@@ -124,7 +131,7 @@ Android run, as a second task of this routine (`<app>-e2e-ios`, 5:45, Opus).
 - **The runner** builds once (signed locally, `CODE_SIGN_IDENTITY=-`: an unsigned simulator
   build cannot reach the keychain), takes the build slot and the simulator lock, uses the one
   existing simulator booted with DeviceHub open, and writes the same report as Android.
-- **The task** waits for Android's phone lock (`flock -w 5400`), runs, fetches the results,
+- **The task** waits for Android's phone lock where there is one (`flock -w 5400`), runs, fetches the results,
   reruns the whole suite once on a failure to tell flaky from broken, then **repairs what is
   broken before it ends**: the test when the app is right, the app or the server when it is
   wrong, never a weakened assertion. It brings its `claude/e2e-<slug>` pull request to `main`
@@ -187,7 +194,7 @@ its evidence, not fixed here.
 
 ## Report
 Clear and short, in the person's language: the verdict in one line; the APK tested (commit of
-`main`) and whether the catch-up had finished; every scenario as a checklist with its title,
+`main`, or the commit built for iOS) and whether the catch-up had finished; every scenario as a checklist with its title,
 passed, failed or flaky, with its time; the night's times (start, end, total, and each phase:
 phone and install, journeys, monkey, deletion of A), a flow or a phase that took half as long
 again as on the previous nights said so; for each failure what broke in one sentence, its category and its
