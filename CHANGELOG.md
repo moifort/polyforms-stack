@@ -11,6 +11,22 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.9.1 (2026.12.26)
+
+The daily health routine counts the users of a project that has no admin screen.
+
+### Fixed
+- `routines/daily-health.md` (User activity): it read the users in `admin-metrics/current` whatever the
+  project. Once an admin screen is removed that document stays and no longer changes, and its old
+  figures would have been given as today's. The document is now read only in a project that declares
+  the `admin` stack, and a stale one is a finding. The others count their accounts and subscribers
+  with Firestore aggregations.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled task of the daily health routine from the rendered
+  file. No migration: a project with an admin screen reads its projection as before. A project that
+  removes its screen takes `admin` out of `stacks` in the same change.
+
 ## 1.9.0 (2026.12.25)
 
 One push for everything that waits on `main`, then one install once the deploy is green. Sessions that
