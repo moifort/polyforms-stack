@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { undeclaredDelays, unlistedReviews, upgradeSteps } from './changelog'
+import { caseBoundDocSearches, undeclaredDelays, unlistedReviews, upgradeSteps } from './changelog'
 
 const changelog = `# Changelog
 
@@ -49,5 +49,27 @@ describe('undeclaredDelays', () => {
     expect(undeclaredDelays(diff('20 minutes at most', '40 minutes at most'), said)).toEqual([])
     expect(undeclaredDelays(diff('at most 20 minutes', '20 minutes at most'), [])).toEqual([])
     expect(undeclaredDelays(diff('', 'wait 5 s'), [])).toEqual([])
+  })
+})
+
+describe('caseBoundDocSearches', () => {
+  test.each([
+    'drop it (`grep -rnE "holy(a|b)" docs`)',
+    '`grep -rnE "push" CLAUDE.md\n  docs --include=\'*.md\'`',
+    '`grep -rn "30 minutes" CLAUDE.md docs | grep -i routine`',
+    '---\nid: a\ncheck: "! grep -rq \'old name\' docs"\n---\n\nText.',
+  ])('refuses %j', (text) => {
+    expect(caseBoundDocSearches(text)).toHaveLength(1)
+  })
+  test.each([
+    '`grep -rniE "holy(a|b)" docs`',
+    '`grep -r -i "old name" CLAUDE.md docs`',
+    '`grep -r --ignore-case "old name" docs`',
+    // Code keeps its case, and one file is not a search.
+    '`grep -rnE "UIImage" ios --include=*.swift`, then read the docs',
+    'check: "! grep -rq \'x\' server"\n---\n\nSee docs/a.md.',
+    '`grep -n "x" docs/a.md`',
+  ])('accepts %j', (text) => {
+    expect(caseBoundDocSearches(text)).toEqual([])
   })
 })

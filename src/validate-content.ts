@@ -5,6 +5,7 @@
  *   migration is listed in its version's section of CHANGELOG.md, newest version first;
  * - every step the Upgrade part gives a risk to has its migration, so that
  *   `stack migrations` lists it (since 1.3.0);
+ * - every search of a project's docs that an upgrade gives ignores case;
  * - no em or en dash in the rules, routines, skills and migrations;
  * - no identifier or name that belongs to one project, in anything a project receives
  *   (the denylist lives outside the published files), and no tracked file holds a string
@@ -19,7 +20,7 @@ import { readdir } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import semver from 'semver'
 import { HOOK_STACKS, ROUTINE_STACKS, RULE_STACKS, SKILL_STACKS } from './catalogue'
-import { unlistedReviews } from './changelog'
+import { caseBoundDocSearches, unlistedReviews } from './changelog'
 import { STACKS } from './config'
 import { parseFrontmatter, readMigrations } from './migrations'
 import { packageDir } from './package'
@@ -203,6 +204,14 @@ try {
     if (!section.includes(`\`${m.id}\``))
       problems.push(`${relative(m.path)}: not listed in the ${m.version} section of CHANGELOG.md`)
   }
+  for (const [path, text] of [
+    ['CHANGELOG.md', changelog] as const,
+    ...prose
+      .filter(({ path }) => path.startsWith(`${root}/migrations/`))
+      .map(({ path, text }) => [relative(path), text] as const),
+  ])
+    for (const command of caseBoundDocSearches(text))
+      problems.push(`${path}: a search of the docs keeps its case, add -i: ${command}`)
   problems.push(...unlistedReviews(changelog, await readMigrations(root)))
 } catch (error) {
   problems.push(String(error))

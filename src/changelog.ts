@@ -36,6 +36,26 @@ export const unlistedReviews = (
         .map((step) => `CHANGELOG.md: ${version} has a step without a migration: ${step}`)
     })
 
+/** The searches of a project's prose that miss a name written in another case: `HolyClaude` for
+ *  `holyclaude`. A search of code keeps its case, which means something there. */
+export const caseBoundDocSearches = (text: string): string[] =>
+  [...text.matchAll(/\bgrep\s+-[^`]*?(?=`|\n---\n|\n\n|$)/g)]
+    .map(([found]) => {
+      const command = found.replace(/\s+/g, ' ').trim()
+      // The options of what the search is piped into are not its own.
+      return command.split(
+        / \| (?=(?:grep|sort|uniq|head|tail|wc|awk|sed|cut|xargs) )/,
+        1,
+      )[0] as string
+    })
+    .filter((command) => {
+      const flags = [...command.matchAll(/ (-[a-zA-Z]+|--[a-z-]+)/g)].map((m) => m[1] as string)
+      const has = (short: RegExp, long: string) =>
+        flags.some((flag) => (flag.startsWith('--') ? flag === long : short.test(flag)))
+      const prose = /(?:^|[\s/])(?:docs\b|[\w-]+\.md\b)|\*\.md\b/.test(command)
+      return prose && has(/[rR]/, '--recursive') && !has(/[iy]/, '--ignore-case')
+    })
+
 const DELAY = /^[+-](?:cadence:.*|.*\b\d+(?:[.,]\d+)?\s?(?:s|seconds?|min|minutes?|h|hours?)\b.*)$/i
 const delaysIn = (line: string) =>
   line.startsWith('+cadence:') || line.startsWith('-cadence:')

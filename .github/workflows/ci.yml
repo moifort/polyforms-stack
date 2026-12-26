@@ -51,9 +51,21 @@ jobs:
           bun run test:unit
           bun run test:int
           bun run test:feat
+          bun run generate:graphql
           bun run build
+          bun run bundle:check
           bun run rules:check
           bun run stack:check
+      # The check of the bundle must refuse a package the bundle lost, even though the project's own
+      # node_modules holds it: a green on a loaded schema alone would not say so.
+      - name: The bundle check refuses a missing package
+        working-directory: sample
+        run: |
+          chunk=$(grep -rlE --include='*.mjs' 'builder\.toSchema\(\)' .output/server/chunks)
+          test -d node_modules/@pothos/core && test ! -e .output/server/node_modules/@pothos
+          sed -i "1i import '@pothos/core';" "$chunk"
+          if bun run bundle:check > lost.log 2>&1; then cat lost.log; exit 1; fi
+          grep -q "@pothos/core" lost.log
       # What needs no Mac in a project with every app: its component rules, and its workflows
       # read as GitHub reads them.
       - name: Component rules and workflow syntax of a project with every app

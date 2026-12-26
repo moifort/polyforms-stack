@@ -19,7 +19,7 @@ export const ROUTINE_STACKS: Record<string, Stack[]> = {
   'daily-health.md': ['backend'],
   'data-catch-up.md': ['backend'],
   'deprecations.md': ['backend', 'ios'],
-  'e2e-nightly.md': ['android'],
+  'e2e-nightly.md': ['android', 'e2e'],
   'ios-disk-cleanup.md': ['ios'],
 }
 

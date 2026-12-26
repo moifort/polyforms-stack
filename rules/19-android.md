@@ -45,6 +45,11 @@ where a feature is designed, built and validated; Android follows.
   stays, and signing out cancels the reminders, the `AlarmManager` alarms and the widgets of the
   account, which a reboot must not bring back.
 
+- **The first frame reads and decodes no picture from disk** ([10-ios.md](10-ios.md#snapshots)): no
+  `BitmapFactory.decode…` nor file read in a composable, a `remember` or the `init` of a view model.
+  The port checks it on its own: both apps once had the same fault, copied with the screen.
+  `StrictMode` (`detectDiskReads`), on in debug, stays silent when the screen opens.
+
 ## Receivers and alerts
 
 - **A `BroadcastReceiver` tests `intent.action` in `onReceive` itself**, which Android Lint asks

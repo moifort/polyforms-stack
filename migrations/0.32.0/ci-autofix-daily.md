@@ -20,4 +20,4 @@ routine only repairs what is left red, and the red runs nobody pushed.
    for ci-autofix with « once a day at 11:00 ».
 
 **Check.** `systemctl list-timers 'tache@ci-autofix*'` shows the next run at 11:00, and
-`grep -rn "30 minutes\|half hour" CLAUDE.md docs | grep -i ci-autofix` answers nothing.
+`grep -rni "30 minutes\|half hour" CLAUDE.md docs | grep -i ci-autofix` answers nothing.
