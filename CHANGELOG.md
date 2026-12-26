@@ -11,6 +11,18 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.10.0 (2026.12.26)
+
+A secret a server no longer reads is retired in two deploys, so the server keeps starting in between.
+
+### New
+- `rules/11-ops.md` (Secrets): the first deploy takes the secret off the service and keeps it, the next
+  one removes it from Terraform. In one deploy, Terraform destroys the secret before it updates the
+  service, and an instance started in between does not boot.
+
+### Upgrade
+- Run `bunx stack sync`. Nothing to do in the code: the rule applies the next time a secret is removed.
+
 ## 1.9.1 (2026.12.26)
 
 The daily health routine counts the users of a project that has no admin screen.
