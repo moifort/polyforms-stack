@@ -25,6 +25,10 @@ must do, each migration with its risk, or "nothing to do"). Only the parts with 
   `package.json`, commits, and creates the annotated tag whose message is the section.
 - Pushing the tag publishes through GitHub Actions (npm trusted publishing, no token) and
   creates the GitHub release with the same notes.
+- The supervisor's approved-changes task publishes, by the owner's standing permission: every
+  morning, once `main` is green, the first section of the changelog above the published version,
+  with the unpublished ones below it. A session writes its section and merges, it never cuts the
+  version itself. A major version waits for the owner.
 - Semver: patch for a fix or a rewording, minor for a new rule, template or migration, major
   for a change to the CLI, `stack.config.json` or the package layout.
 
