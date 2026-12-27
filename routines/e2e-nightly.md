@@ -109,7 +109,9 @@ trigger included: the cadence is the fallback time.
 - **A flow touches a name, never a point.** A button found by its position has no accessible name: it
   gets one (rule 19-android on Android, the accessibility rule of 10-ios on iOS). Two rows whose labels differ only by
   case, or a counter and the row below it, are told apart by an id (`testTagsAsResourceId`), once
-  the content that moves them has loaded, and each id is checked to open its own page.
+  the content that moves them has loaded, and each id is checked to open its own page. A tab is
+  named by its row (`leftOf` or `rightOf` a neighbour that is always there) or by an id, never by its
+  text alone: the page may say the same word, and the tap opens that instead.
 
 ## The iOS side (projects with the `ios` stack and a Mac left on)
 The same journeys run on iOS from the person's Mac, started by the server over SSH, after the

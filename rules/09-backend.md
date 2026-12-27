@@ -106,6 +106,11 @@ never copied into a second repository.
   one away. Tests: an old period after the new one, the refund of a past period, a purchase
   signed before its refund, a refund reversed, a shorter plan after a refund, Sandbox against a paid
   subscription, a stored document without a purchase date.
+- **One function per repository forgets what the request remembers of a document**, and `save`, `revise`
+  and `remove` all call it. A list of keys copied into each write misses the next one added, and two
+  branches that each add a write or a key merge without a conflict. Its test reads, revises, then
+  reads again in one request, for each list and lookup the document is in. Read it again when a long
+  branch that adds a write is merged.
 - **Absence is `undefined`.** A repository answers `undefined` for a document that does not exist,
   which is what Firestore's `.data()` gives, and the commands, queries and use cases pass it on
   as such. `null` appears only at the GraphQL boundary.
@@ -135,7 +140,9 @@ never copied into a second repository.
 No nested field triggers one read per parent row. Either a per-request loader groups the reads by
 parent id, or the data is denormalised on purpose (a book carries its series name and volume, so
 sectioning a library reads no catalogue document). When a nested field needs the catalogue, add a
-loader before shipping it. The only server-side cache is per incoming request: a domain query
+loader before shipping it. A document per user and key read by a field of each row goes through
+`findOne` of `oneDocumentPerUserAndKey` with its `cacheTag`: the lookups of one turn leave as one
+read, each key asked once. The only server-side cache is per incoming request: a domain query
 called several times during one call reads once.
 
 A periodic pass never finds its work with `checkedAt < limit` on a shared collection whose old
@@ -163,6 +170,12 @@ model**, one document per reader (and per variant: a format, a language), and re
   projection is fresh when it was built today, in the asked language, and `builtAt >= changedAt`.
   Stamping is one write and cannot race with a rebuild in flight, where deleting the projection
   can be undone by it.
+- **Requests share a rebuild only when it started after the last stamp.** Several requests that find the
+  screen stale may join one rebuild (`sharedRebuilds` of `server/system/shared-rebuild.ts`), when its
+  `builtAt` is strictly later than the `changedAt` they read. Joined without that test, a rebuild
+  started before a change gives the reader the state from before their own gesture. Two tests: a
+  change during a held rebuild, whose next read shows it, and simultaneous reads without a
+  change, which start one.
 - **Every writer stamps.** A GraphQL plugin stamps the reader after any mutation of theirs, once
   it answered, except a short list of root fields known to leave the screen alone (devices,
   friends, lookups that only answer, and the account deletion, which must leave no document
@@ -185,14 +198,19 @@ model**, one document per reader (and per variant: a format, a language), and re
 - The read model holds the reader's data: the account deletion deletes it and its stamp.
 - Tests: the projection read back equals the one worked out, Dates included; a stamped change, a
   new day and another language work it out again; the pass rewrites the changed ones; the read
-  budget of a reopening is asserted (two documents).
+  budget of a reopening is asserted (two documents). A list with fields of its own is asserted on a
+  fresh projection too: a lookup per row that the scan of a rebuild hid is only paid there.
 
 ## Scheduled routes
 
 A route called by Cloud Scheduler is **idempotent**: the scheduler retries on failure and a
 replayed pass must neither pay a call twice nor notify twice. The route records what it did (a
 document per pass or per item, keyed deterministically) and skips what is already done; a
-notification carries an id that makes a second send a no-op. The route answers quickly, doing the
+notification carries an id that makes a second send a no-op. That id is never the alert's kind given as
+the FCM `tag`: Android replaces the unread alert of the same tag, so of two alerts of one kind only
+the last is seen, where the `thread-id` of APNs groups them. A `tag` is right when the new alert
+cancels the old one (a progress, a count), and it then names the object. A unit test reads the FCM
+message and refuses a tag equal to the kind. The route answers quickly, doing the
 work in bounded batches.
 
 A pass logs **what it obtained, not only what it asked**: `lookedUp` 40 and `priced` 21, at `info`,

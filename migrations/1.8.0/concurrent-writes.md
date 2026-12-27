@@ -20,4 +20,8 @@ the three points below apply.
    is stored, in one transaction, by the rule's order. A document without a purchase date is
    replaced only by a transaction at least as recent as its period.
 
+Each write added here, `revise` included, calls the one function by which its repository forgets what the
+request remembers of the document, as `save` and `remove` do: read, revise, read again in one request
+gives the new value.
+
 Verify: for each, a test changes the document between the read and the write, and the change stays.
