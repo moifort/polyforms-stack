@@ -173,12 +173,21 @@ used is refused.
    battery, no APK, the phone lent to a workstation session) and what the person must do. Stop.
 3. A failed flow: open its screenshots and the end of `maestro.log`, run it once more alone
    (`run.sh --no-install <flow>`), and file it under one of:
-   - **the app**: the screen, what the flow expected, what is on screen, the likely commit;
-   - **the server**: the API error, the request, the likely commit;
+   - **the app**: the screen, what the flow expected, what is on screen, the likely commit. Repair
+     the cause with a regression test; a design choice or visual work is reported instead;
+   - **the server**: the API error, the request, the likely commit. Same repair;
    - **the test**: a label renamed by a port, a timing. Fix the flow in a pull request
-     `claude/e2e-<date>` that touches only `android/e2e/`, merge it once every check is green;
+     `claude/e2e-<date>`, merge it once every check is green;
    - **the environment**: phone asleep, a system dialog, the network.
-   Green on the second run: flaky, said so, not a failure.
+   Green on the second run: flaky, said so, and its cause is repaired too.
+   **Then replay the whole suite, until it is green, without the person**: on the fix, never the
+   repaired flow alone; repair what is still red and replay; merge; replay on `main` with the build
+   of `main`. The run is finished on that last green suite. Three whole replays at most after the first:
+   beyond, a draft pull request says what each one changed, and the next run takes it first. A red
+   left by an earlier night, or this routine's open pull request, comes before anything else.
+   The test scripts have a CI check of their own that needs no phone (shell syntax, the runner's
+   tests, each flow parsed, its commands and files known, its place in the order): a repair no
+   workflow watches has an empty check list, and waits for a person for ever.
 4. Never impose a short shell or background-command timeout (such as 10 minutes) on a chained
    reset + sign-up + retry + cleanup, or A's deletion can be killed mid-flight; run the deletion
    flow (`android/e2e/flows/end`) in its own command after a failure so A is guaranteed gone.
@@ -187,10 +196,11 @@ used is refused.
    paid call) in the same kind of pull request.
 
 ## Standing authorisation
-Push `claude/e2e-<date>` branches touching only `android/e2e/`, open the pull request, merge it once
-every check is green. Never touch the app, the server or the rest of `android/`, never push to `main`,
-never tag, never deploy, never resolve Sentry issues: an app or server bug is reported with
-its evidence, not fixed here.
+Push `claude/e2e-<date>` branches, open the pull request, merge it once every check is green. They
+hold the tests and, for a defect the suite proves, the smallest repair of its cause in the app or
+the server. Never push to `main`, never tag, never deploy by hand, never resolve Sentry issues,
+never weaken an assertion. What needs the person is reported with its evidence: a product or design
+choice, a secret, an access, a new cost.
 
 ## Report
 Clear and short, in the person's language: the verdict in one line; the APK tested (commit of
