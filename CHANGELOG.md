@@ -11,6 +11,25 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.13.0 (2026.12.27)
+
+What the person asks of a routine is written into its documentation the same day.
+
+### New
+- `rules/16-routines.md` (The person's requests are written down): every request goes into the
+  routine's own document on the machine and, when it holds for every project, into this package.
+  A routine is independent of the others: a closed, late or failed run elsewhere never holds back
+  its own pull request once every check is green.
+
+### Changed
+- `routines/android-catch-up.md` carries the person's standing requests: no wait on the iOS
+  check, no port deferred for its size, a catch-up during the day when asked, the signed release
+  APK for a person.
+
+### Upgrade
+- Nothing to do in the code. The scheduled task of the Android catch-up takes the new prompt at
+  the next sync.
+
 ## 1.12.0 (2026.12.27)
 
 A failure the server catches always reaches Sentry, without what a person typed.
