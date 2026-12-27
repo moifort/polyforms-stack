@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import { chmod, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, rm, utimes } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { packageDir } from './package'
@@ -247,6 +247,214 @@ describe('board-texts', () => {
       'production/add.html\n  Choisir une photo\n1 text(s) the app does not say, in 1 artboard file(s)\n',
     )
     expect(code).toBe(0)
+  })
+})
+
+describe('board-index', () => {
+  const frame = (x: number, more = {}) => ({ x, y: 0, w: 400, h: 800, ...more })
+  const check = async (index: object, files: Record<string, string>, ...args: string[]) => {
+    await install('ios', 'board-index.ts')
+    await write('board/canvas.json', JSON.stringify(index))
+    for (const [name, html] of Object.entries(files)) await write(`board/${name}.dc.html`, html)
+    return run(['bun', 'scripts/board-index.ts', 'board', ...args])
+  }
+
+  test('lists the artboards without a place or a rank, and never fails', async () => {
+    const index = {
+      boards: { 'Home.dc.html': frame(0), 'Popular.dc.html': frame(480) },
+      order: ['Home.dc.html'],
+    }
+    const { code, output } = await check(index, {
+      Home: '<dc-import class="bar" name="Tab-bar"></dc-import>',
+      Popular: '',
+      'Shelf-menu': '',
+      'Tab-bar': '',
+      'Proto-idea': '',
+    })
+    expect(output).toBe(
+      'Popular.dc.html: no rank\nProto-idea.dc.html: no place, no rank\n' +
+        'Shelf-menu.dc.html: no place, no rank\n' +
+        '3 artboard(s) the index forgot, 0 overlap(s), in 5 file(s)\n',
+    )
+    expect(code).toBe(0)
+  })
+
+  test('lists the frames that cover each other on one page, the zone left out', async () => {
+    const names = ['A', 'B', 'Elsewhere', 'Touching', 'Zone']
+    const index = {
+      boards: {
+        'A.dc.html': frame(0),
+        'B.dc.html': frame(399, { page: 'page-1' }),
+        'Elsewhere.dc.html': frame(0, { page: 'variants' }),
+        'Touching.dc.html': frame(799),
+        'Zone.dc.html': { x: -100, y: -100, w: 5000, h: 5000 },
+      },
+      order: names.map((name) => `${name}.dc.html`),
+    }
+    const files = Object.fromEntries(names.map((name) => [name, '']))
+    const { code, output } = await check(index, files, '--skip', 'Zone*')
+    expect(output).toBe(
+      'A.dc.html and B.dc.html: one covers the other\n' +
+        '0 artboard(s) the index forgot, 1 overlap(s), in 5 file(s)\n',
+    )
+    expect(code).toBe(0)
+  })
+
+  test('a folder without the index is no clean board', async () => {
+    await install('ios', 'board-index.ts')
+    await write('board/Home.dc.html', '')
+    expect(run(['bun', 'scripts/board-index.ts', 'board']).code).toBe(2)
+  })
+})
+
+describe('board-drawings', () => {
+  const git = (...args: string[]) => {
+    const { code, output } = run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', ...args])
+    if (code !== 0) throw Error(output)
+    return output.trim()
+  }
+  const commit = async (path: string, text: string) => {
+    await write(path, text)
+    git('add', path)
+    git('commit', '-qm', path)
+    return git('rev-parse', 'HEAD')
+  }
+  const avatars = `struct Avatars: View {
+    let people: [String]
+    var fullWidth: Bool = false
+    var compact = false
+    var isEmpty: Bool { people.isEmpty }
+    var body: some View {
+        Text("decade")
+            .font(.system(size: 15, weight: .semibold))
+            .background(LinearGradient(colors: [Color(hex: 0xB97182), Color(hex: 0x842A50)]))
+    }
+}
+
+#Preview { Avatars(people: []).background(Color(hex: 0x123456)) }
+`
+  const component = 'ios/Sample/Shared/Components/Avatars.swift'
+  const check = (since: string) =>
+    run(['bun', 'scripts/board-drawings.ts', 'board', '--since', since])
+  let before: string
+  beforeEach(async () => {
+    git('init', '-q')
+    await install('ios', 'board-drawings.ts')
+    before = await commit('ios/Sample/Shared/Components/Old.swift', '// Color(hex: 0x000000)')
+    await commit('ios/Sample/Features/Book/Row.swift', 'struct Row {}')
+  })
+
+  test('lists what the board draws otherwise, element by element, and never fails', async () => {
+    await commit(component, avatars)
+    await write(
+      'board/Old-sheet.html',
+      `<style>.dot{background:#8a6f7a;font:600 13px/1 system-ui}.other{color:#111111}</style>
+       <p style="color:#222222">Outside</p>
+       <div data-component="Avatars" data-variant="wide"><i class="dot">CR</i><img src="a.png"></div>
+       <p class="other">After</p>`,
+    )
+    await write(
+      'board/Right-sheet.html',
+      `<div data-component="Avatars" data-variant="fullWidth compact" style="font-size:15px">
+       <i style="background:linear-gradient(#b97182,#842a50ff)">CR</i></div>`,
+    )
+    const { code, output } = check(before)
+    expect(output).toBe(
+      'Avatars: colour, code #B97182 #842A50, board #8A6F7A, Old-sheet.html\n' +
+        'Avatars: font size, code 15, board 13, Old-sheet.html\n' +
+        'Avatars: variant, code fullWidth compact, board wide, Old-sheet.html\n' +
+        `3 gap(s), 0 component(s) not found, of 1 changed since ${before.slice(0, 8)}\n`,
+    )
+    expect(code).toBe(0)
+  })
+
+  test('names a variant no artboard shows, and a component none names', async () => {
+    await commit(component, avatars)
+    await commit('ios/Sample/Shared/Components/Badge.swift', 'struct Badge: View {}')
+    await write('board/a.html', '<div data-component="Avatars" data-variant="compact"></div>')
+    const { code, output } = check(before)
+    expect(output).toBe(
+      'Avatars: variant, code fullWidth, board none, no artboard shows it\n' +
+        'Badge: artboards not found\n' +
+        `1 gap(s), 1 component(s) not found, of 2 changed since ${before.slice(0, 8)}\n`,
+    )
+    expect(code).toBe(0)
+  })
+
+  test('stops at once when no shared component changed, and refuses an unknown commit', async () => {
+    const { code, output } = check(before)
+    expect(output).toBe(`No shared component changed since ${before.slice(0, 8)}\n`)
+    expect(code).toBe(0)
+    expect(check('f00dfeed').code).toBe(2)
+  })
+})
+
+describe('orchestrator-sweep', () => {
+  const git = (...args: string[]) => {
+    const { code, output } = run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', ...args])
+    if (code !== 0) throw Error(output)
+    return output.trim()
+  }
+  const sweep = () =>
+    run(['bash', 'scripts/orchestrator-sweep.sh', '--local'], { HOME: project }).output.split('\n')
+  const aged = async (path: string, minutes: number) => {
+    await write(path, 'changed')
+    const at = new Date(Date.now() - minutes * 60_000 - 5_000)
+    await utimes(join(project, path), at, at)
+  }
+  beforeEach(async () => {
+    git('init', '-q', '-b', 'main')
+    await install('ios', 'orchestrator-sweep.sh')
+    await write('.gitignore', 'build/\n')
+    await write('a b.swift', '')
+    await write('c.swift', '')
+    git('add', '.')
+    git('commit', '-qm', 'feat: start')
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+  })
+
+  test('gives the age of the oldest file left uncommitted on main', async () => {
+    expect(sweep()).toContain('main: 0 commit(s) ahead of origin/main')
+    await aged('c.swift', 6)
+    const line = '! main: 0 commit(s) ahead of origin/main'
+    expect(sweep()).toContain(`${line}, 1 tracked file(s) uncommitted, oldest change 6 min ago`)
+    await aged('a b.swift', 18 * 60)
+    expect(sweep()).toContain(`${line}, 2 tracked file(s) uncommitted, oldest change 18 h ago`)
+    git('checkout', '-q', '--', '.')
+    await rm(join(project, 'c.swift'))
+    expect(sweep()).toContain(`${line}, 1 tracked file(s) uncommitted`)
+  })
+
+  test('names who holds a slot, or says that nothing does', async () => {
+    git('worktree', 'add', '-q', '-b', 'claude/new-shelf', 'build/wt-1')
+    git('worktree', 'add', '-q', '--detach', 'build/wt-2')
+    git('worktree', 'add', '-q', '-b', 'wt-3', 'build/wt-3')
+    await aged('build/wt-1/c.swift', 3 * 24 * 60)
+    const lines = sweep()
+    expect(lines).toContain(
+      'slot build/wt-1: claude/new-shelf, 1 uncommitted, oldest change 3 days ago, held by new-shelf',
+    )
+    expect(lines).toContain('slot build/wt-2: detached, holder unknown')
+    expect(lines).toContain('slot build/wt-3: wt-3, holder unknown')
+  })
+
+  // The commands of rules/02-commits.md, for work of a stopped session nobody validated.
+  test('the patch the rule asks for is proven before the files are freed', async () => {
+    const rule = await Bun.file(join(packageDir(), 'rules/02-commits.md')).text()
+    const block = rule.match(/```bash\n([\s\S]*?git diff --binary HEAD[\s\S]*?)```/)?.[1] as string
+    expect(block).toBeDefined()
+    await write('c.swift', 'unfinished')
+    git('add', 'c.swift')
+    await write('a b.swift', 'unfinished too')
+    const { code, output } = run(['bash', '-ec', block])
+    expect({ code, output }).toMatchObject({ code: 0 })
+    expect(git('status', '--porcelain')).not.toBe('')
+    const [patch] = [...new Bun.Glob('build/stale-worktrees/*.patch').scanSync(project)]
+    git('checkout', '-q', 'HEAD', '--', '.')
+    git('apply', '--check', patch as string)
+    git('apply', patch as string)
+    expect(await Bun.file(join(project, 'c.swift')).text()).toBe('unfinished')
+    expect(await Bun.file(join(project, 'a b.swift')).text()).toBe('unfinished too')
   })
 })
 

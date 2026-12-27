@@ -61,6 +61,16 @@ where a feature is designed, built and validated; Android follows.
   cannot open on what the alert announced. Nothing the alert does not already show, under FCM's
   4 KB. A server test reads `data.kind` and `data.body`.
 
+- **A notification's tag names an object, never a kind**, for the alerts the app draws itself in the
+  foreground as for those of the server ([09-backend.md](09-backend.md#scheduled-routes)): Android
+  replaces the unread alert that has the same tag.
+- **The launch intent is an arrival only when `savedInstanceState` is null.** After a rotation or a
+  restored process, `onCreate` receives the same intent again and would reopen the page the person
+  left. `onNewIntent` is always an arrival. A flow that carries the route (`replay = 1`) is emptied
+  once its value is taken, or it replays it to the next collector: a unit test takes a value, then
+  collects again and receives nothing. What must survive the rotation (a shared photo being read)
+  lives in a `ViewModel` or a saved state, never in that flow alone.
+
 ## Components
 
 As on iOS ([10-ios.md](10-ios.md)):

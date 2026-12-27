@@ -71,11 +71,18 @@ Android guide says Android does not have. Nothing to port: report it in one line
    changed strings: regenerate them with the project's script (`bun scripts/android-strings.ts`).
    Run what runs here: `bun scripts/check-android-components.ts`, and the server checks if a
    shared file changed.
+   **Then look for the end-to-end flows the port makes wrong**, when the project has some: each text the
+   ported commits remove or change (the `-` lines of their diff), searched in `android/e2e/flows`
+   (`grep -rnF "<text>" android/e2e/flows`), and each gesture they replace (a menu, a confirmation).
+   A text the same diff puts back counts only when its screen or its place changed.
+   The flows found are listed in the pull request. That is all: this routine changes no flow and runs no
+   suite, and a list left empty does not prove the flows still hold.
 4. One commit per ported iOS commit (conventional commit, English, scope of the iOS one, body
    saying what was ported, trailers `Ports <short sha>` and `Co-Authored-By`). Never touch the
    changelogs.
 5. Push the branch, open the pull request (`gh pr create`, title `feat(android): catch up with
-   iOS up to <short sha>`, body listing each iOS commit ported and each one skipped with why).
+   iOS up to <short sha>`, body listing each iOS commit ported, each one skipped with why, and
+   the end-to-end flows touched, or that none was found).
 
 ## 4. CI, merge, main
 1. Every check starts by itself on the pull request (Build Android: components check, lint, unit

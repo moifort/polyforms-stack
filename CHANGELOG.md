@@ -11,6 +11,54 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.14.0 (2026.12.27)
+
+A reader sees their own change at once, a test refuses what Firestore refuses, and what a design board or
+a checkout hides is listed.
+
+### New
+- `templates/backend/server/system/shared-rebuild.ts`: `sharedRebuilds`, one rebuild of a read model for the
+  requests that find it stale together, joined only when it started after the last stamp.
+- `templates/ios/scripts/board-index.ts`: the artboards without a place or a rank in `canvas.json`, and the
+  frames that cover each other.
+- `templates/ios/scripts/board-drawings.ts`: the colours, font sizes and variants the board draws otherwise
+  than the shared components changed since the last pass.
+- `rules/02-commits.md` (Several sessions on one project): a session that waits checks that the other one
+  is alive, unfinished work becomes a proven patch, and no session hands back with files modified
+  on `main`.
+- `rules/09-backend.md`: one function per repository forgets a document's caches (Storage), a rebuild is
+  shared only when it started after the last stamp (Read models), an alert's kind is never its FCM
+  tag (Scheduled routes).
+- `rules/19-android.md` (Receivers and alerts): a tag names an object, and the launch intent is an arrival
+  only when `savedInstanceState` is null.
+- `rules/12-ci.md`: the language of the unit tests is set on the simulator, and the Renovate inventory is
+  run once on the branch that moves its pinned commit. The migration `renovate-lookup-log` of 1.8.0
+  says so too.
+
+### Changed
+- `templates/backend/server/utils/user-documents.ts`: with a `cacheTag`, the `findOne` calls of one turn leave
+  as one read, each key asked once per request, and every write forgets the document. `forget` is
+  exported for a write made beside the helper.
+- `templates/ios/scripts/orchestrator-sweep.sh`: the age of the oldest file left uncommitted, on `main` and in
+  each slot, and who holds the slot.
+- `routines/android-catch-up.md`: the pull request lists the end-to-end flows that name a text the port
+  removes. `routines/e2e-nightly.md`: a tab is never touched by its text alone.
+
+### Fixed
+- `templates/backend/server/test/fake-firestore.ts`: a batch and a transaction store what a direct write
+  stores. They accepted an `undefined` Firestore refuses, and a batch that failed halfway kept its
+  first writes. A `Timestamp` reads back as a `Date` whatever wrote it.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled tasks of `android-catch-up` and `e2e-nightly` from the
+  rendered files.
+- `fake-batch-writes` (**review**, backend): the fake Firestore. A test that turns red shows a write
+  production refuses: the write is fixed, not the test.
+- `request-caches` (**review**, backend): `findOne` grouped, and one forget function per repository.
+- `shared-rebuilds` (**review**, backend): a project that shares the rebuilds of a read model.
+- `alert-arrivals` (**review**, backend and Android): the FCM tag and the launch intent.
+- `sweep-ages` (**safe**, iOS) and `board-checks` (**safe**, iOS): scripts that only read.
+
 ## 1.13.0 (2026.12.27)
 
 What the person asks of a routine is written into its documentation the same day.
