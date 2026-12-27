@@ -11,6 +11,17 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.15.0 (2026.12.27)
+
+An end-to-end run repairs what it finds red, however many replays it takes.
+
+### Changed
+- `routines/e2e-nightly.md`: no maximum number of whole replays. A run ends on a red only for a phone
+  unplugged, a secret, an access, a new cost, a product or design choice or a spent quota, and names it.
+
+### Upgrade
+- Nothing to do.
+
 ## 1.14.0 (2026.12.27)
 
 A reader sees their own change at once, a test refuses what Firestore refuses, and what a design board or

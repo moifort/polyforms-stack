@@ -137,7 +137,7 @@ Android run, as a second task of this routine (`<app>-e2e-ios`, 5:45, Opus).
   reruns the whole suite once on a failure to tell flaky from broken, then **repairs what is
   broken before it ends**: the test when the app is right, the app or the server when it is
   wrong, never a weakened assertion. It brings its `claude/e2e-<slug>` pull request to `main`
-  and replays the suite there until it is green
+  and replays the suite there until it is green, with no maximum number of replays
   ([04-push](../rules/04-push.md#a-pull-request-has-one-owner-until-main-is-green)). It stops at
   a report only for what needs the person: a product choice, a secret, an access, a new cost.
 - **A simulator shared with other projects** holds their photos too, some dated later than the
@@ -184,8 +184,13 @@ used is refused.
    Green on the second run: flaky, said so, and its cause is repaired too.
    **Then replay the whole suite, until it is green, without the person**: on the fix, never the
    repaired flow alone; repair what is still red and replay; merge; replay on `main` with the build
-   of `main`. The run is finished on that last green suite. Three whole replays at most after the first:
-   beyond, a draft pull request says what each one changed, and the next run takes it first. A red
+   of `main`. The run is finished on that last green suite. **No maximum number of
+   replays**: nobody comes after this run to repair what it leaves. Each replay follows a repair or new
+   evidence, never the same suite played again in the hope of a green; when the same red comes back, the
+   cause was wrong, so gather what is missing and take another way. A lock is waited for, an outside
+   service that does not answer is a fact the test lives with. The run ends on a red only when nothing on
+   its side can move: a phone unplugged, a secret, an access, a new cost, a product or design choice, a
+   quota spent. It then names the one thing it asks, and the next run starts there. A red
    left by an earlier night, or this routine's open pull request, comes before anything else.
    The test scripts have a CI check of their own that needs no phone (shell syntax, the runner's
    tests, each flow parsed, its commands and files known, its place in the order): a repair no
