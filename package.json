@@ -32,12 +32,12 @@
     "witness": "bun scripts/witness.ts"
   },
   "dependencies": {
-    "semver": "7.7.2",
-    "zod": "4.1.12"
+    "semver": "7.8.6",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
-    "@types/semver": "7.7.1",
-    "typescript": "5.9.3"
+    "@types/semver": "7.8.0",
+    "typescript": "7.1.2"
   }
 }
