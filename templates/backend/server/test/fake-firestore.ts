@@ -166,6 +166,7 @@ export const createFakeFirestore = () => {
     // create one. A caller racing with a deletion must fail, not resurrect a
     // ghost document holding only the field it wrote.
     update: async (data) => {
+      rejectUndefined(data, `${collection}/${id}`)
       const existing = docsOf(collection).get(id)
       if (existing === undefined) {
         throw new Error(`NOT_FOUND: no document to update at ${collection}/${id}`)
@@ -359,6 +360,7 @@ export const createFakeFirestore = () => {
         return batch
       },
       update: (ref, data) => {
+        rejectUndefined(data, `${ref.collectionPath}/${ref.id}`)
         ops.push({ type: 'update', ref, data })
         return batch
       },

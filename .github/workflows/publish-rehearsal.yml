@@ -1,0 +1,33 @@
+name: Publish rehearsal
+
+# publish.yml only starts on a version tag, so no pull request plays it: this one packs the
+# package and runs `npm publish --dry-run` when publish.yml or package.json changes. It holds
+# no secret and no `id-token`: it cannot publish, and does not prove the identity npm checks.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/publish.yml'
+      - '.github/workflows/publish-rehearsal.yml'
+      - 'scripts/rehearse-publish.ts'
+      - 'package.json'
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    name: 📦 Publish rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The same as publish.yml: the script refuses a difference.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/rehearse-publish.ts

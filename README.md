@@ -33,7 +33,8 @@ On an existing project, install the exact package as a development dependency, c
 the applicable stacks and placeholders, then use `bunx stack sync`. Commit the generated
 inventory and the AGENTS.md, GEMINI.md and .agents/skills links with their targets. Keep
 product constraints outside the shared block. Verify a clean checkout with `bunx stack check`.
-`bunx stack doctor` checks the compiled image and the local service timeout. Review the
+`bunx stack doctor` checks the compiled image, the local service timeout and, in an iOS project, the
+`ios:strings` command. Review the
 diff after `bunx stack doctor --fix`. Review all intermediate release notes and migrations.
 
 An installation operated by a private supervisor opts in via `bunx stack ops register production`

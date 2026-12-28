@@ -50,12 +50,13 @@ The board and the app are always in sync.
   the texts the app's string catalogue does not hold. It only reports: sample content is marked
   `data-sample`, the prototyping zone is left out with `--skip`, and a design validated and not yet
   built is expected there.
-- **The drawings of shared components are compared by a script too**:
+- **The drawings of components are compared by a script too**:
   `bun scripts/board-drawings.ts <folder of the board's files> --since <commit of the last pass>` takes the
-  components of `Shared/Components` changed since, and lists the colours, font sizes and boolean
-  variants the board draws otherwise. The element that draws one says so:
-  `data-component="PriceTag" data-variant="fullWidth"`. A component no artboard names is listed as not
-  found, never as right. It only reports: the session reads the list and decides.
+  components of `Shared/Components` and of `Features/*/components` changed since, and lists the colours,
+  font sizes and boolean variants the board draws otherwise. The element that draws one says so:
+  `data-component="PriceTag" data-variant="fullWidth"`, marked first on what several artboards draw. A
+  shared component no artboard names is listed as not found, those of the features are only counted, and
+  neither is right for all that. It only reports: the session reads the list and decides.
 - **Every artboard has a place and a rank.** After each write of the board, read it back and run
   `bun scripts/board-index.ts <folder holding canvas.json>`: a file absent from `boards` or `order`, left out by
   an index sent from an older copy, exists and is seen by nobody. It only reports, the frames that

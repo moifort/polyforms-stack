@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import type { StackConfig } from './config'
+import { CONFIG_FILE, readConfig, type StackConfig } from './config'
 import { writeConfig } from './init'
 
 export const register = async (root: string, config: StackConfig, profile?: string) => {
@@ -42,6 +42,19 @@ export const dockerChecks = async (root: string, apply: boolean): Promise<string
     return dockerChecks(root, false)
   }
   return issues
+}
+
+/** What the rules ask an iOS project to run and its package.json does not hold. */
+export const iosChecks = async (root: string): Promise<string[]> => {
+  if (!(await Bun.file(join(root, CONFIG_FILE)).exists())) return []
+  if (!(await readConfig(root)).stacks.includes('ios')) return []
+  const manifest = Bun.file(join(root, 'package.json'))
+  const { scripts = {} } = (await manifest.exists()) ? await manifest.json() : {}
+  return scripts['ios:strings']
+    ? []
+    : [
+        'package.json: no ios:strings command (stack/rules/08-copy.md, migration ios-strings-command)',
+      ]
 }
 
 // Restrict the change to reviewed update types. Preserve project-specific compatibility bounds.

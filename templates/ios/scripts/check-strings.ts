@@ -29,6 +29,11 @@ const ios = join(import.meta.dir, '../ios')
 /** Each catalogue, and the build products its strings come from. */
 const CATALOGUES = [{ path: join(ios, `${app}/Localizable.xcstrings`), product: `${app}.build` }]
 
+/** The Swift files whose strings no reader sees (a debug screen), each with why. */
+const LEFT_OUT: Record<string, string> = {
+  // 'DebugMenu.swift': 'debug builds only',
+}
+
 type Unit = { stringUnit?: { state: string; value: string }; variations?: unknown }
 type Entry = {
   extractionState?: string
@@ -61,9 +66,14 @@ const missing: string[] = []
 for (const { path, product } of CATALOGUES) {
   // Under the configuration's folder: the project's own folder is named
   // {{APP_NAME}}.build too, and holds the extension's strings.
-  const extracted = await Array.fromAsync(
-    new Glob(`**/*-iphone*/${product}/**/*.stringsdata`).scan({ cwd: derivedData, absolute: true }),
-  )
+  const extracted = (
+    await Array.fromAsync(
+      new Glob(`**/*-iphone*/${product}/**/*.stringsdata`).scan({
+        cwd: derivedData,
+        absolute: true,
+      }),
+    )
+  ).filter((path) => !LEFT_OUT[`${basename(path, '.stringsdata')}.swift`])
   if (extracted.length === 0)
     throw new Error(`No ${product} strings under ${derivedData}: build the app first`)
 

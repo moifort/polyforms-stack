@@ -363,7 +363,7 @@ describe('board-drawings', () => {
       'Avatars: colour, code #B97182 #842A50, board #8A6F7A, Old-sheet.html\n' +
         'Avatars: font size, code 15, board 13, Old-sheet.html\n' +
         'Avatars: variant, code fullWidth compact, board wide, Old-sheet.html\n' +
-        `3 gap(s), 0 component(s) not found, of 1 changed since ${before.slice(0, 8)}\n`,
+        `3 gap(s), 0 shared component(s) not found, 0 of the features that no artboard names, of 1 changed since ${before.slice(0, 8)}\n`,
     )
     expect(code).toBe(0)
   })
@@ -376,16 +376,247 @@ describe('board-drawings', () => {
     expect(output).toBe(
       'Avatars: variant, code fullWidth, board none, no artboard shows it\n' +
         'Badge: artboards not found\n' +
-        `1 gap(s), 1 component(s) not found, of 2 changed since ${before.slice(0, 8)}\n`,
+        `1 gap(s), 1 shared component(s) not found, 0 of the features that no artboard names, of 2 changed since ${before.slice(0, 8)}\n`,
     )
     expect(code).toBe(0)
   })
 
-  test('stops at once when no shared component changed, and refuses an unknown commit', async () => {
+  test('reads the components of the features, and only counts those no artboard names', async () => {
+    const path = 'ios/Sample/Features/Book/components/molecules/Avatars.swift'
+    await commit(path, avatars)
+    await commit('ios/Sample/Features/Book/components/pages/BookPage.swift', 'struct BookPage {}')
+    await commit('ios/Sample/Features/Book/BookScreen.swift', 'struct BookScreen {}')
+    const drawn = (ground: string) =>
+      `<div data-component="Avatars" data-variant="fullWidth compact" style="${ground}">CR</div>`
+    const end = `0 shared component(s) not found, 1 of the features that no artboard names, of 2 changed since ${before.slice(0, 8)}\n`
+    await write('board/a.html', drawn('background:#8A6F7A'))
+    expect(check(before)).toEqual({
+      code: 0,
+      output: `Avatars: colour, code #B97182 #842A50, board #8A6F7A, a.html\n1 gap(s), ${end}`,
+    })
+    await write('board/a.html', drawn('background:linear-gradient(#B97182,#842A50)'))
+    expect(check(before)).toEqual({ code: 0, output: `0 gap(s), ${end}` })
+  })
+
+  test('stops at once when no component changed, and refuses an unknown commit', async () => {
     const { code, output } = check(before)
-    expect(output).toBe(`No shared component changed since ${before.slice(0, 8)}\n`)
+    expect(output).toBe(`No component changed since ${before.slice(0, 8)}\n`)
     expect(code).toBe(0)
     expect(check('f00dfeed').code).toBe(2)
+  })
+})
+
+describe('port-texts', () => {
+  const swift = 'ios/Sample/Features/Book/BookScreen.swift'
+  const kotlin = 'android/app/src/main/java/app/features/book/BookScreen.kt'
+  const catalogue = (...keys: string[]) =>
+    write(
+      'ios/Sample/Localizable.xcstrings',
+      JSON.stringify({ strings: Object.fromEntries(keys.map((key) => [key, {}])) }),
+    )
+  const check = async () => {
+    await install('android', 'port-texts.ts')
+    return run(['bun', 'scripts/port-texts.ts'])
+  }
+
+  test('names a text the Kotlin lost and the Swift file that shows it, and never fails', async () => {
+    await catalogue('Premium', 'Fermer', '%lld bouteilles', 'Jamais affiché', '%@')
+    await write(swift, 'Text("Premium"); Button("Fermer") {}; Text("\\(count) bouteilles")')
+    await write(kotlin, 'Text(L("Premium")); Text(L("%lld bouteilles", count))')
+    const found = '"Fermer": Features/Book/BookScreen.swift\n'
+    const end = (listed: number, accepted: number) =>
+      `${listed} text(s) iOS shows and Android does not, ${accepted} accepted with a reason, of 4 in the catalogue\n`
+    expect(await check()).toEqual({ code: 0, output: found + end(1, 0) })
+
+    const exceptions = 'android/texts-not-ported.json'
+    await write(exceptions, '{ "Fermer": "the back gesture closes the page" }')
+    expect(await check()).toEqual({ code: 0, output: end(0, 1) })
+    await write(exceptions, '{ "Fermer": " ", "Premium": "no subscription there" }')
+    expect((await check()).output).toBe(
+      `${found}${exceptions}: no reason for "Fermer"\n${exceptions}: no longer needed, "Premium"\n${end(1, 0)}`,
+    )
+  })
+
+  test.each([
+    ['a comment', '// Text("Fermer")\n/* "Fermer" /* nested */ "Fermer" */'],
+    ['a preview', '#Preview("Fermer") { Page { Text("Fermer") } }'],
+    ['a debug build', '#if DEBUG\nText("Fermer")\n#endif'],
+    ['another sentence', 'Text("Fermer la page")'],
+  ])('asks nothing for a text iOS only has in %s', async (_, code) => {
+    await catalogue('Fermer')
+    await write(swift, code)
+    await write('ios/Sample/Shared/BookFixtures.swift', 'let label = "Fermer"')
+    await write(kotlin, '')
+    expect((await check()).output).toStartWith('0 text(s)')
+  })
+
+  test.each([
+    ['a preview', '@Preview\n@Composable\nprivate fun P() { Page { Text("Fermer") } }'],
+    [
+      'a preview without a block',
+      '@Preview\n@Composable\nprivate fun P() = Page("Fermer")\nfun a() {}',
+    ],
+    ['a comment', '// Text("Fermer")'],
+  ])('does not take %s for a port', async (_, code) => {
+    await catalogue('Fermer')
+    await write(swift, 'Text("🍷 a"); Text("Fermer")\n#if DEBUG\n#else\nText("Fermer")\n#endif')
+    await write(kotlin, code)
+    expect((await check()).output).toStartWith('"Fermer": ')
+  })
+
+  test.each([
+    ['cut in two', 'val quote = \'"\'\nText("Le compte sera " +\n    "supprimé.")'],
+    [
+      'after a preview',
+      '@Preview\nfun P() { A() }\n\nfun b() { Text("Le compte sera supprimé.") }',
+    ],
+    ['inside an interpolation', 'Text("${if (a) "Le compte sera supprimé." else ""}")'],
+  ])('finds a ported text %s', async (_, code) => {
+    await catalogue('Le compte sera supprimé.')
+    await write(swift, 'Text(#"Le compte sera supprimé."#)')
+    await write(kotlin, code)
+    expect((await check()).output).toStartWith('0 text(s)')
+  })
+
+  test('stops when there is nothing to compare', async () => {
+    await catalogue('Fermer')
+    await write(swift, 'Text("Fermer")')
+    expect((await check()).code).toBe(2)
+  })
+})
+
+describe('check-strings', () => {
+  const check = async (leftOut = '') => {
+    await install('ios', 'check-strings.ts')
+    const path = 'scripts/check-strings.ts'
+    const script = await Bun.file(join(project, path)).text()
+    await write(path, script.replace("  // 'DebugMenu.swift': 'debug builds only',", leftOut))
+    // `xcrun xcstringstool sync <catalogue> --stringsdata <files>`: each file holds one key.
+    await write(
+      'bin/xcrun',
+      `#!/usr/bin/env bun
+const [, , path, , ...files] = process.argv.slice(2)
+const catalogue = await Bun.file(path).json()
+for (const file of files) catalogue.strings[(await Bun.file(file).text()).trim()] ??= {}
+await Bun.write(path, JSON.stringify(catalogue))`,
+    )
+    await chmod(join(project, 'bin/xcrun'), 0o755)
+    const english = { stringUnit: { state: 'translated', value: 'Close' } }
+    const french = { stringUnit: { state: 'translated', value: 'Fermer' } }
+    await write(
+      'ios/Sample/Localizable.xcstrings',
+      JSON.stringify({
+        sourceLanguage: 'fr',
+        strings: { Fermer: { localizations: { en: english, fr: french } } },
+        version: '1.0',
+      }),
+    )
+    const built = 'derived/Debug-iphonesimulator/Sample.build/Objects'
+    await write(`${built}/Page.stringsdata`, 'Fermer')
+    await write(`${built}/DebugMenu.stringsdata`, 'Vider le cache')
+    return run(['bun', path, 'derived'], { PATH: `${project}/bin:${process.env.PATH}` })
+  }
+  test('names a sentence without its English, a debug screen left out with its reason', async () => {
+    const { code, output } = await check()
+    expect(code).toBe(1)
+    expect(output).toContain('Sample: "Vider le cache"')
+    expect(await check("'DebugMenu.swift': 'debug builds only',")).toEqual({
+      code: 0,
+      output: 'Every string has its French and its English.\n',
+    })
+  })
+})
+
+describe('the Android release without a Sentry DSN', () => {
+  const refuse = async (dsn: string) => {
+    const path = 'templates/android/.github/workflows/release-android.yml'
+    const text = await Bun.file(join(packageDir(), path)).text()
+    const { jobs } = Bun.YAML.parse(text) as {
+      jobs: { release: { steps: { env?: Record<string, string>; run: string }[] } }
+    }
+    const [first] = jobs.release.steps
+    expect(first?.env).toEqual({ SENTRY_DSN: '${{ secrets.ANDROID_SENTRY_DSN }}' })
+    return run(['bash', '-e', '-c', first?.run as string], { SENTRY_DSN: dsn })
+  }
+  test('stops first of all and names the secret, never its value', async () => {
+    const { code, output } = await refuse('')
+    expect(code).toBe(1)
+    expect(output).toContain('ANDROID_SENTRY_DSN is unset')
+    expect(await refuse('https://key@host.test/1')).toEqual({ code: 0, output: '' })
+  })
+})
+
+describe('stack doctor on the iOS strings', () => {
+  const doctor = async (stacks: string[], scripts: Record<string, string>) => {
+    await write('stack.config.json', JSON.stringify({ stacks }))
+    await write('package.json', JSON.stringify({ scripts }))
+    return run(['bun', join(packageDir(), 'bin/stack.ts'), 'doctor'])
+  }
+  test('names the command an iOS project lacks, and asks nothing of the others', async () => {
+    const { code, output } = await doctor(['backend', 'ios'], { 'ios:build': 'xcodebuild' })
+    expect(code).toBe(1)
+    expect(output).toContain('no ios:strings command')
+    expect((await doctor(['ios'], { 'ios:strings': 'bun scripts/check-strings.ts' })).code).toBe(0)
+    expect((await doctor(['backend'], {})).code).toBe(0)
+  })
+})
+
+// The two commands of rules/04-push.md, with a `gh` that answers what each case says.
+describe('the commands of the push rule', () => {
+  const blockOf = async (name: string) => {
+    const rule = await Bun.file(join(packageDir(), 'rules/04-push.md')).text()
+    const block = rule.match(new RegExp(`\`\`\`bash\\n(# ${name}:[\\s\\S]*?)\`\`\``))?.[1]
+    if (!block) throw Error(`no ${name} block`)
+    return block
+  }
+  const play = async (name: string, gh: string, env: Record<string, string> = {}) => {
+    await write('bin/gh', `#!/bin/bash\necho "\${*//$'\\n'/ }" >> calls\n${gh}\n`)
+    await chmod(join(project, 'bin/gh'), 0o755)
+    await rm(join(project, 'calls'), { force: true })
+    const answer = run(['bash', '-c', await blockOf(name)], {
+      PATH: `${project}/bin:${process.env.PATH}`,
+      TMPDIR: project,
+      pr: '12',
+      repo: 'a/b',
+      pause: '0',
+      ...env,
+    })
+    return { ...answer, calls: (await Bun.file(join(project, 'calls')).text()).trim().split('\n') }
+  }
+  /** Answers one list of checks per call, the last one for ever, through the block's own filter. */
+  const checks = (...lists: object[][]) =>
+    `n=$(wc -l < calls); [ "$n" -gt ${lists.length} ] && n=${lists.length}
+${lists.map((list, i) => `[ "$n" -eq ${i + 1} ] && echo '${JSON.stringify({ statusCheckRollup: list })}' > answer`).join('\n')}
+while [ "$1" != --jq ]; do shift; done; exec jq -r "$2" answer`
+  const done = { status: 'COMPLETED', conclusion: 'SUCCESS' }
+  const running = { status: 'IN_PROGRESS', conclusion: '' }
+
+  test('the wait stops on a gh that fails, with its message', async () => {
+    const { code, output, calls } = await play('checks', 'echo "unknown flag: --json" >&2; exit 1')
+    expect({ code, output }).toEqual({ code: 2, output: 'gh failed: unknown flag: --json\n' })
+    expect(calls).toHaveLength(3)
+    // Two network failures, then an answer.
+    const flaky = `[ "$(wc -l < calls)" -lt 3 ] && exit 1\n${checks([done])}`
+    expect((await play('checks', flaky)).output).toBe('green\n')
+  })
+  test('the wait goes on while a check runs or none is there, and ends on a verdict', async () => {
+    const green = await play('checks', checks([], [done, running], [done, { state: 'SUCCESS' }]))
+    expect(green).toMatchObject({ code: 0, output: 'green\n' })
+    expect(green.calls).toHaveLength(3)
+    const failed = { status: 'COMPLETED', conclusion: 'FAILURE' }
+    expect(await play('checks', checks([running], [done, failed]))).toMatchObject({ code: 1 })
+    const cancelled = { status: 'COMPLETED', conclusion: 'CANCELLED' }
+    expect((await play('checks', checks([done, cancelled]))).output).toBe('red\n')
+    expect(await play('checks', checks([]), { limit: '1' })).toMatchObject({ code: 2 })
+  })
+  test('a description that could not be read, or is empty, is never sent', async () => {
+    const refused = await play('body', 'echo "no pull requests found" >&2; exit 1')
+    expect(refused.code).not.toBe(0)
+    expect(refused.calls).toEqual(['pr view 12 -R a/b --json body --jq .body'])
+    expect((await play('body', 'exit 0')).calls).toHaveLength(1)
+    const sent = await play('body', 'echo "The body"')
+    expect(sent.code).toBe(0)
+    expect(sent.calls[1]).toStartWith('api -X PATCH repos/a/b/pulls/12 -F body=@')
   })
 })
 
