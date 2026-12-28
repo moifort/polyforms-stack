@@ -25,14 +25,24 @@ const stat = async (path: string) =>
     throw error
   })
 
+/** What the last sync that went to its end wrote, with the hash of each file. */
+export const readInventory = async (root: string): Promise<Record<string, string>> => {
+  const file = Bun.file(join(root, index))
+  return (await file.exists()) ? z.record(z.string(), z.string()).parse(await file.json()) : {}
+}
+
+/** Written once every file is: an inventory ahead of the files takes those a sync cut short did
+ *  not reach for local changes, and refuses the next one. */
+export const writeInventory = async (root: string, files: Map<string, string>) => {
+  await Bun.write(join(root, index), manifest(files))
+}
+
 export const managed = async (root: string, files: Map<string, string>, apply: boolean) => {
   const problems: string[] = []
   const missing: string[] = []
   const retired: string[] = []
   const file = Bun.file(join(root, index))
-  const previous = (await file.exists())
-    ? z.record(z.string(), z.string()).parse(await file.json())
-    : {}
+  const previous = await readInventory(root)
   if (
     Object.keys(previous).some(
       (path) =>
@@ -41,8 +51,7 @@ export const managed = async (root: string, files: Map<string, string>, apply: b
     )
   )
     throw Error('Invalid managed inventory')
-  const expected = manifest(files)
-  if (!apply && (!(await file.exists()) || (await file.text()) !== expected))
+  if (!apply && (!(await file.exists()) || (await file.text()) !== manifest(files)))
     problems.push(index + ': missing or stale')
   for (const [path, target] of Object.entries(links)) {
     const absolute = join(root, path)
@@ -96,6 +105,5 @@ export const managed = async (root: string, files: Map<string, string>, apply: b
     await mkdir(dirname(join(root, path)), { recursive: true })
     await symlink(target, join(root, path))
   }
-  await Bun.write(file, expected)
   return []
 }
