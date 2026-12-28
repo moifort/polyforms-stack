@@ -78,7 +78,7 @@ jobs:
           print(f'Found {len(updates)} available updates')
           (tmp / 'lookup.json').write_text(json.dumps({'revision': os.environ['GITHUB_SHA'], 'updates': updates, 'unresolved': unresolved}))
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: renovate-lookup
           path: ${{ runner.temp }}/lookup.json
