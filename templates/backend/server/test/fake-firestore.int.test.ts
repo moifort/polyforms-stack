@@ -67,3 +67,18 @@ test('a batch that updates an absent document writes nothing of the rest', async
   await expect(batch.commit()).rejects.toThrow('NOT_FOUND')
   expect(fake.snapshot('notes').size).toBe(0)
 })
+
+test('an update refuses an undefined field, alone or in a batch, and changes nothing', async () => {
+  fake.seed('notes', 'a', { text: 'A', count: 1 })
+  for (const refused of [{ text: undefined }, { volumes: [{ year: undefined }] }]) {
+    await expect(note('a').update(refused)).rejects.toThrow('Cannot use "undefined"')
+    const batch = fakeDb().batch()
+    batch.update(note('a'), { count: 2 })
+    expect(() => batch.update(note('a'), refused)).toThrow('Cannot use "undefined"')
+  }
+  expect(fake.data('notes', 'a')).toEqual({ text: 'A', count: 1 })
+  expect(fake.directWrites).toEqual([])
+  // Its neighbours: a null, and a field removed on purpose.
+  await note('a').update({ text: null })
+  expect(fake.data('notes', 'a')).toEqual({ text: null, count: 1 })
+})

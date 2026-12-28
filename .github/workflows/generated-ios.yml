@@ -46,11 +46,11 @@ jobs:
       # the image links to its default Xcode: selecting another one here would be
       # ignored by them.
 
-      # Booted first, so its first start runs alongside the generation and the
-      # build. The newest iOS runtime's iPhone 17, as the template's build-ios
-      # takes it; `ios:test` asks for it by name, and xcodebuild resolves a bare
-      # name to the newest runtime, so no second simulator boots.
-      - name: Boot the simulator the tests run on
+      # Chosen here and booted after the build, as the template's build-ios does: a
+      # first start beside the build slows both. The newest iOS runtime's iPhone 17;
+      # `ios:test` asks for it by name, and xcodebuild resolves a bare name to the
+      # newest runtime, so no second simulator boots.
+      - name: Choose the simulator the tests run on
         run: |
           set -euo pipefail
           picked=$(xcrun simctl list devices available -j | jq -r '
@@ -64,7 +64,7 @@ jobs:
           udid=${picked%%$'\t'*}
           echo "Testing on ${picked#*$'\t'} ($udid)"
           echo "IOS_SIMULATOR=${picked#*$'\t'}" >> "$GITHUB_ENV"
-          xcrun simctl boot "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
 
       - uses: oven-sh/setup-bun@v2
       - run: brew install xcodegen
@@ -102,6 +102,7 @@ jobs:
         run: |
           bun install
           bun run ios:build
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
           bun run ios:test
           scripts/check-tests-ran.sh "$(find build/derived/Logs/Test -name '*.xcresult' -maxdepth 1 | tail -1)"
           bun run ios:strings

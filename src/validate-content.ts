@@ -14,7 +14,8 @@
  * - every `bun run <script>` named exists in a template's package.json;
  * - every `stack <command>` named is a command of the CLI, unless the file says the
  *   command is not shipped yet;
- * - every file the catalogue ties to a stack exists.
+ * - every file the catalogue ties to a stack exists;
+ * - no `gh pr checks --json`, which the `gh` of a server refuses.
  */
 import { readdir } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
@@ -24,6 +25,7 @@ import { caseBoundDocSearches, unlistedReviews } from './changelog'
 import { STACKS } from './config'
 import { parseFrontmatter, readMigrations } from './migrations'
 import { packageDir } from './package'
+import { refusedGhCommands } from './prose'
 import { isText } from './templates'
 
 const root = packageDir()
@@ -59,6 +61,8 @@ for (const dir of ['rules', 'routines', 'skills', 'migrations']) {
 
 for (const { path, text } of prose) {
   if (/[—–]/.test(text)) problems.push(`${relative(path)}: em or en dash`)
+  for (const command of refusedGhCommands(text))
+    problems.push(`${relative(path)}: gh 2.46 refuses it, read statusCheckRollup: ${command}`)
 }
 
 // Everything a project receives, templates and hooks included, names no single project.

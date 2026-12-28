@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Lists where the design board draws a shared component otherwise than the app: the
+ * Lists where the design board draws a component otherwise than the app: the
  * literal colours, the font sizes and the boolean variants of each component changed
  * since the last pass over the board, against the artboards that draw it. It reports
  * and never corrects nor fails a run: CSS and SwiftUI differ on purpose in places.
@@ -8,10 +8,11 @@
  *   bun scripts/board-drawings.ts <folder> --since <commit>
  *
  * `<folder>` holds the board's HTML files, read through the Artifact tool, and
- * `<commit>` is the one the last pass read. Only `Shared/Components` is compared, and
- * only what changed in it. An artboard says what it draws on the element that holds it:
- * `data-component="PriceTag"`, with `data-variant="fullWidth"` for the variants that are
- * on. A component no artboard names is listed as not found, never counted as right.
+ * `<commit>` is the one the last pass read. Only what changed in `Shared/Components` and
+ * in the `components/` of the features is compared. An artboard says what it draws on the
+ * element that holds it: `data-component="PriceTag"`, with `data-variant="fullWidth"` for
+ * the variants that are on. A shared component no artboard names is listed as not found;
+ * those of the features are many, and only counted. Neither is ever taken for right.
  */
 import { basename, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -39,14 +40,16 @@ const git = (...args: string[]) => {
   process.exit(2)
 }
 const since = git('rev-parse', '--verify', '--end-of-options', `${values.since}^{commit}`).trim()
+const shared = `ios/${app}/Shared/Components/`
 const changed = git(
   ...['diff', '--name-only', '--diff-filter=d', '-z', since, 'HEAD', '--'],
-  `ios/${app}/Shared/Components`,
+  shared,
+  `:(glob)ios/${app}/Features/*/components/**`,
 )
   .split('\0')
   .filter((path) => path.endsWith('.swift'))
 if (changed.length === 0) {
-  console.log(`No shared component changed since ${since.slice(0, 8)}`)
+  console.log(`No component changed since ${since.slice(0, 8)}`)
   process.exit(0)
 }
 
@@ -138,11 +141,16 @@ const KINDS = [
 ] as const
 let gaps = 0
 let unfound = 0
+let unnamed = 0
 for (const path of changed) {
   const name = basename(path, '.swift')
   const code = inSwift(git('show', `HEAD:${path}`))
   const holders = artboards.filter(({ drawn }) => drawn.has(name))
   if (holders.length === 0) {
+    if (!path.startsWith(shared)) {
+      unnamed++
+      continue
+    }
     unfound++
     console.log(`${name}: artboards not found`)
     continue
@@ -165,5 +173,7 @@ for (const path of changed) {
     }
 }
 console.log(
-  `${gaps} gap(s), ${unfound} component(s) not found, of ${changed.length} changed since ${since.slice(0, 8)}`,
+  `${gaps} gap(s), ${unfound} shared component(s) not found, ` +
+    `${unnamed} of the features that no artboard names, ` +
+    `of ${changed.length} changed since ${since.slice(0, 8)}`,
 )

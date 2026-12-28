@@ -11,6 +11,59 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.16.0 (2026.12.28)
+
+The iOS build no longer shares its runner with a simulator that starts, and what a port, a catalogue or a list of
+migrations forgot is named.
+
+### New
+- `templates/android/scripts/port-texts.ts`: the texts iOS shows and Android never names, with their Swift files,
+  the wanted ones kept with a reason in `android/texts-not-ported.json`. `routines/android-catch-up.md` reads the
+  list every night, even with no commit to port.
+- `templates/backend/server/system/migration/migrations/index.unit.test.ts`: a migration number missing or taken
+  twice is refused. The runner skips, without a word, a migration deployed after a higher number.
+- `rules/19-android.md` (Permissions): a pure, tested function decides between asking again and opening the
+  settings after a refusal.
+- `rules/04-push.md`: a wait on checks that tells a `gh` that fails from a check not there yet, and an edit of a
+  pull request's description that never sends an empty file.
+- `bunx stack doctor` names a missing `ios:strings` command in an iOS project.
+
+### Changed
+- `templates/ios/.github/workflows/build-ios.yml`: the simulator is chosen first and booted once the app and its
+  tests are compiled. Its first start beside the build more than doubled the job.
+- `templates/android/.github/workflows/release-android.yml`: a release without its Sentry DSN is refused at its
+  first step, as on iOS.
+- `templates/ios/scripts/board-drawings.ts` compares the components of the features too.
+- `templates/ios/scripts/check-strings.ts`: `LEFT_OUT` leaves out a screen only debug builds show, by its file and
+  with a reason.
+- `skills/stack-upgrade` and `routines/stack-upgrade.md`: a pull request left open reads the list of migrations
+  again each time it is taken up.
+- The shared Renovate inventory is pinned to the commit that no longer runs on Node 20.
+
+### Fixed
+- `templates/backend/server/test/fake-firestore.ts`: `update`, alone or in a batch, refuses an `undefined`, as `set`
+  does and as Firestore does.
+- `routines/ci-autofix.md` asked for `gh pr checks --json`, which gh 2.46 refuses. It reads `statusCheckRollup`.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled tasks of `android-catch-up`, `ci-autofix` and `stack-upgrade`
+  from the rendered files.
+- Upgrade check templates/ios/.github/workflows/build-ios.yml — simulator-after-build
+- Upgrade check templates/android/.github/workflows/release-android.yml — android-release-dsn
+- Upgrade check templates/base/.github/workflows/renovate.yml — renovate-lookup-node24
+- `simulator-after-build` (**safe**, iOS): one line of the workflow. One that sets the simulator's language before
+  the build is changed by hand.
+- `android-release-dsn` (**review**, Android): no release leaves without the Sentry secret any more. Where it does
+  not exist, creating it is the person's.
+- `renovate-lookup-node24` (**safe**): the pinned commit of the inventory alone.
+- `ios-strings-command` (**review**, iOS): the command, its script and the CI step, where one is missing. `stack
+  doctor` fails until the command is there.
+- `fake-update-undefined` (**review**, backend): a test that turns red shows an update production refuses: the
+  write is fixed, not the test.
+- `migration-numbers` (**safe**, backend): one test.
+- `port-texts` (**safe**, Android) and `board-drawings-features` (**safe**, iOS): scripts that only report.
+- `android-refused-permission` (**review**, Android): the screens that ask for a permission.
+
 ## 1.15.1 (2026.12.28)
 
 The CLI no longer installs two packages with a published vulnerability.

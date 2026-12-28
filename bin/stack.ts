@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util'
 import { readConfig, type Stack, STACKS } from '../src/config'
 import { defaultPlaceholders, requiredPlaceholders, writeConfig } from '../src/init'
 import { migrationsBetween, readMigrations } from '../src/migrations'
-import { dockerChecks, register, reviewDependencies } from '../src/ops'
+import { dockerChecks, iosChecks, register, reviewDependencies } from '../src/ops'
 import { packageDir, packageVersion } from '../src/package'
 import { applyPlan, applyTemplates, checkPlan, planSync } from '../src/sync'
 
@@ -11,7 +11,7 @@ const usage = `stack <command>
 
   init --stacks backend,ios --set APP_NAME=Name --set MAIN_BRANCH=main   write stack.config.json, then sync
   ops register [profile]                                                 opt this repository into discovery
-  doctor [--fix]                                                         check compiled Bun images and service limits
+  doctor [--fix]                                                         check compiled Bun images, service limits and the iOS strings command
   sync                                                                   render rules, routines, skills, hooks into the project
   check                                                                  non-zero when the project differs from sync
   migrations <from> <to> [--json]                                        the migrations between two versions, for the project's stacks
@@ -32,7 +32,10 @@ const main = async (argv: string[]): Promise<number> => {
       return 0
     }
     case 'doctor': {
-      const issues = await dockerChecks(projectDir, rest.includes('--fix'))
+      const issues = [
+        ...(await dockerChecks(projectDir, rest.includes('--fix'))),
+        ...(await iosChecks(projectDir)),
+      ]
       for (const issue of issues) console.error(issue)
       return issues.length ? 1 : 0
     }
