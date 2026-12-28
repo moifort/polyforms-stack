@@ -11,6 +11,19 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.15.1 (2026.12.28)
+
+The CLI no longer installs two packages with a published vulnerability.
+
+### Fixed
+- `zod` 4.1.12 to 4.6.7, the version of the backend template: a project no longer holds a second copy with
+  GHSA-mrhx-c7xc-m3w5 (memory exhausted by an oversized collection, fixed in 4.6.6).
+- `semver` 7.7.2 to 7.8.6: GHSA-rfgr-cjwv-66j6 (slow parsing of a crafted range). The CLI parses no
+  range and reads only files of the project, so neither was reachable through it.
+
+### Upgrade
+- Nothing to do.
+
 ## 1.15.0 (2026.12.27)
 
 An end-to-end run repairs what it finds red, however many replays it takes.
