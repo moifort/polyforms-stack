@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { mkdtemp, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -103,6 +103,75 @@ describe('sync', () => {
     await applyPlan(project, plan)
     await applyPlan(project, plan)
     expect(await checkPlan(project, plan)).toEqual([])
+  })
+})
+
+describe('a sync over an earlier one', () => {
+  const HOOK = 'shutdown-simulators-after-push.sh'
+  const settingsPath = () => join(project, '.claude/settings.json')
+  const planOf = (content: string, hook = true) => ({
+    files: new Map([
+      ['stack/rules/a.md', content],
+      ['stack/rules/b.md', content],
+      ...(hook ? [[`.claude/hooks/${HOOK}`, '#!/bin/sh\n'] as const] : []),
+    ]),
+    ruleImports: ['@stack/rules/a.md'],
+  })
+
+  test('cut short, resumes with the same version', async () => {
+    await applyPlan(project, planOf('one'))
+    const write = Bun.write
+    const full = spyOn(Bun, 'write').mockImplementation(((to: string, content: string) =>
+      String(to).endsWith('b.md')
+        ? Promise.reject(new Error('disk full'))
+        : write(to, content)) as typeof Bun.write)
+    try {
+      await expect(applyPlan(project, planOf('two'))).rejects.toThrow('disk full')
+    } finally {
+      full.mockRestore()
+    }
+    expect(await checkPlan(project, planOf('two'))).toContain('stack/rules/b.md: differs from sync')
+
+    await applyPlan(project, planOf('two'))
+    expect(await checkPlan(project, planOf('two'))).toEqual([])
+  })
+
+  test('takes a retired hook out of the settings and keeps the hooks of the project', async () => {
+    await applyPlan(project, planOf('one'))
+    const own = { type: 'command', command: '.claude/hooks/own.sh' }
+    const settings = await Bun.file(settingsPath()).json()
+    settings.hooks.PostToolUse[0].hooks.push(own)
+    await Bun.write(settingsPath(), JSON.stringify(settings))
+
+    await applyPlan(project, planOf('one', false))
+    expect((await Bun.file(settingsPath()).json()).hooks.PostToolUse).toEqual([
+      { matcher: 'Bash', hooks: [own] },
+    ])
+    expect(await checkPlan(project, planOf('one', false))).toEqual([])
+  })
+
+  test('takes out a registration an earlier version left behind, once its file is gone', async () => {
+    const left = { matcher: 'Bash', hooks: [{ type: 'command', command: `.claude/hooks/${HOOK}` }] }
+    await applyPlan(project, planOf('one', false))
+    await Bun.write(settingsPath(), JSON.stringify({ hooks: { PostToolUse: [left] } }))
+    expect(await checkPlan(project, planOf('one', false))).toEqual([
+      '.claude/settings.json: hook registrations out of date',
+    ])
+    await applyPlan(project, planOf('one', false))
+    expect((await Bun.file(settingsPath()).json()).hooks.PostToolUse).toEqual([])
+  })
+
+  test('names a hook the settings do not run, and leaves settled settings as they are written', async () => {
+    await applyPlan(project, planOf('one'))
+    const compact = JSON.stringify(await Bun.file(settingsPath()).json())
+    await Bun.write(settingsPath(), compact)
+    await applyPlan(project, planOf('one'))
+    expect(await Bun.file(settingsPath()).text()).toBe(compact)
+
+    await Bun.write(settingsPath(), '{}')
+    expect(await checkPlan(project, planOf('one'))).toEqual([
+      '.claude/settings.json: hook registrations out of date',
+    ])
   })
 })
 

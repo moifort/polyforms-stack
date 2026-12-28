@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { applies, HOOK_STACKS, ROUTINE_STACKS, RULE_STACKS, SKILL_STACKS } from './catalogue'
 import type { StackConfig } from './config'
 import { conventions } from './init'
-import { managed } from './managed'
+import { managed, readInventory, writeInventory } from './managed'
 import { render } from './render'
 import { planTemplates } from './templates'
 
@@ -91,13 +91,23 @@ export const withRulesBlock = (claudeMd: string, imports: string[]): string => {
   return `${block}\n\n${claudeMd}`
 }
 
-/** The hook registrations sync adds to .claude/settings.json. */
+type HookEntry = { matcher?: string; hooks?: { type?: string; command?: string }[] }
+
+/** The hook registrations sync adds to .claude/settings.json, less those of the `retired` hooks:
+ *  a command whose file is gone fails after every tool call it matches. */
 export const withHooks = (
   settings: Record<string, unknown>,
   hookFiles: string[],
+  retired: string[] = [],
 ): Record<string, unknown> => {
   const hooks = (settings.hooks ?? {}) as Record<string, unknown[]>
-  const post = [...((hooks.PostToolUse as unknown[] | undefined) ?? [])]
+  const isRetired = ({ command }: { command?: string }) =>
+    retired.some((file) => command?.includes(`.claude/hooks/${file}`))
+  const post = ((hooks.PostToolUse ?? []) as HookEntry[]).flatMap((entry) => {
+    if (!entry.hooks?.some(isRetired)) return [entry]
+    const kept = entry.hooks.filter((hook) => !isRetired(hook))
+    return kept.length > 0 ? [{ ...entry, hooks: kept }] : []
+  })
   for (const file of hookFiles) {
     const command = `.claude/hooks/${file}`
     const already = post.some((entry) => JSON.stringify(entry).includes(command))
@@ -131,6 +141,30 @@ export const applyTemplates = async (
   return { written, kept }
 }
 
+const HOOKS = '.claude/hooks/'
+const hooksIn = (paths: Iterable<string>) =>
+  [...paths].filter((path) => path.startsWith(HOOKS)).map((path) => path.slice(HOOKS.length))
+
+/** The settings of the project and what sync makes of them; the same object when nothing changes. */
+const planSettings = async (projectDir: string, plan: Plan) => {
+  const file = Bun.file(join(projectDir, '.claude/settings.json'))
+  const current = ((await file.exists()) ? await file.json() : {}) as Record<string, unknown>
+  const wanted = hooksIn(plan.files.keys())
+  const retired: string[] = []
+  // The catalogue too: an earlier version removed the file and left its registration.
+  const known = [
+    ...hooksIn(Object.keys(await readInventory(projectDir))),
+    ...Object.keys(HOOK_STACKS),
+  ]
+  for (const name of new Set(known))
+    if (!wanted.includes(name) && !(await Bun.file(join(projectDir, HOOKS, name)).exists()))
+      retired.push(name)
+  const registered = JSON.stringify((current.hooks as Record<string, unknown>)?.PostToolUse ?? [])
+  const has = (name: string) => registered.includes(HOOKS + name)
+  const settled = wanted.every(has) && !retired.some(has)
+  return { current, next: settled ? current : withHooks(current, wanted, retired) }
+}
+
 export const applyPlan = async (projectDir: string, plan: Plan): Promise<void> => {
   await managed(projectDir, plan.files, true)
   for (const [path, content] of plan.files) {
@@ -144,16 +178,13 @@ export const applyPlan = async (projectDir: string, plan: Plan): Promise<void> =
   const claudeFile = Bun.file(claudePath)
   const claude = (await claudeFile.exists()) ? await claudeFile.text() : '# Project\n'
   await Bun.write(claudePath, withRulesBlock(claude, plan.ruleImports))
-  const hookFiles = [...plan.files.keys()]
-    .filter((p) => p.startsWith('.claude/hooks/'))
-    .map((p) => p.slice('.claude/hooks/'.length))
-  if (hookFiles.length > 0) {
+  const { current, next } = await planSettings(projectDir, plan)
+  if (next !== current) {
     const settingsPath = join(projectDir, '.claude/settings.json')
-    const settingsFile = Bun.file(settingsPath)
-    const settings = (await settingsFile.exists()) ? await settingsFile.json() : {}
     await mkdir(dirname(settingsPath), { recursive: true })
-    await Bun.write(settingsPath, `${JSON.stringify(withHooks(settings, hookFiles), null, 2)}\n`)
+    await Bun.write(settingsPath, `${JSON.stringify(next, null, 2)}\n`)
   }
+  await writeInventory(projectDir, plan.files)
 }
 
 /** The differences between the project and what sync would produce; empty when in sync. */
@@ -169,5 +200,7 @@ export const checkPlan = async (projectDir: string, plan: Plan): Promise<string[
   const claude = (await claudeFile.exists()) ? await claudeFile.text() : ''
   if (withRulesBlock(claude, plan.ruleImports) !== claude)
     problems.push('CLAUDE.md: rules block out of date')
+  const { current, next } = await planSettings(projectDir, plan)
+  if (next !== current) problems.push('.claude/settings.json: hook registrations out of date')
   return problems
 }

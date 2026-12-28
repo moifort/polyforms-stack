@@ -11,6 +11,32 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.17.0 (2026.12.29)
+
+A sync cut short resumes, a hook that left the project is no longer called, and two backend helpers do what they
+said.
+
+### Changed
+- `bunx stack check` also compares the hooks `.claude/settings.json` runs with those sync registers.
+
+### Fixed
+- `bunx stack sync` cut short (disk full, session killed) refused to run again: the files it had not reached
+  passed for local changes. The inventory is now written last.
+- A hook the project no longer receives, once its `ios` stack is gone for instance, stayed registered in
+  `.claude/settings.json`, and its missing file failed after every command. `bunx stack sync` takes the
+  registration out, one left by an earlier version too, and keeps the project's own hooks.
+- `templates/backend/server/utils/firestore.ts`: `withoutAbsentFields` stored `FieldValue.serverTimestamp()` as `{}`,
+  and an increment, a `Timestamp`, a `GeoPoint`, a reference or bytes as a map. They reach Firestore as they are.
+- `templates/backend/server/utils/nightly-pass.ts`: a reader's failure that could not be recorded ended the night of
+  every reader not yet reached. It is logged and stepped over.
+- `nightly-pass.unit.test.ts` failed now and then on a busy machine, its budget measured on the real clock.
+
+### Upgrade
+- Run `bunx stack sync`: it settles the hooks by itself.
+- `firestore-values-kept` (**review**, backend): one function and its tests. A project that already stored such a
+  value holds a map in production, to report.
+- `nightly-failure-stepped-over` (**safe**, backend): one function and its tests.
+
 ## 1.16.0 (2026.12.28)
 
 The iOS build no longer shares its runner with a simulator that starts, and what a port, a catalogue or a list of
