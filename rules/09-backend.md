@@ -252,7 +252,10 @@ A caught-and-recovered failure is logged at the level its meaning says, never sw
 expected failure logged as `warn` creates a Sentry issue nobody can fix and trains the triage
 routine to ignore warnings. Keep the message
 constant and pass the rest apart (`logger.warn('cover lookup failed', { error, isbn13 })`), so
-Sentry groups one problem into one issue and keeps the stack. Sentry activates only in a built
+Sentry groups one problem into one issue and keeps the stack. **A line without an error is grouped by
+its logger and its message** (`reportToSentry` sets the fingerprint): the stack Sentry joins to it is the
+logger's own, the same for all, and unrelated warnings would share one issue. A value inside the message
+would open one issue per value. Sentry activates only in a built
 bundle with its DSN set, never in local development. The logger's extras appear under `.context`
 in the event.
 
@@ -260,6 +263,12 @@ What a person typed (a name, a note) goes under `typed`
 (`logger.warn('enrichment failed', { error, typed: { name } })`): it stays in our own logs and never
 reaches Sentry. A failure logged and then thrown to a caller that logs it is reported twice: log it
 once, where it is handled. A call anyone can forge (a public webhook) is refused at `info`.
+
+**A store's server notification leaves one line, whatever became of it.** The webhook answers 200 to one it
+applied and to one it set aside, so without a line nobody can say whether a renewal was recorded. At
+`info`, with the type, the subtype and the outcome (applied, unknown account, no subscription), never the
+account, the token nor the transaction. At `warn`, an account not synchronised yet would raise an alert
+nobody can fix. An integration test plays the three and reads the lines.
 
 **One log line per GraphQL operation.** The `operationMetrics` plugin (`server/plugins/02-graphql.ts`)
 logs `operation served` at `info` with the operation name, its type, `durationMs`, and the
@@ -298,6 +307,10 @@ Three suffixes, three CI workflows, co-located with the code:
   passes its 5 s in CI, and never bills a paid API. Loopback (a local server, an emulator)
   passes. The fix is a mock of the module that asks, never a host allowed in the guard; a suite
   that exercises a real third party on purpose is a script outside `bun test`.
+- **A test of a time budget moves the clock itself**: for code that compares `Date.now()` to a budget or a
+  deadline, `setSystemTime`, put back in `afterEach`. A few real milliseconds pass on an idle machine and
+  fail on a busy one. It moves neither `setTimeout` nor `performance.now()`: code that reads those takes
+  its clock as a parameter. The test still fails once the comparison is removed.
 - Read budgets are asserted with the split counters `docReads` and `queryReads`, never the total.
 - **The read budget of a key screen is asserted on the query the app sends**: the test reads the
   app's own `.graphql` operation with its fragments, or fails when a field of them is missing from

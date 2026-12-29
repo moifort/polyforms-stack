@@ -111,6 +111,10 @@ As on iOS ([10-ios.md](10-ios.md)):
 - Apollo Kotlin generates from the iOS operation documents (`ios/<App>/**/*.graphql`) and
   `shared/schema.graphql`; only Android-only operations live under `android/app/src/main/graphql/`.
   Moving a fragment between iOS files breaks Android: build Android after any `.graphql` edit.
+- **The generated code gets its own Gradle module once it costs more than 60 s** on a pull request that
+  changes one `.kt` file: generating and compiling the Apollo code, read in `./gradlew --profile`, not
+  guessed from the number of operations. A `:graphql` module (`kotlin-jvm`, same `packageName`) then stays
+  in the build cache while `:app` changes. Under that, it is one module more for nothing.
 - The `/app-config` route carries an Android update floor and store link next to the iOS ones.
 
 ## Copy
@@ -128,7 +132,9 @@ forgotten. It only reports, and sees neither a drawing nor a behaviour that diff
 ## Tooling
 
 - JDK 21 (`JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`), one
-  emulator created once and reused, like the iOS simulator.
+  emulator created once and reused, like the iOS simulator. The workflows (`java-version`) and
+  `jvmToolchain` say the same number, and `renovate.json` holds `java-jdk` to it: moving to another JDK is
+  one change of all of them.
 - Sign-in is Google only on Android; `bun lint` and `bun fmt` stay off `android/`.
 - A debug build opens a page from its fixtures through an intent extra, as the iOS harness does
   with a launch argument: screenshots never wait on a sign-in.

@@ -29,6 +29,11 @@
       "matchPackageNames": ["@moifort/stack"],
       "labels": ["dependencies", "stack"],
       "automerge": false
+    },
+    {
+      "description": "Android builds on JDK 21, what jvmToolchain compiles for: a newer one is moved by hand, in the workflows, the Gradle file and rule 19-android together",
+      "matchPackageNames": ["java-jdk"],
+      "allowedVersions": "/^21(\\.|\\+|$)/"
     }
   ],
   "vulnerabilityAlerts": {
