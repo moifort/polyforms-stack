@@ -11,6 +11,49 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.18.0 (2026.12.29)
+
+The iOS build cache stops growing, CI proves the exported schema is the one of the code, and Sentry no longer
+gathers unrelated warnings into one issue.
+
+### New
+- `templates/backend/.github/workflows/test-unit.yml`: the `unit` job exports the GraphQL schema again and fails
+  when `shared/schema.graphql` differs. A field removed without exporting passed every check, then left
+  production at Deploy.
+- `templates/base/renovate.json`: `java-jdk` is held to 21, the JDK of `rules/19-android.md`.
+- `rules/19-android.md` (One API contract): a `:graphql` Gradle module once the generated code costs more than 60 s
+  on a pull request that changes one `.kt` file.
+- `rules/10-ios.md` (Previews and tests): in a UI test, the keyboard is given back to the field before a button
+  is tapped, and a scenario green on its second try keeps its captures.
+- `rules/09-backend.md`: a store's server notification leaves one `info` line with its outcome (Observability),
+  and a test of a time budget moves the clock itself (Tests).
+
+### Changed
+- `templates/ios/.github/workflows/build-ios.yml`: the compilation caches have a key dated by the week and are
+  written only when none was found. Rewritten by each run, they grew by some 200 MB each time.
+- `routines/e2e-nightly.md`: a script that calls `adb shell` closes its standard input.
+
+### Fixed
+- `templates/backend/server/system/logger.ts`: a warning without an error is grouped in Sentry by its logger and
+  its message. All of them carried the logger's own stack, and unrelated ones shared an issue.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled task of `e2e-nightly` from the rendered file.
+- Upgrade check templates/ios/.github/workflows/build-ios.yml — weekly-compile-cache
+- Upgrade check templates/backend/.github/workflows/test-unit.yml — schema-export-checked
+- `weekly-compile-cache` (**review**, iOS): the keys and the save of two caches. The first pull request of each
+  week compiles cold.
+- `schema-export-checked` (**review**, backend): one CI step. When `main` is not identical to its export, the
+  export is read and committed first.
+- `sentry-message-grouping` (**review**, backend): one line of the logger and its tests, then the messages that hold a
+  value. A problem still active opens a new issue, once.
+- `android-jdk-bound` (**review**, Android): one Renovate rule, and the `java-version` of the Android workflows back
+  to 21.
+- `android-graphql-module` (**review**, Android): a measure first. Does not apply under 60 s.
+- `store-notification-outcome` (**review**, backend): the projects that receive the notifications of a store.
+- `uitest-keyboard` (**review**, iOS): the projects with a UI test target.
+- `e2e-script-stdin` (**review**, Android): the end-to-end scripts that call `adb shell`.
+
 ## 1.17.0 (2026.12.29)
 
 A sync cut short resumes, a hook that left the project is no longer called, and two backend helpers do what they

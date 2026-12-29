@@ -177,6 +177,32 @@ describe('Deploy deciding whether Terraform applies', () => {
   })
 })
 
+describe('build-ios saving its compilation cache', () => {
+  type Steps = { jobs: Record<string, { steps: { name?: string; run?: string }[] }> }
+  const save = async (job: string, beforeKb: string) => {
+    const file = Bun.file(join(packageDir(), 'templates/ios/.github/workflows/build-ios.yml'))
+    const text = (await file.text()).replace(/\{\{[A-Z_]+\}\}/g, 'Sample')
+    const { steps } = (Bun.YAML.parse(text) as Steps).jobs[job] as Steps['jobs'][string]
+    const step = steps.find(({ name }) => /^Save .*compilation cache$/.test(name ?? ''))
+    await write('scripts/ci-cache.sh', '#!/bin/sh\necho "sent $1 $3"\n')
+    await chmod(join(project, 'scripts/ci-cache.sh'), 0o755)
+    await write('CompilationCache/unit', 'a'.repeat(9_000_000))
+    const { code, output } = run(['bash', '-c', step?.run as string], {
+      RUNNER_TEMP: project,
+      CI_CACHE_BUCKET: 'sample',
+      CAS_KEY: 'cas',
+      BEFORE_KB: beforeKb,
+    })
+    expect({ code, output }).toMatchObject({ code: 0 })
+    return output.includes('sent save cas')
+  }
+  test.each(['ios', 'ios-release'])('%s writes it only when none was restored', async (job) => {
+    expect(await save(job, '0')).toBe(true)
+    // Grown by more than 5 MB, which used to send it again.
+    expect(await save(job, '1024')).toBe(false)
+  })
+})
+
 describe('the App Store Connect settings', () => {
   const check = async (env: Record<string, string>) => {
     await install('ios', 'testflight.ts')

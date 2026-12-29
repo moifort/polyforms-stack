@@ -1,0 +1,14 @@
+{
+  "graphql": {
+    "range": "^16",
+    "reason": "@apollo/server 5 accepts graphql 16 alone (peer ^16.11.0), and its version 6 asks for 17: the two move together, in one migration of the projects"
+  },
+  "firebase-admin": {
+    "range": "^13",
+    "reason": "14 removes the legacy namespace and messaging types, reworks its errors, and brings google-auth-library 11 beside the 10 the template pins: a migration of its own"
+  },
+  "h3": {
+    "range": "^1",
+    "reason": "nitropack 2 is built on h3 ^1: the project would hold two h3, and its handlers the wrong one"
+  }
+}

@@ -11,6 +11,7 @@ The rules in `rules/` apply to work on this repository too.
 | Preflight (typecheck, lint, unit, int, content validation) | `bun run preflight` |
 | Try the CLI on a scratch project | `bun bin/stack.ts init --stacks backend,ios` in an empty folder |
 | Witness project (generate, install this checkout, run its preflight) | `bun run witness` |
+| Dependencies of the templates behind npm (read only) | `bun run templates:updates` |
 | Cut a version | `bun run release <x.y.z>`, then `git push origin main v<x.y.z>` |
 
 ## A version

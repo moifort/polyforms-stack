@@ -106,6 +106,10 @@ trigger included: the cadence is the fallback time.
 - **The cleanup has its own verdict.** The script logs the exit code of the deletion of A by itself, and
   exits non-zero when either the journeys or the cleanup failed: a code added up says "A was not
   deleted" when three journeys failed and the deletion went well.
+- **A script that calls `adb shell` closes its standard input** (`exec </dev/null` at its top), unless it
+  reads it on purpose: `adb shell` reads it to the end, and swallows the rest of a command given through
+  `bash -s`. The exit code after it is then never printed, and a red run answers 0. Checked on a red suite
+  too: its `exit 1` shows.
 - **A flow touches a name, never a point.** A button found by its position has no accessible name: it
   gets one (rule 19-android on Android, the accessibility rule of 10-ios on iOS). Two rows whose labels differ only by
   case, or a counter and the row below it, are told apart by an id (`testTagsAsResourceId`), once
