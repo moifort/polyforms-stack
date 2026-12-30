@@ -1,8 +1,9 @@
 # Release
 
 A release is one git tag `v<version>`, for every app of the project. The tag does everything:
-build, upload, TestFlight and submission for iOS, the App Bundle on Google Play's internal track
-for Android, both with the same version and the same notes. `ios-v<version>` and
+build, upload, TestFlight and submission for iOS, the App Bundle and the store listing sent to Google
+Play's review for Android, both with the same version and the same notes. Each store publishes by itself once
+it accepts: nothing is promoted by hand in a console. `ios-v<version>` and
 `android-v<version>` rerun one platform alone, when its run failed and the other one shipped.
 
 ## The order
@@ -39,5 +40,6 @@ re-tagged; the gate is never disabled to rescue a release.
 
 ## Red pipeline on a posted tag
 
-Fix forward and re-tag. Rerunning only the failed job (`gh run rerun --failed`) resubmits without
-rebuilding when the failure was on the store side.
+Fix forward and re-tag: a store that already has the version is left alone. A version Google refused is still
+listed there: `android-v<version>` sends it again. When the failure was on the store
+side, `gh run rerun --failed` is enough. On iOS it resubmits without rebuilding, on Android it builds again.

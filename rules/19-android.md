@@ -146,13 +146,13 @@ forgotten. It only reports, and sees neither a drawing nor a behaviour that diff
   with a launch argument: screenshots never wait on a sign-in.
 - CI: `build-android` on every change under `android/` or to the shared GraphQL documents
   (components check, Android Lint, unit tests, debug build); `release-android` on the release
-  tag `v<version>`, to Play's internal track, runs the same lint and tests first. It refuses a release
+  tag `v<version>`, to Play's production, runs the same lint and tests first. It refuses a release
   whose Sentry DSN is unset, as iOS does: the app falls back on an empty one and would report nothing
   without a word. It also sends the R8 mapping to the Sentry project `<app>-android`, under an id the
   bundle carries in its manifest (`io.sentry.proguard-uuid`): without it a crash reads as `a.b.c`. The
   variable the workflow passes is the one the Gradle file reads. Debug builds and
   pull requests, which have no secret, are not concerned.
-- The `android` stack ships the components check and `release-android.yml`. The app, its
+- The `android` stack ships the components check, `play-release.ts` with `play-listing.ts`, and `release-android.yml`. The app, its
   Gradle setup and `build-android` are written in the project. The release workflow expects the
   Gradle file to read `-PversionName` / `-PversionCode`, and the upload key from the environment
   (`UPLOAD_KEYSTORE`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`).
@@ -177,8 +177,25 @@ forgotten. It only reports, and sees neither a drawing nor a behaviour that diff
 - Play App Signing holds the app signing key; the upload key is generated on the machine, kept
   out of git, and reaches CI as base64 in a secret. The SHA-1 and SHA-256 of the debug, upload
   and Play signing keys go to Firebase (Google sign-in) and to the App Links `assetlinks.json`.
-- Play takes only drafts until the first release is rolled out by hand in the Console; the
-  workflow reads the repository variable `PLAY_RELEASE_STATUS` (`completed` once that is done).
-  Production is always a draft, promoted by hand.
+- **A release goes through CI alone, as on iOS.** The tag `v<version>` sends the bundle and the store
+  listing to production in one Play edit, committed once: both reach the store or neither does. Google
+  reviews, then publishes by itself. Play cannot go back to an earlier version, so the test on the
+  person's phone comes before the tag. A manual run only reaches a testing track.
+- The listing lives in `infra/play/`: `listings/<locale>/{title,short_description,full_description}.txt`,
+  `graphics/icon-512.png`, `graphics/feature-graphic-<locale>.png`, `graphics/<locale>/phone/*.png` (2 to 8, in
+  the order of their names; PNG without an alpha channel, the icon apart). `scripts/play-release.ts` sends it:
+  these texts and images replace what the Console shows. The video, the contact details, the declarations and
+  the prices stay in the Console.
+- **A release never cancels a review.** By default the Play API drops the review under way when an edit is
+  committed, a build for a testing track included: `play-release.ts` commits with `ERROR_IF_IN_REVIEW` and fails
+  instead. A `v*` tag sends nothing when Google already has the version, so it can be posted again for the
+  other store; `android-v*` sends it again, after a refusal. `r0adkll/upload-google-play` can do neither: never use it.
+- The account of the workflow has, on this app alone, the rights to release to production, to release to
+  testing tracks and to manage the store presence. Only a job of the GitHub environment `google-play` signs in
+  as it, and that environment is open to `main` and the release tags alone. Whoever can push a `v*` tag can
+  release.
+- The first release of an app is sent by hand in the Console, and Play takes only drafts until it is on
+  sale. The repository variable `PLAY_RELEASE_STATUS` is then set to `completed`; a tag is
+  refused before.
 - Subscriptions go through Play Billing; the server verifies a purchase token with the Play
   Developer API and records which store sold the entitlement, shared with iOS.

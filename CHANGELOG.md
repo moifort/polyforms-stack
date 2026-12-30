@@ -26,6 +26,9 @@ on production, a nightly suite had come to read more than all the readers togeth
 - `rules/00-collaboration.md` (« Rapport »): the word asks where the work stands and what is left to do, nothing else.
 - `templates/android/.github/workflows/release-android.yml`: the release sends its R8 mapping to Sentry under an id
   the bundle carries, so an Android crash reads with the source's names instead of `a.b.c`.
+- `templates/android/scripts/play-release.ts` and `play-listing.ts`: the bundle, its mapping, its notes and the store
+  listing of `infra/play/` go to Google Play in one edit. It replaces the `r0adkll/upload-google-play` action, which
+  cancelled a review under way each time it sent a build.
 
 ### Changed
 - `routines/e2e-nightly.md`: the journeys, the monkey and the deletion are local; production sees one account
@@ -37,6 +40,9 @@ on production, a nightly suite had come to read more than all the readers togeth
 - `rules/05-release.md`, `rules/14-infra.md` and `rules/15-tooling.md` point to the local stack.
 - `rules/11-ops.md`: an Android app has its own Sentry project, `<app>-android`. A nightly brief that lists its
   projects by hand names it too.
+- `templates/android/.github/workflows/release-android.yml`, `rules/05-release.md`, `rules/12-ci.md` and
+  `rules/19-android.md`: the tag `v<version>` releases Android to production, as it does iOS. It used to stop at the
+  internal track, and the rest was done by hand in Play Console. A manual run no longer offers production.
 
 ### Fixed
 - `templates/backend/server/system/firebase.ts`: the Firestore client no longer uses REST with the emulator, where it
@@ -50,6 +56,8 @@ on production, a nightly suite had come to read more than all the readers togeth
 - `e2e-local-stack` (**review**, iOS, Android): the runners, the e2e build, the seed and the instructions. Nothing
   changes for the readers.
 - `android-crash-names` (**review**, Android): three small edits and one Sentry project.
+- `android-release-through-ci` (**review**, Android): the listing in the repository, the workflow, and two rights for
+  its account in Play Console, which only the person can grant.
 
 ## 1.19.0 (2026.12.30)
 
