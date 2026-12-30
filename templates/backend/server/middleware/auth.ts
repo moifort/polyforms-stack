@@ -1,5 +1,6 @@
 import { createError, defineEventHandler, getHeader } from 'h3'
 import { UserId } from '~/domain/shared/primitives'
+import { type ReaderRefusal, readerRefusalOf } from '~/system/auth/firebase-id-token'
 import { admitAdminCaller } from '~/system/auth/google-id-token'
 import { config } from '~/system/config'
 import * as firebase from '~/system/firebase'
@@ -7,6 +8,13 @@ import { createLogger } from '~/system/logger'
 import { warmApollo } from '~/utils/apollo'
 
 const logger = createLogger('auth')
+
+/** One line per refusal, with its reason alone: never the token, the account nor the
+ *  library's message, which may quote a claim. */
+const refuseReader = (reason: ReaderRefusal, statusMessage: string) => {
+  logger.info('reader refused', { reason })
+  return createError({ statusCode: 401, statusMessage })
+}
 
 export default defineEventHandler(async (event) => {
   const path = event.path ?? ''
@@ -58,7 +66,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const token = auth?.startsWith('Bearer ') ? auth.slice(7) : null
-  if (!token) throw createError({ statusCode: 401, statusMessage: 'Missing bearer token' })
+  if (!token) throw refuseReader('missing-token', 'Missing bearer token')
 
   // Overlap the GraphQL schema and Apollo's startup with Firebase Auth's certificate fetch.
   if (path === '/graphql' || path.startsWith('/graphql?')) warmApollo()
@@ -71,8 +79,8 @@ export default defineEventHandler(async (event) => {
   try {
     const decoded = await getAuth().verifyIdToken(token)
     event.context.userId = UserId(decoded.uid)
-  } catch {
-    throw createError({ statusCode: 401, statusMessage: 'Invalid token' })
+  } catch (error) {
+    throw refuseReader(readerRefusalOf(error), 'Invalid token')
   }
 })
 

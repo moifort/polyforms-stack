@@ -12,6 +12,7 @@ The rules in `rules/` apply to work on this repository too.
 | Try the CLI on a scratch project | `bun bin/stack.ts init --stacks backend,ios` in an empty folder |
 | Witness project (generate, install this checkout, run its preflight) | `bun run witness` |
 | Dependencies of the templates behind npm (read only) | `bun run templates:updates` |
+| May `origin/main` be published | `bun scripts/publishable.ts` |
 | Cut a version | `bun run release <x.y.z>`, then `git push origin main v<x.y.z>` |
 
 ## A version
@@ -30,6 +31,10 @@ must do, each migration with its risk, or "nothing to do"). Only the parts with 
   morning, once `main` is green, the first section of the changelog above the published version,
   with the unpublished ones below it. A session writes its section and merges, it never cuts the
   version itself. A major version waits for the owner.
+- `bun scripts/publishable.ts` says whether `origin/main` may be published: every workflow its push starts
+  is green on that commit. One exception: a check cancelled on `main` without a single step run, because no
+  runner took it, counts by the green run of a pull request on the same git tree, and the report names both
+  runs. Another tree, a step that ran or a missing run still holds the version.
 - Semver: patch for a fix or a rewording, minor for a new rule, template or migration, major
   for a change to the CLI, `stack.config.json` or the package layout.
 
