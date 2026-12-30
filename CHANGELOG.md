@@ -57,7 +57,9 @@ on production, a nightly suite had come to read more than all the readers togeth
   changes for the readers.
 - `android-crash-names` (**review**, Android): three small edits and one Sentry project.
 - `android-release-through-ci` (**review**, Android): the listing in the repository, the workflow, and two rights for
-  its account in Play Console, which only the person can grant.
+  its account in Play Console, which only the person can grant. The account's key moves into the GitHub environment
+  `google-play`, open to `main` and the release tags alone.
+- Upgrade check templates/android/.github/workflows/release-android.yml — android-release-through-ci
 
 ## 1.19.0 (2026.12.30)
 

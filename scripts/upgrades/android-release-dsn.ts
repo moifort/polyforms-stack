@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { migrate } from '../../migrations/1.16.0/android-release-dsn'
 import { appliedTwice, shipped, withProject } from './old-project'
 
@@ -10,10 +9,8 @@ const old = shipped('v1.10.0', `android/${path}`).replace(
   'timeout-minutes: 45',
   'timeout-minutes: 50',
 )
-const today = readFileSync(`templates/android/${path}`, 'utf8').replace(
-  /\{\{[A-Z_]+\}\}/g,
-  'sample',
-)
+// What this version shipped: a later one changes the workflow through its own migration.
+const today = shipped('v1.16.0', `android/${path}`)
 withProject({ [path]: old, [gradle]: reads('SENTRY_DSN') }, ({ root, read }) => {
   const upgraded = appliedTwice(migrate, root, read, path)
   assert.equal(upgraded, today.replace('timeout-minutes: 45', 'timeout-minutes: 50'))
