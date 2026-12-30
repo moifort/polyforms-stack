@@ -23,6 +23,7 @@ on production, a nightly suite had come to read more than all the readers togeth
   asks the server every query of the apps before the first journey.
 - `rules/09-backend.md` (End-to-end tests run on a local stack): the two parts, how one build chooses its server,
   how a screen is seeded, and what proves the move.
+- `rules/00-collaboration.md` (« Rapport »): the word asks where the work stands and what is left to do, nothing else.
 
 ### Changed
 - `routines/e2e-nightly.md`: the journeys, the monkey and the deletion are local; production sees one account
