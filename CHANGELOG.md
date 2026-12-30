@@ -39,6 +39,9 @@ on production, a nightly suite had come to read more than all the readers togeth
 
 ### Upgrade
 - Run `bunx stack sync`, then update the scheduled task of `e2e-nightly` from the rendered file.
+- Routine routines/e2e-nightly.md: 40 minutes at most for the Android run to a green night and half as long again,
+  measured on the project (24 minutes green on the first one, the start of the stack included); the iOS run
+  no longer waits up to 90 minutes for the phone, to no wait at all. Set the timeout wherever it is written.
 - `e2e-local-stack` (**review**, iOS, Android): the runners, the e2e build, the seed and the instructions. Nothing
   changes for the readers.
 
