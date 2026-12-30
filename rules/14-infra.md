@@ -25,8 +25,8 @@ Every app has a second GCP project, `<app>-staging-polyforms`, provisioned by th
 (a workspace, same files, smaller quotas), scale to zero so it costs nothing idle. It is the
 production-like environment where anything is proven before production: a pull request labelled
 `staging` (every major dependency bump, every stack upgrade, anything touching infrastructure) is
-deployed there by the Deploy workflow; the end-to-end scenarios and any test that needs a real
-stack run against it; a seeded dataset and its own Sentry environment; the app points at it
+deployed there by the Deploy workflow; any test that needs a deployed server runs against it, the
+end-to-end journeys keeping their local stack; a seeded dataset and its own Sentry environment; the app points at it
 through its server-URL override. Nothing in staging is ever production data.
 
 It exists from the moment an app has real users to protect, and in any case before the first

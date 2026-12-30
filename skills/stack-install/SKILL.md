@@ -26,7 +26,7 @@ What each stack brings today. Every project gets the process rules (`00` to `06`
 | `site` | `17` | None | None |
 | `paid` | None | None | None |
 | `admin` | None | None | None |
-| `e2e` | None | `e2e-nightly` | None |
+| `e2e` | None | `e2e-nightly` | The local stack: `scripts/e2e.sh` (emulators, server), its seed and the check of the seed |
 
 `paid` and `admin` select nothing yet: they state what the project has. Rules `05` and `15` also read
 `e2e` for the end-to-end gate and its tools.

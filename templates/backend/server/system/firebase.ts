@@ -26,7 +26,9 @@ export const ensureFirebase = (): Promise<Firestore> => {
     ]).then(([appMod, firestoreMod]) => {
       if (appMod.getApps().length === 0) {
         appMod.initializeApp()
-        firestoreMod.getFirestore().settings({ preferRest: true })
+        // Over REST the client asks for real credentials, which the emulator's stack has none of.
+        if (!process.env.FIRESTORE_EMULATOR_HOST)
+          firestoreMod.getFirestore().settings({ preferRest: true })
       }
       const instance = firestoreMod.getFirestore()
       // The client exports `AggregateQuery` as a type only; its class is taken from

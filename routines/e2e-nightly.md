@@ -14,7 +14,7 @@ language.
 
 **A project without the `android` stack runs the iOS side alone.** It reads
 [its section](#the-ios-side-projects-with-the-ios-stack-and-a-mac-left-on), whose task is then the
-only one and waits for no phone lock, then "Test accounts", "What the flows may cost", "Clean
+only one and waits for no phone lock, then "Two parts", "Two readers", "What the flows may cost", "Clean
 production", "One failure counts once", "The cleanup has its own verdict", the QA step and the
 report. What names the phone, adb, the APK, the monkey or the Android catch-up does not apply, its
 trigger included: the cadence is the fallback time.
@@ -55,25 +55,26 @@ trigger included: the cadence is the fallback time.
     each read and each touch. Another app: it brings the test app back, and nothing of the other is
     returned; the other still in front, the flow fails. Its test plays both;
   - the standard Maestro CLI has no such guard: a project that runs it alone says so in the report.
-- **Test accounts, against production.** Two test Google accounts, both on the phone (added
-  once by the person, who types their passwords; the routine never does). **B is permanent**
-  and holds a one-time copy of a real reader's library (a dry-run-first script with the
-  person's own gcloud session; never connections, friendships, subscriptions or AI-made
-  content). **A lives one night**: B shares an invitation, A signs up from nothing and pastes
-  it, every journey runs on A, A looks at B's shelves, then A is deleted from the app, so
-  sign-up and deletion are tested too. Switching account is a tap in Google's account picker.
-  Since A comes back under a new uid, the server knows the test accounts by **sign-in email**
-  (`TEST_USER_EMAILS`): Premium from their first request, left out of the admin metrics and of
-  the daily-health activity. Both stay out of the scheduled passes, B included: a pass over the
-  subscribers would pay for them ([09-backend](../rules/09-backend.md#end-to-end-tests-pay-nothing)). A journey that
-  needs recommendations on B's shelves gets fixed ones.
-- **What the flows may cost.** Nothing, the first night included: the server refuses every paid call of a
-  test account at one point, and answers a fixed content where a journey needs one
-  ([09-backend](../rules/09-backend.md#end-to-end-tests-pay-nothing)). Until the project has that refusal, a flow
-  opens no path that leads to a paid call, and the report says it is missing. Whatever the server refuses, a
-  flow opens a page made for everyone (an announced volume, a person) on one fixed entry, never "the
-  first" of a list that moves, and nothing the test does may write to a shared catalogue. A flow added
-  says in its commit which paid steps it goes by, and that none is called.
+- **Two parts, and only one of them reaches production**
+  ([09-backend](../rules/09-backend.md#end-to-end-tests-run-on-a-local-stack)):
+  - **local**: every journey, the monkey and the deletion of A, against the emulators and the server that
+    `scripts/e2e.sh` starts from the run's own checkout. The phone reaches them through the cable
+    (`adb reverse`);
+  - **production**: one short journey, `smoke-prod`, from the creation of A to its deletion, by the real
+    sign-in: no friend, no invitation, no paid step, 180 seconds at most, enforced by the script. It
+    plays even when the local part is red: the two verdicts answer two questions.
+  The report gives each its verdict. A project whose suite still plays on production says so, and moves it
+  first.
+- **Two readers.** Locally, A signs up from nothing and B comes from the seed with a library, both accounts of
+  the Auth emulator, switched by a link of the e2e build. A pastes B's invitation, every journey runs on A,
+  and A is deleted at the end: sign-up and deletion are tested too. In production, A alone, a test Google
+  account on the phone (added once by the person, who types its password; the routine never does). The
+  server knows it by **sign-in email** (`TEST_USER_EMAILS`), since it comes back under a new uid: left out
+  of the admin metrics, of the daily-health activity and of the scheduled passes.
+- **What the flows may cost.** Nothing: the local server has no key of a paid service and answers a fixed
+  content where a journey needs one, and the production server refuses every paid call of a test account
+  ([09-backend](../rules/09-backend.md#end-to-end-tests-pay-nothing)). A flow opens one fixed entry of the seed,
+  never "the first" of a list that moves, and names it in its header (`# seed: <text>`).
 - **What a test account cannot reach.** Test accounts are Premium by email, so a subscription
   wall or a quota gate is captured through the debug build's previews (an intent extra), on
   fixture data, and its live counterpart (the Premium sheet, restoring purchases) checked as
@@ -100,11 +101,14 @@ trigger included: the cadence is the fallback time.
   (the Maestro CLI removes it as it ends) and films nothing without `ffmpeg`, which masks the pickers.
 - **A speed or stability claim is a whole night.** A runner change is accepted after two whole green
   nights in a row, and the time cap is set from their measured duration, never from a partial run.
-- **Clean production.** The last flow deletes A, which wipes everything it created; the first
-  flow deletes whatever A a failed night left. B is never deleted.
+- **Clean production.** The short journey deletes the account it creates, and starts by deleting the one a
+  failed night left. Nothing else is written there. The local part leaves nothing: its database goes with it.
 - **A screen library.** Every journey captures each screen it opens; the run replaces one
   folder of PNGs every night (never a pile of nights), for visual and UX reviews.
-- **Monkey testing.** After the journeys, `adb shell monkey` restricted to the e2e package,
+- **The owner's audio.** On a personal phone the monkey is off unless the project's procedure says its owner agreed
+  to it after a watched run (`rules/09-backend.md`): never turn it on from this routine. A report that says « not
+  played » is not a failure.
+- **Monkey testing.** After the journeys, still on the local stack, `adb shell monkey` restricted to the e2e package,
   system keys off, camera permission revoked (no paid scan), a seed taken from the date so a
   crash replays; a crash or an ANR fails the night with its stack. Every picture it leaves in
   the gallery (a random gesture can take a system screenshot) is deleted right after it: a
@@ -135,18 +139,22 @@ Android run, as a second task of this routine (`<app>-e2e-ios`, 5:45, Opus).
   passwords are compiled in from a 600 file outside the repository, never passed as launch
   arguments. The server refuses a password sign-in for any email outside `TEST_USER_EMAILS`.
   No Release build contains the code (`#if DEBUG && E2E`).
-- **Its own throwaway reader** (`<A>+ios@…`), never Android's A: two suites deleting one account
-  break each other. B is shared, read only. The runner refuses a flow naming Android's A, and
-  the deletion flow checks the reader's profile name first.
+- **The same two parts.** The Mac starts the local stack itself (it needs a JDK and `bun`); the runner points the
+  app at it by two defaults, the server's address and the Auth emulator's, and removes them before the
+  production journey. So the two suites share no data, and neither waits for the other.
+- **Its own throwaway reader** (`<A>+ios@…`) in production, never Android's A: two suites deleting one
+  account break each other. The runner refuses a flow naming Android's A, and the deletion flow checks
+  the reader's profile name first.
 - **The Mac lets the server in with one forced command** (`ios/e2e/ssh-entry.sh` in
   `authorized_keys`: `restrict,from="<server>",command=...`, the server's own key), actions
-  `run` (a separate night clone reset to `origin/main`, then `ios/e2e/run.sh`), `results` (a
+  `run` (a separate night clone reset to `origin/main`, then **that clone's** `ios/e2e/run.sh`: the working
+  checkout, which holds the entry script alone, may be days behind and play a suite nobody has any more), `results` (a
   tar of the last run and the screens) and `status`. The Mac stays on power with `sleep 0`;
   after a reboot someone logs in once (no GUI session, no simulator: exit 2).
 - **The runner** builds once (signed locally, `CODE_SIGN_IDENTITY=-`: an unsigned simulator
   build cannot reach the keychain), takes the build slot and the simulator lock, uses the one
   existing simulator booted with DeviceHub open, and writes the same report as Android.
-- **The task** waits for Android's phone lock where there is one (`flock -w 5400`), runs, fetches the results,
+- **The task** runs, fetches the results,
   reruns the whole suite once on a failure to tell flaky from broken, then **repairs what is
   broken before it ends**: the test when the app is right, the app or the server when it is
   wrong, never a weakened assertion. It brings its `claude/e2e-<slug>` pull request to `main`
@@ -180,8 +188,9 @@ used is refused.
 ## Steps
 1. Fetch, and run the script from a detached worktree of `origin/main` (the main checkout is
    shared with other sessions), after checking that it is one and that `TMPDIR` is on the disk
-   ([16-routines](../rules/16-routines.md#rules)): `android/e2e/run.sh`, 40 minutes at most after acquiring the locks
-   (a green night takes about 25). It writes
+   ([16-routines](../rules/16-routines.md#rules)): `android/e2e/run.sh`, at most the time of a green night and half as
+   long again, after acquiring the locks (about 30 minutes for a green one, the start of the local stack
+   included). It writes
    `<data dir>/runs/latest/report.md` with `junit.xml`, `maestro.log` and the screenshots of
    every failed step. Exit 0 all green, 1 a flow failed, 2 the run could not start.
 2. Exit 2: say why in one line at the top (phone unplugged, debugging not authorised,
@@ -191,6 +200,10 @@ used is refused.
    - **the app**: the screen, what the flow expected, what is on screen, the likely commit. Repair
      the cause with a regression test; a design choice or visual work is reported instead;
    - **the server**: the API error, the request, the likely commit. Same repair;
+   - **the local stack**: no journey was played, or the text missing from the screen is missing from the seed.
+     The logs of the stack and of the server say which. Repair the script or the seed;
+   - **production**: the short journey alone is red. The likely causes are the last deploy, the sign-in or a
+     secret: said first in the report, with the last request that answered;
    - **the test**: a label renamed by a port, a timing. Fix the flow in a pull request
      `claude/e2e-<date>`, merge it once every check is green;
    - **the environment**: phone asleep, a system dialog, the network.
@@ -225,8 +238,8 @@ choice, a secret, an access, a new cost.
 ## Report
 Clear and short, in the person's language: the verdict in one line; the APK tested (commit of
 `main`, or the commit built for iOS) and whether the catch-up had finished; every scenario as a checklist with its title,
-passed, failed or flaky, with its time; the night's times (start, end, total, and each phase:
-phone and install, journeys, monkey, deletion of A), a flow or a phase that took half as long
+passed, failed or flaky, with its time; the verdict and the time of the production journey apart; the night's times (start, end, total, and each
+phase: phone and install, local stack, journeys, monkey, deletion of A, production), a flow or a phase that took half as long
 again as on the previous nights said so; for each failure what broke in one sentence, its category and its
 screenshot (sent as a file when the session can); what was fixed tonight; the flows added; the
 journeys still missing. A flow red two nights in a row is said so.

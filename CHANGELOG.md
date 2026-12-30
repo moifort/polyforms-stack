@@ -11,6 +11,40 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.20.0 (2026.12.30)
+
+The end-to-end journeys and the monkey play on a local stack, and production gets one short journey. Played
+on production, a nightly suite had come to read more than all the readers together.
+
+### New
+- `templates/e2e/`: a project with the `e2e` stack receives its local stack. `scripts/e2e.sh` starts the Firebase
+  emulators and the server, seeds them and plays the command it is given; `scripts/e2e-seed.ts` holds what the
+  journeys expect, its test checks that a journey and the seed name the same things, and `scripts/e2e-check.ts`
+  asks the server every query of the apps before the first journey.
+- `rules/09-backend.md` (End-to-end tests run on a local stack): the two parts, how one build chooses its server,
+  how a screen is seeded, and what proves the move.
+
+### Changed
+- `routines/e2e-nightly.md`: the journeys, the monkey and the deletion are local; production sees one account
+  created then deleted, in three minutes at most, with its own verdict. The iOS and Android suites share no data
+  any more and do not wait for each other. The Mac plays the night clone's runner, never the working checkout's.
+- The monkey is off by default on a personal phone: its random keys and gestures could start the owner's audio
+  player and lose their place. When it plays, it sends no random key and the shade stays closed.
+- `rules/01-workflow.md`: a suite moved to another stack is played whole before it is called done.
+- `rules/05-release.md`, `rules/14-infra.md` and `rules/15-tooling.md` point to the local stack.
+
+### Fixed
+- `templates/backend/server/system/firebase.ts`: the Firestore client no longer uses REST with the emulator, where it
+  asked for real credentials and every query failed.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled task of `e2e-nightly` from the rendered file.
+- Routine routines/e2e-nightly.md: 40 minutes at most for the Android run to a green night and half as long again,
+  measured on the project (24 minutes green on the first one, the start of the stack included); the iOS run
+  no longer waits up to 90 minutes for the phone, to no wait at all. Set the timeout wherever it is written.
+- `e2e-local-stack` (**review**, iOS, Android): the runners, the e2e build, the seed and the instructions. Nothing
+  changes for the readers.
+
 ## 1.19.0 (2026.12.30)
 
 An end-to-end test pays for nothing any more, a reader refused leaves a line, and a failure swallowed in silence

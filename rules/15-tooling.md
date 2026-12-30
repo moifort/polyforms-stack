@@ -12,7 +12,7 @@ Installed once.
 | `gcloud` | `brew install --cask google-cloud-sdk` | Production reads through the observer configuration |
 | Terraform | `brew install terraform` | The bootstrap and local plans |
 | `apollo-ios-cli` | Bundled in the app's Swift package checkout, never a global install | GraphQL codegen for the app |
-| JDK and Firebase CLI | Only with the `e2e` stack | The emulators |
+| JDK 21 or later | `brew install openjdk`, only with the `e2e` stack | The emulators; `scripts/e2e.sh` fetches the Firebase CLI itself, at a fixed version |
 
 ## Runtime
 
