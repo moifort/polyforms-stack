@@ -10,8 +10,8 @@ when asked. The [critical look](#a-critical-look-at-the-end) is not a recap: it 
 
 ## « Rapport »: where it stands
 
-When the person says « rapport » (or « report »), alone or in a sentence, they want two things about the work
-of the conversation, and nothing else:
+When the person asks for a « rapport » (or « report ») without naming a subject (« a bug report » is another
+request), they want two things about the work of the conversation, and nothing else:
 
 1. **Where it stands**: what is finished, what is running and what is blocked, each with its real state, checked at that
    moment and not remembered.
