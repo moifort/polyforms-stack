@@ -192,5 +192,6 @@ New user feedback first: bugs fixed, then requests to validate, with the questio
 Nothing found and nothing fixed: one line, with what proves events still arrive (step 2.5), the fixes not
 on sale yet, and any access problem. Otherwise per project: issues
 examined, fixed (short id, root cause in one sentence, pull request, CI and `main` status, merged,
-resolved), fixed and not on sale yet (step 1b, one line each), ignored until the next occurrence (reason), waiting for the person (pull requests no
-check builds), skipped (reason), to investigate (leads). Access problems at the end.
+resolved), fixed and not on sale yet (step 1b, one line each), ignored until the next occurrence
+(reason), waiting for the person (pull requests no check builds), skipped (reason), to investigate
+(leads). Access problems at the end.

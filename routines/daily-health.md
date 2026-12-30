@@ -183,7 +183,8 @@ deprecations). One that missed two cadences is a finding at the top of the repor
 ## 5. Report (short)
 One-line verdict first (all fine / fixed / action needed from you). Then Costs (yesterday's total
 and per service versus the 7-day average), Performance (p50, p95, 5xx, instances), Activity
-(the two tables below, then the trend in one line), Data (each check: today, yesterday, of which in 48 h, and the cause of any rise), Monitoring
+(the two tables below, then the trend in one line), Data (each check: today, yesterday, of which in
+48 h, and the cause of any rise), Monitoring
 (CI, Deploy, and a table of every scheduler job: schedule, state, last run, status, runs over 8
 days). Then "Fixed" (hashes, CI result per workflow) and "To decide".
 
