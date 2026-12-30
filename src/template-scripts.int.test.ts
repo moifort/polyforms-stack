@@ -1007,3 +1007,45 @@ exec ${real} "$@"
     expect(pushed()).toBe(before)
   })
 })
+
+describe('the local end-to-end stack', () => {
+  const inner = async (env: Record<string, string>) => {
+    await install('e2e', 'e2e.sh')
+    // A JDK that answers, so that the script goes on to what is tested.
+    await write('bin/java', '#!/bin/sh\nexit 0\n')
+    await chmod(join(project, 'bin/java'), 0o755)
+    return run(['bash', 'scripts/e2e.sh', '--inner'], {
+      PATH: `${join(project, 'bin')}:${process.env.PATH}`,
+      E2E_COMMAND: 'true',
+      ...env,
+    })
+  }
+  test.each([
+    ['FIRESTORE_EMULATOR_HOST', { FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099' }],
+    ['FIREBASE_AUTH_EMULATOR_HOST', { FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080' }],
+  ] as [string, Record<string, string>][])(
+    'never starts a server without %s',
+    async (name, env) => {
+      const { code, output } = await inner(env)
+      expect(code).not.toBe(0)
+      expect(output).toContain(`${name} is unset`)
+    },
+  )
+
+  const seeded = async (flow: string) => {
+    await install('e2e', 'e2e-seed.unit.test.ts')
+    await write('scripts/e2e-seed.ts', "const title = 'The Announced Volume'\n")
+    await write('android/e2e/flows/10-news.yaml', flow)
+    return run(['bun', 'test', 'scripts/e2e-seed.unit.test.ts'])
+  }
+  test('a journey and the seed name the same thing', async () => {
+    const flow = '# seed: The Announced Volume\nappId: a\n---\n- tapOn: "The Announced Volume.*"\n'
+    expect((await seeded(flow)).code).toBe(0)
+  })
+  test.each([
+    ['the seed lacks', '# seed: Another Volume\nappId: a\n---\n- tapOn: "Another Volume"\n'],
+    ['no step looks for', '# seed: The Announced Volume\nappId: a\n---\n- tapOn: "Accueil"\n'],
+  ])('refuses a text %s', async (_, flow) => {
+    expect((await seeded(flow)).code).toBe(1)
+  })
+})

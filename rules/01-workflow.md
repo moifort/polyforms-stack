@@ -51,7 +51,8 @@ The end-to-end suites (`scripts/e2e.sh`, `ios/e2e/`, `android/e2e/`) never run i
 neither to verify a task nor before a push: they run every night, and they hold the simulator for
 ten minutes while the push and the install wait. A scenario added or changed with a task is
 compiled, not played; the report says so, and the night's run proves it. The person asking for a
-run is the only exception.
+run is the only exception, with one more: a suite moved to another stack or another runner is played whole
+before it is called done ([09-backend.md](09-backend.md#end-to-end-tests-run-on-a-local-stack)).
 
 ## Fixing a bug: look for it elsewhere
 

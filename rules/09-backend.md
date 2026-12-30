@@ -238,9 +238,60 @@ Deploy workflow mints a token through the IAM Credentials API. A static bearer i
 is readable by every viewer of the project: never one. A dev server sets neither variable, so its
 admin routes refuse everybody.
 
+## End-to-end tests run on a local stack
+
+**Every journey, and the monkey, plays against a server and a database started for the run**, on the machine
+that drives the phone or the simulator: the Firebase Auth and Firestore emulators, the Nitro dev server, a
+seed. **Production gets one short journey**, from the creation of an account to its deletion: no friend, no
+shared space, no paid step, three minutes at most, enforced by the script. The first proves the product; the
+second proves that what is deployed answers. A whole suite on production costs more reads than all the
+readers together, and dirties what they share.
+
+- The `e2e` stack ships it: `scripts/e2e.sh` starts and seeds the stack, then plays the command in
+  `E2E_COMMAND`; `scripts/e2e-seed.ts` holds what the journeys expect to find.
+- **It cannot reach production**: the server and the seed refuse to start without both emulator hosts. The
+  key of each paid service is blank there, and the journey that needs an answer gets a fixed one.
+- **The project id.** An Android e2e build uses `demo-<app>`, which the emulators never take for a real
+  project. An iOS build signs in under the project of its `GoogleService-Info.plist`, so the emulators take
+  that name: a token names its project, and the server refuses another's.
+- **One build, two targets.** The e2e build chooses its server when it starts, from a mark the runner leaves
+  in the app's own data (a file on Android, a default on iOS), so that a relaunch, a link or a stray gesture
+  never sends it to production. On Android the manifest of that build removes `FirebaseInitProvider`, which
+  would open the real project before the application chooses, and allows clear text to `127.0.0.1` alone.
+  The phone reaches the stack through the cable (`adb reverse`, ports 3000 and 9099).
+- **Signing in** goes through the Auth emulator, by a link or an argument compiled in that build alone, and
+  does nothing outside the local target. Only the short production journey opens the real sign-in.
+- **The seed and the journeys name the same things.** A flow writes `# seed: <text>` for each text it
+  expects from the seed, checked on both sides by a unit test. A date that must stay recent or to come is
+  counted from today: a fixed one turns red with the new year.
+- **The seed is checked before a journey plays.** Its documents are typed against what the server stores
+  (`satisfies Seeded<…>`), and `scripts/e2e-check.ts` asks the running server every query of the apps that
+  takes no argument: one missing field breaks a whole screen, and thirty journeys with it.
+- **A screen is seeded where it reads.** Follow its query to the collection before writing a document: a title
+  in the catalogue shows nothing on a list drawn from another collection.
+- **What production paid for once is seeded.** A journey that opened a page without a call found there what an
+  earlier visit had generated and kept. On an empty base the same page asks the model, which is refused or
+  answers its fixed example: a button is missing, or the text of another item shows. List the pages a journey
+  opens, and seed the kept answer of each.
+- **The account that signs up exists, with its name and no profile**, as a Google account does before the first
+  launch. Created by the app at sign-in, it gets its name after the onboarding has read it.
+- **A stop is immediate.** The runner starts the local stack in a process group of its own, waits for it, and ends
+  it on a signal: the cable pulled, a person taking the phone back. As a foreground child it goes on playing,
+  the monkey included, on a phone whose settings are no longer guarded.
+- **The phone belongs to somebody.** Random keys include « play », which Android hands to the last player used,
+  and random gestures reach the shade, the home screen and their players: an audiobook starts and its place is
+  lost. The monkey sends no random key (`--pct-anyevent 0`), the shade is closed for the whole run whatever Do
+  Not Disturb the owner has on, and on a personal phone the monkey plays only when asked, after a run watched
+  with the owner showed that nothing starts.
+- **It is proven by a whole run.** The stack booting and one query answering prove neither the seed nor the
+  journeys: a suite moved to it is delivered on its first whole green run.
+- Allow three minutes for the server to answer on a small ARM machine, and keep the emulators' temporary
+  files (`TMPDIR`) on the disk where `/tmp` is a memory disk.
+
 ## End-to-end tests pay nothing
 
-For a project whose test accounts (`TEST_USER_EMAILS`) run on a real server: **no paid call, to a model or
+For a project whose test accounts (`TEST_USER_EMAILS`) reach a real server, by the short production journey
+or by a suite not moved to the local stack yet: **no paid call, to a model or
 to any other billed service, leaves during an end-to-end test**, scheduled passes included.
 
 - **One refusal, where the paid call leaves**: the client of the paid service, or the counter every paid
