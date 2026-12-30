@@ -8,6 +8,18 @@ Lead with the result and what blocks. No "what I built" section, no closing reca
 the context: the person follows the work as it happens and knows their repository. Details come
 when asked. The [critical look](#a-critical-look-at-the-end) is not a recap: it stays.
 
+## « Rapport »: where it stands
+
+When the person says « rapport » (or « report »), alone or in a sentence, they want two things about the work
+of the conversation, and nothing else:
+
+1. **Where it stands**: what is finished, what is running and what is blocked, each with its real state, checked at that
+   moment and not remembered.
+2. **What is left to do**: by the agent, then by the person, in order. « Nothing » when there is nothing.
+
+A few lines or a short table, in plain words, without the story of how it got there. It is a status, never a
+document to write or a file to produce, and the work in progress goes on after it.
+
 ## Critical review before execution
 
 Every proposed design or architecture choice gets a review as a senior infrastructure engineer
