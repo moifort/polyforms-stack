@@ -90,7 +90,7 @@ at most 255 s); changing one changes the other.
 
 ## Monitoring and Sentry
 
-One Sentry project per side (`<app>-node`, `<app>-ios`), org `polyforms`. Triage of an issue:
+One Sentry project per side (`<app>-node`, `<app>-ios`, `<app>-android`), org `polyforms`. Triage of an issue:
 
 1. Load the token from the local environment, never print or commit it.
 2. Read the issue and its latest event through the API.

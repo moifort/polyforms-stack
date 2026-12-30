@@ -24,6 +24,8 @@ on production, a nightly suite had come to read more than all the readers togeth
 - `rules/09-backend.md` (End-to-end tests run on a local stack): the two parts, how one build chooses its server,
   how a screen is seeded, and what proves the move.
 - `rules/00-collaboration.md` (« Rapport »): the word asks where the work stands and what is left to do, nothing else.
+- `templates/android/.github/workflows/release-android.yml`: the release sends its R8 mapping to Sentry under an id
+  the bundle carries, so an Android crash reads with the source's names instead of `a.b.c`.
 
 ### Changed
 - `routines/e2e-nightly.md`: the journeys, the monkey and the deletion are local; production sees one account
@@ -33,6 +35,8 @@ on production, a nightly suite had come to read more than all the readers togeth
   player and lose their place. When it plays, it sends no random key and the shade stays closed.
 - `rules/01-workflow.md`: a suite moved to another stack is played whole before it is called done.
 - `rules/05-release.md`, `rules/14-infra.md` and `rules/15-tooling.md` point to the local stack.
+- `rules/11-ops.md`: an Android app has its own Sentry project, `<app>-android`. A nightly brief that lists its
+  projects by hand names it too.
 
 ### Fixed
 - `templates/backend/server/system/firebase.ts`: the Firestore client no longer uses REST with the emulator, where it
@@ -45,6 +49,7 @@ on production, a nightly suite had come to read more than all the readers togeth
   no longer waits up to 90 minutes for the phone, to no wait at all. Set the timeout wherever it is written.
 - `e2e-local-stack` (**review**, iOS, Android): the runners, the e2e build, the seed and the instructions. Nothing
   changes for the readers.
+- `android-crash-names` (**review**, Android): three small edits and one Sentry project.
 
 ## 1.19.0 (2026.12.30)
 

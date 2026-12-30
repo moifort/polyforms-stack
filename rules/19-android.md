@@ -148,7 +148,9 @@ forgotten. It only reports, and sees neither a drawing nor a behaviour that diff
   (components check, Android Lint, unit tests, debug build); `release-android` on the release
   tag `v<version>`, to Play's internal track, runs the same lint and tests first. It refuses a release
   whose Sentry DSN is unset, as iOS does: the app falls back on an empty one and would report nothing
-  without a word. The variable the workflow passes is the one the Gradle file reads. Debug builds and
+  without a word. It also sends the R8 mapping to the Sentry project `<app>-android`, under an id the
+  bundle carries in its manifest (`io.sentry.proguard-uuid`): without it a crash reads as `a.b.c`. The
+  variable the workflow passes is the one the Gradle file reads. Debug builds and
   pull requests, which have no secret, are not concerned.
 - The `android` stack ships the components check and `release-android.yml`. The app, its
   Gradle setup and `build-android` are written in the project. The release workflow expects the
