@@ -11,6 +11,52 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.19.0 (2026.12.30)
+
+An end-to-end test pays for nothing any more, a reader refused leaves a line, and a failure swallowed in silence
+no longer passes CI.
+
+### New
+- `rules/09-backend.md` (End-to-end tests pay nothing): one refusal where the paid call leaves, a fixed content for the
+  journeys, test accounts kept out of the scheduled passes, nothing refused remembered as absent.
+- `templates/backend/scripts/check-rules.ts`: `swallowed-failure` refuses a `.catch` with an empty body under
+  `server/`, unless `// ignored: <why>` says why.
+- `templates/backend/server/middleware/auth.ts`: one `info` line per reader refused, with its reason alone. A token
+  that has expired, a forged one and Google's keys that could not be downloaded looked the same. The answer
+  stays 401.
+- `templates/android/scripts/check-android-components.ts`: an SF Symbol the code names and no table translates is
+  refused, instead of an empty circle on the screen.
+- `routines/dependency-upgrade.md` and `rules/11-ops.md`: `bun audit` completes the Dependabot alerts, which see only
+  the direct dependencies, and a flaw in an indirect one is fixed by `bun update <package>` within its range.
+- `routines/sentry-autofix.md`: a fix not on sale yet is followed until it is, with thresholds, and a night without
+  errors is proven by the events that still arrive.
+
+### Changed
+- `templates/backend/.github/workflows/deploy.yml`: no more layer cache in the registry. It only sent the base layers
+  back to the runner, billed at each deploy.
+- `routines/e2e-nightly.md`: the permanent test account leaves the scheduled passes, no flow leads to a paid call, and
+  a run never reads nor touches the owner's app on the same phone.
+- `routines/daily-health.md`: two activity tables in every report, the accounts and the use per day.
+- `routines/data-catch-up.md`: how many works a search takes depends on the tool, one for Claude, ten for Gemini.
+
+### Fixed
+- `templates/backend/server/utils/user-documents.ts`: a whole collection read while a batch was being filled was kept
+  for the request, and gave the old value back after the commit.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled tasks of `daily-health`, `data-catch-up`, `dependency-upgrade`,
+  `e2e-nightly` and `sentry-autofix` from the rendered files.
+- Upgrade check templates/backend/.github/workflows/deploy.yml — registry-cache-removed
+- `registry-cache-removed` (**review**, backend): two lines of Deploy. Its merge applies Terraform once.
+- `swallowed-failures` (**review**, backend): one check, then each empty catch logged or explained.
+- `reader-refusal-logged` (**review**, backend): the authentication middleware and its tests. No answer changes.
+- `batch-whole-read` (**review**, backend): one function and its tests. A read budget may move.
+- `android-symbols` (**review**, Android): one script, then the icons it finds missing.
+- `e2e-no-paid-call` (**review**, backend): the projects whose test accounts use a real server. A real reader is never
+  refused.
+- `e2e-own-app` (**review**, Android): the projects whose test phone holds the owner's app too.
+- `health-activity-tables` (**review**, backend): the projects with a health guide of their own.
+
 ## 1.18.0 (2026.12.29)
 
 The iOS build cache stops growing, CI proves the exported schema is the one of the code, and Sentry no longer

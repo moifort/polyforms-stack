@@ -63,6 +63,97 @@ describe('rules:check on outgoing calls', () => {
   })
 })
 
+describe('rules:check on swallowed failures', () => {
+  const check = async (code: string, path = 'server/domain/scan/index.ts') => {
+    await install('backend', 'check-rules.ts')
+    await write(path, code)
+    return run(['bun', 'scripts/check-rules.ts', 'swallowed-failure'])
+  }
+  test.each([
+    'repository.save(scan).catch(() => {})',
+    'await repository\n  .save(scan)\n  .catch((error) => {\n  })',
+    'save(scan).catch(async _ => { /* later */ })',
+    'save(scan).catch(() => {\n  // nothing to do\n})',
+    // The reason of one is not the reason of the next.
+    '// ignored: warms a cache\nwarm().catch(() => {})\nsave(scan).catch(() => {})',
+  ])('refuses %j', async (code) => {
+    const { code: exit, output } = await check(code)
+    expect(exit).toBe(1)
+    expect(output).toContain('1 line(s) break a rule')
+  })
+  test.each([
+    "save(scan).catch((error) => logger.warn('scan not kept', { error }))",
+    "save(scan).catch((error) => {\n  logger.warn('scan not kept', { error })\n})",
+    'const found = await read(id).catch(() => undefined)',
+    'const found = await read(id).catch(() => ({}))',
+    '// ignored: warms a cache, the next request reads for itself\nvoid warm().catch(() => {})',
+    'void warm().catch(() => {\n  // ignored: the next request reads for itself\n})',
+    '// save(scan).catch(() => {}) is what this replaces',
+  ])('accepts %j', async (code) => {
+    expect((await check(code)).output).toBe('rules hold\n')
+  })
+  test('leaves the tests alone', async () => {
+    const code = 'save(scan).catch(() => {})'
+    expect((await check(code, 'server/domain/scan/index.int.test.ts')).code).toBe(0)
+  })
+})
+
+describe('the Android symbols', () => {
+  const app = 'android/app/src/main/java/app/sample'
+  const table = (...names: string[]) =>
+    `fun iconOf(name: String) = when (name) {\n${names.join('\n')}\n  else -> Icons.Outlined.Circle\n}\n`
+  const check = async (code: string, ...entries: string[]) => {
+    await install('android', 'check-android-components.ts')
+    if (entries.length > 0) await write(`${app}/shared/Symbols.kt`, table(...entries))
+    await write(`${app}/features/home/HomeScreen.kt`, code)
+    return run(['bun', 'scripts/check-android-components.ts'])
+  }
+  const moon = '  "moon",\n  "moon.fill" -> Icons.Filled.DarkMode'
+
+  test.each([
+    ['text.alignleft', 'Row("Synopsis", "text.alignleft")'],
+    ['book', 'Symbol("book")'],
+    ['book', 'Symbol(\n  name = "book",\n)'],
+    ['flame', 'Label(text, systemImage = "flame")'],
+  ])('names %s and its file when no table has it', async (name, code) => {
+    const { code: exit, output } = await check(`// one\n${code}\n`, moon)
+    expect(exit).toBe(1)
+    expect(output).toMatch(
+      new RegExp(`home/HomeScreen\\.kt:[23]: the symbol "${name}" has no Android icon`),
+    )
+    expect(output).toContain('1 rule(s) broken')
+  })
+  test('an entry taken out of the table fails, in one of two tables too', async () => {
+    const code = 'Symbol("moon")\nRow("Dark", "moon.fill")\nRow("Wine", "wineglass.fill")\n'
+    const wine = `val wines = mapOf("wineglass.fill" to Icons.Filled.WineBar)\n`
+    await write(`${app}/shared/SampleSymbols.kt`, wine)
+    const whole = await check(code, moon)
+    expect(whole.output).toContain('3 symbols in 2 table(s), none missing')
+    expect(whole.code).toBe(0)
+    await rm(join(project, app, 'shared/SampleSymbols.kt'))
+    expect((await check(code, moon)).output).toContain('"wineglass.fill" has no Android icon')
+  })
+  test.each([
+    'val store = "amazon.fr"',
+    'val file = "strings.json"',
+    'val name = "com.android.vending"',
+    'val address = "127.0.0.1"',
+    'val key = "reader.theme" // not a symbol',
+    '// Row("Old", "text.alignleft")',
+    'Row(title, "book.$state")',
+    'val title = "Moon. Sun."',
+  ])('accepts %j', async (code) => {
+    const { code: exit, output } = await check(`${code}\n`, moon)
+    expect(output).toContain('A name built at run time is not seen')
+    expect(exit).toBe(0)
+  })
+  test('skips a project without a table', async () => {
+    const { code, output } = await check('Symbol("book")\n')
+    expect(output).toContain('the symbols are not checked')
+    expect(code).toBe(0)
+  })
+})
+
 describe('ios:components on waiting loops', () => {
   const check = async (loop: string) => {
     await install('ios', 'check-ios-components.ts')

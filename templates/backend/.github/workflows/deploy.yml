@@ -179,8 +179,9 @@ jobs:
         id: bun-version
         run: echo "version=$(tr -d '[:space:]' < .bun-version)" >> "$GITHUB_OUTPUT"
 
-      # Production runs the Bun the tests ran on. node_modules sits in its own layer,
-      # cached in the registry, so a routine deploy pushes only the bundle.
+      # Production runs the Bun the tests ran on. No layer cache: the bundle and its
+      # compilation are new at each deploy, so a cache in the registry would only send the
+      # base layers back to the runner, and that traffic out of the region is billed.
       - name: Build and push the server image
         id: docker
         uses: docker/build-push-action@v6
@@ -190,8 +191,6 @@ jobs:
           build-args: BUN_VERSION=${{ steps.bun-version.outputs.version }}
           push: true
           tags: europe-west3-docker.pkg.dev/${{ env.PROJECT_ID }}/gcf-artifacts/{{APP_SLUG}}-server:${{ github.sha }}
-          cache-from: type=registry,ref=europe-west3-docker.pkg.dev/${{ env.PROJECT_ID }}/gcf-artifacts/{{APP_SLUG}}-server-cache:latest
-          cache-to: type=registry,ref=europe-west3-docker.pkg.dev/${{ env.PROJECT_ID }}/gcf-artifacts/{{APP_SLUG}}-server-cache:latest,mode=max
 
       # Compared with what production holds, the last successful Deploy, not with the push
       # before this one: that one may have been cancelled or have failed, and its index or
