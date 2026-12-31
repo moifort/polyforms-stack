@@ -27,7 +27,7 @@ An app already on sale can be released every two weeks by a routine, notes inclu
 
 ### Upgrade
 - Run `bunx stack sync`.
-- Upgrade check templates/ios/.github/workflows/release-ios.yml — panels-from-release
+- Upgrade check templates/ios/.github/workflows/release-ios.yml — none: only a comment of the template changed
 - `panels-from-release` (**review**, iOS): one step of `release-ios.yml` and the version the upload script opens. A
   project without an upload script has nothing to do.
 
