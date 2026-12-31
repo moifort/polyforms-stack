@@ -126,7 +126,7 @@ forgotten: green for days, and nobody knows whether to merge it.
 before is taken over by the [CI and pull requests routine](../routines/ci-autofix.md): lost checks run again,
 causes and conflicts repaired, then merged under the rules of whoever opened it. What needs the person (that first line, a
 draft, a visible change, infrastructure, access, spending, data, what only a deployment can prove) is brought
-to green and given to them, never merged for them. A pull request the person wrote is not taken over.
+to green and given to them, never merged for them. A pull request the person wrote, or one from a fork, is not taken over.
 
 ## A linear main
 
