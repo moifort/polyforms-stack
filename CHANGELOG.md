@@ -11,6 +11,19 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.25.0 (2026.12.31)
+
+What one project teaches reaches the others, even when the proposal looked proper to that project.
+
+### Changed
+- `rules/00-collaboration.md`, « Where feedback goes »: an idea met in one project that can serve another makes a
+  second proposal, generic, that names another place where the same mistake can be made. Four such ideas had been
+  kept in one project or refused; one of them, a late answer writing an account's snapshot back after its sign-out,
+  is in the iOS template itself.
+
+### Upgrade
+- Run `bunx stack sync`. Nothing else to do in a project.
+
 ## 1.24.0 (2026.12.31)
 
 A pull request whose session has ended is no longer forgotten: the daily CI routine takes it over.

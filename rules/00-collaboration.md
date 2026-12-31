@@ -111,6 +111,13 @@ cannot reach the inbox says so and gives the proposal in its report. A real bloc
 a proposal: it is raised at once. A project without a supervisor has no list: the proposal goes in the
 report, with the request to approve it, and the task ends without waiting for the answer.
 
+**An idea met in one project that can serve another makes a second proposal, generic.** The first keeps the
+fix where it was found; the second states the mechanism without the project's names, says which stacks or
+projects it applies to, cites the first by its id and names at least one other project, or a template, where the
+same mistake can be made, with its file. The mistake need not have happened there. No such place: no generic
+proposal, and the first says where it was looked for. The daily review does the same for what it keeps in one
+project or refuses as proper to it.
+
 Silence grants nothing. Only approved changes enter the shared package, with tests, a template for
 new installs and a checked migration or an explicit reason existing installations need none. Release
 permission is separate.
