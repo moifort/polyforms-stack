@@ -125,6 +125,11 @@ inline from `.preview` with one closure overridden; `Boom`, `Flag`, `Calls` from
 
 ## Screenshot
 
+Where the project has a local server (`e2e` stack), the real app is captured on it: `scripts/local-app.sh` starts the
+server, builds, installs on the reference simulator and opens the app signed in as a seeded account
+(`--account`, `--appearance`, `--language`). The page is then reached by taps, and `--shot <out.png>` captures it. Otherwise, or for a state
+that server cannot give:
+
 1. A temporary launch argument in `App.swift` that shows the page with its fixtures
    (`if CommandLine.arguments.contains("-shot-orders") { OrdersPage(orders: Order.previews, ...) }`).
 2. Build into the default derived data, or the worktree's fixed one, never a new path per

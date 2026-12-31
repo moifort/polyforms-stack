@@ -11,6 +11,35 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.22.0 (2026.12.31)
+
+A session starts on the latest `main`, and a change is tried on the project's local server rather than on fixtures.
+
+### New
+- `rules/01-workflow.md`, « A session starts on the latest main »: `git fetch`, then the checkout brought up to date
+  before the code is read, questions included. An answer was given from a checkout eighteen commits behind, about
+  a tool that had shipped meanwhile.
+- `templates/e2e/`: `bun run local` starts the checkout's server, compiled, its emulators, seeded accounts and simulated
+  models, in some twenty seconds the first time of the day and a few after. No `.env`, no key, nothing billed.
+  Several sessions and projects run side by side. `scripts/local/project.ts` holds what is the project's own,
+  `docs/local-server.md` how it is used.
+- `templates/ios/scripts/local-app.sh`: the app on the simulator, signed in on that server, in one command.
+- `templates/ai/server/system/ai-origin.ts`: where a model is called, its own address or the simulator's.
+- `rules/09-backend.md`, « Local development »: what a local server holds, and what it is for.
+
+### Changed
+- `rules/09-backend.md`: a paid service is simulated at its address, never stubbed in the domain. The request, the
+  retries and the parsing are then the real ones.
+- `rules/01-workflow.md`, `rules/10-ios.md` and `skills/ios-feature`: a screen is captured in the real app on the
+  local server, where the project has one. Fixture screens are kept for the store, the site and the states that
+  server cannot give.
+
+### Upgrade
+- Run `bunx stack sync`.
+- `local-server` (**review**, e2e): the scripts, the project's accounts, the simulator in place of each stub, then the
+  fixture screens it makes useless. A `.env` that names a stub beside a real key would pay for its calls once the
+  stub is gone: it is changed first, on each machine.
+
 ## 1.21.0 (2026.12.31)
 
 The compiled server answers before a pull request is merged, an upgrade of the stack no longer waits whole for

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
-# The local end-to-end stack: the Firebase Auth and Firestore emulators, the Nitro dev server, then
-# scripts/e2e-seed.ts, and the command that plays the journeys against them. Nothing in it reaches
-# production nor a paid service, and everything is thrown away at the end.
+# The local end-to-end stack: the Firebase Auth and Firestore emulators, the Nitro dev server, the
+# simulated models of `bun run local` (scripts/local/ai.ts), then scripts/e2e-seed.ts, and the command
+# that plays the journeys against them. Nothing in it reaches production nor a paid service, and
+# everything is thrown away at the end.
 #
 #   E2E_COMMAND='<command>' scripts/e2e.sh
 #
@@ -19,6 +20,8 @@ SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$SELF")/.."
 
 NITRO_PORT="${E2E_NITRO_PORT:-3000}"
+# Outside the spaces of `bun run local` (3201 to 3209).
+AI_PORT="${E2E_AI_PORT:-3001}"
 # The ports of firebase.json.
 AUTH_PORT=9099
 FIRESTORE_PORT=8080
@@ -65,11 +68,14 @@ if [ "${1:-}" = "--inner" ]; then
   NODE_OPTIONS="--require $PWD/scripts/e2e-keep-alive.cjs" PORT="$NITRO_PORT" \
     bun run dev >"$SERVER_LOG" 2>&1 &
   SERVER_PID=$!
+  bun scripts/local/ai.ts "$AI_PORT" >>"$SERVER_LOG" 2>&1 &
+  AI_PID=$!
   set +m
   # shellcheck disable=SC2329 # called by the trap
   cleanup() {
     kill -TERM -"$SERVER_PID" 2>/dev/null || kill "$SERVER_PID" 2>/dev/null || true
-    wait "$SERVER_PID" 2>/dev/null || true
+    kill -TERM -"$AI_PID" 2>/dev/null || kill "$AI_PID" 2>/dev/null || true
+    wait "$SERVER_PID" "$AI_PID" 2>/dev/null || true
   }
   trap cleanup EXIT
 
@@ -86,6 +92,11 @@ if [ "${1:-}" = "--inner" ]; then
   if [ "$up" = 0 ]; then
     echo "error: the server never answered on :$NITRO_PORT" >&2
     tail -100 "$SERVER_LOG" >&2
+    exit 1
+  fi
+
+  if ! port_taken "$AI_PORT" || ! kill -0 "$AI_PID" 2>/dev/null; then
+    echo "error: the simulated models do not listen on :$AI_PORT" >&2
     exit 1
   fi
 
@@ -111,7 +122,7 @@ fi
   echo "error: set E2E_COMMAND to the command that plays the journeys" >&2
   exit 1
 }
-for port in "$NITRO_PORT" "$AUTH_PORT" "$FIRESTORE_PORT"; do
+for port in "$NITRO_PORT" "$AI_PORT" "$AUTH_PORT" "$FIRESTORE_PORT"; do
   if port_taken "$port"; then
     echo "error: port :$port is taken, stop what holds it and run again" >&2
     exit 1
@@ -122,8 +133,9 @@ export GCLOUD_PROJECT="$PROJECT_ID" GOOGLE_CLOUD_PROJECT="$PROJECT_ID"
 export FIRESTORE_EMULATOR_HOST="127.0.0.1:$FIRESTORE_PORT"
 export FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:$AUTH_PORT"
 export NITRO_PUBLIC_BASE_URL="http://127.0.0.1:$NITRO_PORT"
-# Blank, whatever .env says. A project adds here the key of every service it pays for, and the
-# switch that answers its journeys with a fixed content.
+export NITRO_AI_SIMULATOR_URL="http://127.0.0.1:$AI_PORT"
+# Whatever .env says. A project adds here a made-up key for every service it pays for
+# (`NITRO_…_KEY=simulated`), never the real one.
 export NITRO_SENTRY_DSN= NITRO_DEV_USER_ID=
 
 # --ignore-scripts skips the build of an optional native module.

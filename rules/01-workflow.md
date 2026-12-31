@@ -1,5 +1,23 @@
 # Workflow of a task
 
+## A session starts on the latest main
+
+Before reading the code, answering a question about it or changing it, at the start of a session and
+again when it resumes after a pause:
+
+```bash
+git fetch origin
+git rev-list --count HEAD..origin/main     # 0, or how far behind the checkout is
+```
+
+- Behind, the checkout is brought up to date: `git merge --ff-only origin/main`, or, when commits wait
+  there and no tracked file is modified, `git rebase origin/main`.
+- Never `--autostash` nor a stash: the modified files may be another session's, at work on them. When one of
+  these commands refuses, nothing is forced: the code is read from `origin/main`
+  (`git show origin/main:<file>`), and the person is told.
+- Other sessions and the routines merge all day. An answer given from a checkout a day old describes a
+  project that no longer exists.
+
 ## The cycle
 
 1. **Framing.** Understand the intent before coding. If two readings of the request lead to two
@@ -85,7 +103,11 @@ screenshot below.
 Every request that changes a screen ends with a screenshot of the result, sent to the person,
 followed by a wait for their approval. Without exception, and whatever the state of the simulator:
 
-- "the simulator stops at sign-in" is never a reason to skip it. Feed the page its preview
+- **The real app on the project's local server comes first**, where the project has one
+  ([09-backend.md](09-backend.md#local-development)): signed in on seeded data, the page reached by taps.
+  It shows what a fixture hides, a field the server does not send or a list that comes back empty.
+  Fixtures are for the states that server cannot give.
+- "the simulator stops at sign-in" is never a reason to skip it. Without a local server, feed the page its preview
   fixtures through a temporary launch argument in the app entry point, build (into the default
   derived data, or the worktree's fixed one: [15-tooling.md](15-tooling.md#derived-data-and-disk)),
   install and launch, capture, then revert the harness before the commit. The fixtures and

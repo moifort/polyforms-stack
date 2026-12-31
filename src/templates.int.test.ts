@@ -18,7 +18,7 @@ const generate = async (name: string): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), 'stack-lint-'))
   dirs.push(dir)
   await $`git init -q`.cwd(dir)
-  const stacks = ['backend', 'ios'] as const
+  const stacks = ['backend', 'ios', 'ai', 'e2e'] as const
   const values: Record<string, string> = {
     ...defaultPlaceholders(dir),
     APP_NAME: name,

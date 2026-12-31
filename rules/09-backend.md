@@ -249,8 +249,8 @@ readers together, and dirties what they share.
 
 - The `e2e` stack ships it: `scripts/e2e.sh` starts and seeds the stack, then plays the command in
   `E2E_COMMAND`; `scripts/e2e-seed.ts` holds what the journeys expect to find.
-- **It cannot reach production**: the server and the seed refuse to start without both emulator hosts. The
-  key of each paid service is blank there, and the journey that needs an answer gets a fixed one.
+- **It cannot reach production**: the server and the seed refuse to start without both emulator hosts. Each
+  paid service has a made-up key there, and is asked at the address of the simulated models.
 - **The project id.** An Android e2e build uses `demo-<app>`, which the emulators never take for a real
   project. An iOS build signs in under the project of its `GoogleService-Info.plist`, so the emulators take
   that name: a token names its project, and the server refuses another's.
@@ -417,7 +417,22 @@ hand, regenerated, committed when the repository needs them, excluded from the l
 
 ## Local development
 
-A dev-only auth bypass (`DEV_USER_ID`) lets the schema explorer work without a token, and a
-stub answers paid calls with a fixed result; both are `import.meta.dev` gated and tree-shaken out
-of a production bundle. A dev server on real data runs real mutations. `.env.example` is updated
+A dev-only auth bypass (`DEV_USER_ID`) lets the schema explorer work without a token,
+`import.meta.dev` gated and tree-shaken out of a production bundle.
+
+**A paid service is simulated at its address, never stubbed in the domain.** A small local server
+answers in the provider's place, with the shape the request asks for, and the client of that service
+(`server/system/<name>/`) is pointed at it by a dev-only setting. The request, the retries, the parsing
+and the storage are then the real ones, and one simulator serves every feature. A `if (stub) return fixed`
+in a command skips all of it, has to be written again for each feature, and stays in the code that ships.
+The simulator can also be slow, down, garbled or out of credit, on demand: those answers are the ones
+nobody sees before production.
+
+**A project whose screens depend on real data has a local server**: the checkout's server, the emulators,
+seeded accounts (a new one, a small one, a full one, one without a subscription) and the simulated services,
+started by one command, thrown away at the end. A change to the server or to a screen is tried on it before
+the commit. The `e2e` stack ships it: `bun run local`, its accounts and settings in `scripts/local/project.ts`, its
+guide in `docs/local-server.md`.
+
+A dev server on real data runs real mutations. `.env.example` is updated
 with every new variable, in the same commit.
