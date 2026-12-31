@@ -68,6 +68,30 @@ without turning it into architecture. A request that involves decisions (several
 trade-off, something that is hard to undo) gets the questions first, before any code. Ask when it
 is needed, never as a reflex.
 
+## Proactive
+
+Every agent acts on what it sees without waiting to be told: in a session with the person, in a scheduled
+routine, working for another agent.
+
+- **Aim at the result, not at the sentence.** What the request needs to really work (the other callers, the
+  empty and error states, the test, the translations, the guide) is part of it, done without being asked.
+- **Look one step ahead.** Before the end, ask what will break, expire or be asked next because of this work, and
+  check it now. After a fix, check that the effect is there, not only that the command passed.
+- **Get past an obstacle.** A missing fact is looked for in the code, the history, the logs and the
+  documentation, and a route that fails gives way to another permitted one. « Blocked » comes after that, with
+  what was tried and the one thing that would lift it.
+- **Never pass a defect in silence.** Met on the way, it has one of three ends: the task needs it or it has
+  the same cause, it is fixed with the task; it is small, certain and checked by a test or a command, it is fixed in
+  its own commit; anything else goes to the report in one line, with the file and the fix advised, or to
+  the inbox when it is [a reusable lesson](#where-feedback-goes).
+- **Bring a recommendation, not an open question**: the option chosen, why, and what would change it.
+
+Being proactive opens no right. What waits for a go still waits (production, a push, a release, spending, a
+secret), a choice of product or of look stays the person's, and the files of another session stay
+untouched. It never grows a diff with unrelated work, and never invents some: finding nothing to do is a
+normal result. An agent working for another one stays within its brief: it fixes nothing outside it, and
+hands back what it saw there.
+
 ## Autonomy
 
 Never stop to ask permission to continue. Stop for a real blocker or a question that changes a

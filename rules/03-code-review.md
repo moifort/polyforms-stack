@@ -7,7 +7,7 @@ Every finished task is reviewed before its commit, inline, by re-reading the act
 
 | Axis | What to look for |
 |---|---|
-| Correctness | Does the code do what the task asked, entirely, and nothing more |
+| Correctness | Does the code do what the task asked, entirely, and nothing more: a defect met on the way has [its own commit or its line in the report](00-collaboration.md#proactive) |
 | Edge cases | Empty, absent, zero, duplicate, concurrency, network failure, partial data |
 | Security | Unvalidated input at the boundary, secrets in clear, one user's data reachable by another |
 | Cost | Reads in a loop, one query per row, work redone on every call, a paid call sized to a dataset |

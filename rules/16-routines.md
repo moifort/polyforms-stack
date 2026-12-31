@@ -10,6 +10,21 @@ and package migrations to the stack upgrade routine. The supervisor owns schedul
 quota checks and project-specific runbooks. The catalogue below describes legacy defaults
 for independent installations.
 
+## A routine is proactive
+
+[The rule of every agent](00-collaboration.md#proactive) holds with nobody watching, inside the goal of the routine:
+
+- **It looks for the problem before the alert.** A figure that drifts for several runs, a quota, a
+  certificate or a deprecation with a date, a retry that succeeds more and more often: treated while it is
+  still small, with the figures that show the trend.
+- **It starts with what its previous runs left**: an open pull request, a cause not found, a check to do
+  again. The same line never comes back run after run without something new tried or learnt.
+- **It goes to the effect.** A fix is finished when the measure, the job or the error that revealed it says so.
+- **Outside its goal, it hands over.** What belongs to another routine is reported with its evidence, never fixed in
+  its place: two routines on one defect make two pull requests.
+
+Its limits are unchanged: the « Never » column below, its number of commits, the pull request and its checks.
+
 ## When a routine cannot decide
 
 Document blockers in the private task report. Shared improvements go to the private

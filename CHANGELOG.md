@@ -11,6 +11,25 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.27.0 (2026.12.31)
+
+Every agent and every routine is proactive: it acts on what it sees instead of waiting to be told, within the rights it
+already has.
+
+### New
+- `rules/00-collaboration.md`, « Proactive »: aim at the result, look one step ahead, get past an obstacle, never pass a
+  defect in silence, bring a recommendation. It names what stays the person's, and what an agent working for another
+  one hands back instead of fixing.
+- `rules/16-routines.md`, « A routine is proactive »: a routine treats a drift before the alert, starts with what its
+  previous runs left, follows a fix to its effect, and hands over what belongs to another routine.
+
+### Changed
+- `rules/03-code-review.md`: « nothing more » now says where a defect met on the way goes: its own commit, or a line in
+  the report.
+
+### Upgrade
+- Run `bunx stack sync`. Nothing else to do in a project: the routines read these rules through its `CLAUDE.md`.
+
 ## 1.26.0 (2026.12.31)
 
 Screens drop the counts that add noise, and mockups draw tags as the app does. The
