@@ -44,6 +44,9 @@ where a feature is designed, built and validated; Android follows.
   ([10-ios.md](10-ios.md#signing-out-leaves-nothing-of-the-account)): a gesture made during the wait
   stays, and signing out cancels the reminders, the `AlarmManager` alarms and the widgets of the
   account, which a reboot must not bring back.
+- **A failed read is unknown, never an absence** ([10-ios.md](10-ios.md#loading-and-failures)): a
+  `runCatching { … }.getOrNull()` whose result is kept, or chooses the screen, gives the failure its own state
+  and asks again.
 
 - **The first frame reads and decodes no picture from disk** ([10-ios.md](10-ios.md#snapshots)): no
   `BitmapFactory.decode…` nor file read in a composable, a `remember` or the `init` of a view model.
@@ -117,10 +120,13 @@ As on iOS ([10-ios.md](10-ios.md)):
 - Apollo Kotlin generates from the iOS operation documents (`ios/<App>/**/*.graphql`) and
   `shared/schema.graphql`; only Android-only operations live under `android/app/src/main/graphql/`.
   Moving a fragment between iOS files breaks Android: build Android after any `.graphql` edit.
-- **The generated code gets its own Gradle module once it costs more than 60 s** on a pull request that
-  changes one `.kt` file: generating and compiling the Apollo code, read in `./gradlew --profile`, not
-  guessed from the number of operations. A `:graphql` module (`kotlin-jvm`, same `packageName`) then stays
-  in the build cache while `:app` changes. Under that, it is one module more for nothing.
+- **The generated code gets its own Gradle module only when a before and after proves it.** Once generating
+  and compiling the Apollo code costs more than 60 s on a pull request that changes one `.kt` file (read in
+  `./gradlew --profile`, not guessed from the number of operations), try a `:graphql` module (`kotlin-jvm`,
+  same `packageName`) on a branch: it stays in the build cache while `:app` changes. Keep it only if the whole
+  of `build-android` loses more than 60 s, and write the result either way, so that it is not measured again:
+  Android Lint or the release build may set the duration, and the module then gains nothing. Under 60 s, it is
+  one module more for nothing.
 - The `/app-config` route carries an Android update floor and store link next to the iOS ones.
 
 ## Copy
@@ -140,7 +146,8 @@ forgotten. It only reports, and sees neither a drawing nor a behaviour that diff
 - JDK 21 (`JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`), one
   emulator created once and reused, like the iOS simulator. The workflows (`java-version`) and
   `jvmToolchain` say the same number, and `renovate.json` holds `java-jdk` to it: moving to another JDK is
-  one change of all of them.
+  one change of all of them. The Renovate rule names the workflows that run Gradle (`matchFileNames`), a new
+  one included: another workflow, such as the emulators of the end-to-end suite, follows its own JDK.
 - Sign-in is Google only on Android; `bun lint` and `bun fmt` stay off `android/`.
 - A debug build opens a page from its fixtures through an intent extra, as the iOS harness does
   with a launch argument: screenshots never wait on a sign-in.

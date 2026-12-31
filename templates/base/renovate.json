@@ -31,8 +31,9 @@
       "automerge": false
     },
     {
-      "description": "Android builds on JDK 21, what jvmToolchain compiles for: a newer one is moved by hand, in the workflows, the Gradle file and rule 19-android together",
+      "description": "Android builds on JDK 21, what jvmToolchain compiles for: a newer one is moved by hand, in the workflows, the Gradle file and rule 19-android together. Every workflow that runs Gradle is named here; the others follow their own JDK",
       "matchPackageNames": ["java-jdk"],
+      "matchFileNames": [".github/workflows/*android*", ".github/workflows/*apk*"],
       "allowedVersions": "/^21(\\.|\\+|$)/"
     }
   ],

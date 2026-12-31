@@ -113,6 +113,13 @@ trigger included: the cadence is the fallback time.
   crash replays; a crash or an ANR fails the night with its stack. Every picture it leaves in
   the gallery (a random gesture can take a system screenshot) is deleted right after it: a
   journey that picks the newest photo would otherwise scan it the next night.
+- **The duration of each step is kept fourteen nights.** Maestro's `commands.json` alone says which step of a
+  journey takes its time: the report and the JUnit file give the whole journey, and a journey that slows down
+  stays green until the night it fails. After each run, the `commands.json` of every journey goes to
+  `<data dir>/runs/<date>/steps/<journey>.json`, and the folders of steps older than fourteen nights are
+  deleted. Text only, no screenshot nor simulator log. It may hold what a flow typed and the address of a
+  test account: it stays in this private folder, never in a pull request, a report or an artifact. No new
+  threshold and no alert: they are read when a journey slows down.
 - **One failure counts once.** With `stopApp: false`, a sheet a failed flow left open fails every flow
   after it. Each flow starts by closing what is open, or relaunches the app; the closing of the
   sheet itself is checked in the flow it belongs to, so that this hides no defect.
@@ -151,6 +158,7 @@ Android run, as a second task of this routine (`<app>-e2e-ios`, 5:45, Opus).
   checkout, which holds the entry script alone, may be days behind and play a suite nobody has any more), `results` (a
   tar of the last run and the screens) and `status`. The Mac stays on power with `sleep 0`;
   after a reboot someone logs in once (no GUI session, no simulator: exit 2).
+- **The steps come back too**: `results` carries the `commands.json` of every journey, kept as on Android.
 - **The runner** builds once (signed locally, `CODE_SIGN_IDENTITY=-`: an unsigned simulator
   build cannot reach the keychain), takes the build slot and the simulator lock, uses the one
   existing simulator booted with DeviceHub open, and writes the same report as Android.

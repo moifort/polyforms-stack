@@ -54,10 +54,11 @@ changed=$(git diff --name-only origin/main...HEAD 2>/dev/null)
 
 step "typecheck" sh -c 'bunx nitro prepare && bun check --no-script'
 step "assets" bun run generate:assets
-# One run per suffix: mock.module leaks across files in a single run.
-step "unit tests" bun test --isolate .unit.test
-step "integration tests" bun test --isolate .int.test
-step "feature tests" bun test --isolate .feat.test
+# One run per suffix: mock.module leaks across files in a single run. Thirty seconds a test, here
+# and never in CI: Bun's five fail a sound test on a machine that several sessions load at once.
+step "unit tests" bun test --isolate --timeout 30000 .unit.test
+step "integration tests" bun test --isolate --timeout 30000 .int.test
+step "feature tests" bun test --isolate --timeout 30000 .feat.test
 step "lint" bun run lint
 if grep -q '^shared/schema.graphql$' <<<"$changed"; then
   step "schema compatibility" bun run schema:check

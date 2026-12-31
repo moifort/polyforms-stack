@@ -114,7 +114,7 @@ Scrolling holds on the oldest supported iPhones, as Apple's own apps do.
 ## Strings
 
 Written in French in the code. After the build: `bun run ios:strings -- --write`, fill the
-English of each new key in `Localizable.xcstrings`, rerun without `--write` until it reports
+served languages of each new key in `Localizable.xcstrings`, rerun without `--write` until it reports
 every string translated, commit the catalogue with the code.
 
 ## Tests

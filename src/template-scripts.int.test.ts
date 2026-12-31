@@ -603,44 +603,96 @@ describe('port-texts', () => {
 })
 
 describe('check-strings', () => {
-  const check = async (leftOut = '') => {
+  const unit = (value: string) => ({ stringUnit: { state: 'translated', value } })
+  const close = { localizations: { en: unit('Close'), fr: unit('Fermer') } }
+  const path = 'ios/Sample/Localizable.xcstrings'
+  type Settings = { leftOut?: string; languages?: string; flags?: string[] }
+  /** Checks a catalogue against what the code says, one file per string. */
+  const check = async (
+    strings: Record<string, object>,
+    said: Record<string, string>,
+    { leftOut = '', languages = "['en']", flags = [] }: Settings = {},
+  ) => {
     await install('ios', 'check-strings.ts')
-    const path = 'scripts/check-strings.ts'
-    const script = await Bun.file(join(project, path)).text()
-    await write(path, script.replace("  // 'DebugMenu.swift': 'debug builds only',", leftOut))
-    // `xcrun xcstringstool sync <catalogue> --stringsdata <files>`: each file holds one key.
+    const script = join(project, 'scripts/check-strings.ts')
+    const text = await Bun.file(script).text()
+    await Bun.write(
+      script,
+      text
+        .replace("  // 'DebugMenu.swift': 'debug builds only',", leftOut)
+        .replace("LANGUAGES = ['en']", `LANGUAGES = ${languages}`),
+    )
+    // `xcrun xcstringstool sync <catalogue> --stringsdata <files>`: each file holds one key, and
+    // a key none holds becomes stale.
     await write(
       'bin/xcrun',
       `#!/usr/bin/env bun
 const [, , path, , ...files] = process.argv.slice(2)
 const catalogue = await Bun.file(path).json()
-for (const file of files) catalogue.strings[(await Bun.file(file).text()).trim()] ??= {}
+const said = await Promise.all(files.map(async (file) => (await Bun.file(file).text()).trim()))
+for (const key of said) catalogue.strings[key] ??= {}
+for (const [key, entry] of Object.entries(catalogue.strings))
+  if (!said.includes(key)) entry.extractionState = 'stale'
 await Bun.write(path, JSON.stringify(catalogue))`,
     )
     await chmod(join(project, 'bin/xcrun'), 0o755)
-    const english = { stringUnit: { state: 'translated', value: 'Close' } }
-    const french = { stringUnit: { state: 'translated', value: 'Fermer' } }
-    await write(
-      'ios/Sample/Localizable.xcstrings',
-      JSON.stringify({
-        sourceLanguage: 'fr',
-        strings: { Fermer: { localizations: { en: english, fr: french } } },
-        version: '1.0',
-      }),
-    )
-    const built = 'derived/Debug-iphonesimulator/Sample.build/Objects'
-    await write(`${built}/Page.stringsdata`, 'Fermer')
-    await write(`${built}/DebugMenu.stringsdata`, 'Vider le cache')
-    return run(['bun', path, 'derived'], { PATH: `${project}/bin:${process.env.PATH}` })
-  }
-  test('names a sentence without its English, a debug screen left out with its reason', async () => {
-    const { code, output } = await check()
-    expect(code).toBe(1)
-    expect(output).toContain('Sample: "Vider le cache"')
-    expect(await check("'DebugMenu.swift': 'debug builds only',")).toEqual({
-      code: 0,
-      output: 'Every string has its French and its English.\n',
+    await write(path, JSON.stringify({ sourceLanguage: 'fr', strings, version: '1.0' }))
+    await rm(join(project, 'derived'), { recursive: true, force: true })
+    for (const [file, key] of Object.entries(said))
+      await write(`derived/Debug-iphonesimulator/Sample.build/Objects/${file}.stringsdata`, key)
+    return run(['bun', script, 'derived', ...flags], {
+      PATH: `${project}/bin:${process.env.PATH}`,
     })
+  }
+
+  test('names a sentence without its English, a debug screen left out with its reason', async () => {
+    const said = { Page: 'Fermer', DebugMenu: 'Vider le cache' }
+    const { code, output } = await check({ Fermer: close }, said)
+    expect(code).toBe(1)
+    expect(output).toContain('Sample: "Vider le cache": en')
+    expect(output).toContain('Sample: "Vider le cache": not in the catalogue')
+    expect(output).not.toContain('"Fermer"')
+    const leftOut = "'DebugMenu.swift': 'debug builds only',"
+    expect(await check({ Fermer: close }, said, { leftOut })).toEqual({
+      code: 0,
+      output: 'Every string has its French and its en (1).\n',
+    })
+  })
+  test('asks for every language served, and names the ones a string lacks', async () => {
+    const languages = "['en', 'de', 'ja']"
+    const german = { localizations: { ...close.localizations, de: unit('Schließen') } }
+    const { code, output } = await check({ Fermer: german }, { Page: 'Fermer' }, { languages })
+    expect(code).toBe(1)
+    expect(output).toContain('Sample: "Fermer": ja\n')
+  })
+  test('asks nothing of a string marked shouldTranslate false, and names it', async () => {
+    const strings = { Fermer: close, '%lld / %lld': { shouldTranslate: false } }
+    const { code, output } = await check(strings, { Page: 'Fermer', Count: '%lld / %lld' })
+    expect(output).toContain('left as they are (1):\n  Sample: "%lld / %lld"')
+    expect(code).toBe(0)
+  })
+  test('names a string the code no longer says, and whether Android does', async () => {
+    await write('android/app/src/main/java/app/Home.kt', 'Text(tr("Ouvrir"))')
+    const strings = { Fermer: close, Ouvrir: close, Perdu: close }
+    const { code, output } = await check(strings, { Page: 'Fermer' })
+    expect(code).toBe(1)
+    expect(output).toContain('Sample: "Ouvrir": the code no longer says it (Android says it')
+    expect(output).toContain('Sample: "Perdu": the code no longer says it\n')
+  })
+  test('--write settles the catalogue, and still names what lacks a translation', async () => {
+    const said = { Page: 'Fermer', New: 'Ouvrir' }
+    const { code, output } = await check({ Fermer: close, Perdu: close }, said, {
+      flags: ['--write'],
+    })
+    expect(code).toBe(1)
+    expect(output).toContain('Sample: "Ouvrir": en')
+    const { strings } = await Bun.file(join(project, path)).json()
+    expect(Object.keys(strings)).toEqual(['Fermer', 'Ouvrir'])
+    expect(strings.Ouvrir.localizations.fr.stringUnit.value).toBe('Ouvrir')
+    // Settled: nothing is out of date any more, the translation alone is missing.
+    const again = await check(strings, said)
+    expect(again.output).not.toContain('out of date')
+    expect(again.code).toBe(1)
   })
 })
 
@@ -1047,5 +1099,44 @@ describe('the local end-to-end stack', () => {
     ['no step looks for', '# seed: The Announced Volume\nappId: a\n---\n- tapOn: "Accueil"\n'],
   ])('refuses a text %s', async (_, flow) => {
     expect((await seeded(flow)).code).toBe(1)
+  })
+})
+
+describe('the types of a worktree kept under the main checkout', () => {
+  test('come from its own packages, never from those of the folder above', async () => {
+    const text = await Bun.file(join(packageDir(), 'templates/backend/tsconfig.json')).text()
+    const { compilerOptions } = Bun.JSONC.parse(text) as {
+      compilerOptions: { typeRoots?: string[]; types: string[] }
+    }
+    // The main checkout still holds @types/bun, and an older bun-types beside it.
+    await write('node_modules/@types/bun/index.d.ts', '/// <reference types="bun-types" />\n')
+    await write(
+      'node_modules/bun-types/index.d.ts',
+      'declare module "bun" {\n  export const version: 1\n}\n',
+    )
+    const wt = 'build/wt'
+    await write(`${wt}/node_modules/nitropack/index.d.ts`, 'declare const nitro: 1\n')
+    await write(
+      `${wt}/node_modules/bun-types/index.d.ts`,
+      'declare module "bun" {\n  export const version: 2\n}\n',
+    )
+    await write(
+      `${wt}/a.ts`,
+      'import { version } from "bun"\nexport const now: 2 = version\nexport const seen = nitro\n',
+    )
+    const check = async (typeRoots?: string[]) => {
+      const { types } = compilerOptions
+      await write(
+        `${wt}/tsconfig.json`,
+        JSON.stringify({ compilerOptions: { typeRoots, types, strict: true }, include: ['a.ts'] }),
+      )
+      return run(['bun', 'check', '--no-script', '--cwd', wt, '--listFiles']).output
+    }
+    const above = `${project}/node_modules/bun-types/`
+    expect(await check()).toContain(above)
+    const held = await check(compilerOptions.typeRoots)
+    expect(held).toContain('build/wt/node_modules/bun-types/index.d.ts')
+    expect(held).toContain('build/wt/node_modules/nitropack/index.d.ts')
+    expect(held).not.toContain(above)
   })
 })

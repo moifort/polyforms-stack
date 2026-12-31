@@ -32,6 +32,10 @@ export const registerErrorReporter = (
   activeFlusher = flush
 }
 
+/** Whether an error says where it was thrown. A fetch whose `AbortSignal.timeout` ran out does
+ *  not: the platform throws it with an empty stack. */
+const hasStack = (error: Error): boolean => /^\s*at /m.test(error.stack ?? '')
+
 /** Forwards one warning or error to Sentry with its tag, extras and optional
  *  fingerprint. Shared between the production Sentry runtime (which loads
  *  `@sentry/bun` lazily) and tests that spy on `@sentry/bun` directly. */
@@ -51,6 +55,8 @@ export const reportToSentry = (
     // Sentry joins a stack to a message, this function's own, the same for all of them: without a
     // fingerprint, two unrelated warnings share one issue.
     else if (!(error instanceof Error)) scope.setFingerprint([tag, message])
+    // Sentry would have its words alone, "The operation timed out.", the same for every service.
+    else if (!hasStack(error)) scope.setFingerprint([tag, message, error.name])
     if (error instanceof Error) Sentry.captureException(error)
     else {
       if (error !== undefined) scope.setExtra('error', String(error))
@@ -74,8 +80,9 @@ if (import.meta.dev !== false) {
  *  that answered 500, a dashboard left stale — is still a problem, and one
  *  nobody reads the logs for. An error the line carries is reported with its
  *  stack; a line with none is reported as a message, grouped by its logger and
- *  its text. An error naming its own `fingerprint` is one problem wherever it is
- *  caught, and is grouped so. A no-op until the Sentry plugin initialized the
+ *  its text, and so is an error thrown without a stack, its kind added. An error
+ *  naming its own `fingerprint` is one problem wherever it is caught, and is
+ *  grouped so. A no-op until the Sentry plugin initialized the
  *  SDK, so a local run reports nothing. */
 const sentryReport: ErrorReporter = (level, tag, message, context) => {
   if (activeReporter) {

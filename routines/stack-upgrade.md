@@ -17,19 +17,22 @@ Other dependencies belong to the [dependency routine](dependency-upgrade.md).
 1. Check out the pull request's branch in the repository's clone, install dependencies, and
    follow the `stack-upgrade` skill shipped by the package in
    `.claude/skills/`: sync, migrations one by one with their checks, preflight, a comment on the
-   pull request with one line per migration, merge only when every migration is `safe`, applied or
-   not applicable, every check passes and CI is green. Otherwise label `stack:review` and leave it
-   open.
+   pull request with one line per migration. **Two pull requests when some migrations are `review`** (Two pull
+   requests, in the skill): the first holds the sync and the `safe` ones, lists the others in
+   `stack.pending.json`, and is merged once every check passes and CI is green; the second holds the others,
+   labelled `stack:review` and left open. A migration that touches data, Terraform or a payment is always in
+   the second, `safe` or not.
 2. A pull request left open by an earlier pass is taken up before anything else, as the skill says
    (Taking up a pull request left open): the list of migrations is read again on the branch brought up
    to `main`, the new ones and those noted not applicable are examined, and the comment says what changed.
+   One that makes `safe` migrations wait is split first, as the skill says.
 3. Put the clone back on `main`.
 
 ## Limits
 - Never edit the package's rules from a consumer project; a rule that is wrong is reported.
 - Never force-merge, never force-push, never touch a pull request without the `stack` label.
-- At most one pull request per project per pass.
+- At most one upgrade per project per pass, in two pull requests at most.
 
 ## Report
-Per project: pull request, version from and to, migrations applied, not applicable, needing
-review, merged or left open with the reason.
+Per project: pull requests, version from and to, migrations applied, not applicable, still pending
+(`bunx stack pending`), merged or left open with the reason.

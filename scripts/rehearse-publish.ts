@@ -4,13 +4,13 @@
  *
  *   bun scripts/rehearse-publish.ts
  *
- * Refuses a rehearsal on another setup-node or another Node than publish.yml, and a package that
- * lost a file. The exchange of identity with npm is not played: nothing here may publish.
+ * Refuses a rehearsal on another setup-node or another Node than publish.yml, a publish.yml that
+ * announces the version before npm serves it, and a package that lost a file. The exchange of identity with npm is not played: nothing here may publish.
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-type Step = { uses?: string; with?: Record<string, unknown> }
+type Step = { uses?: string; run?: string; with?: Record<string, unknown> }
 type Workflow = { jobs: Record<string, { steps: Step[] }> }
 
 /** The action that installs Node in a workflow, with its settings. */
@@ -21,6 +21,20 @@ export const nodeSetup = (workflow: string) => {
     .filter(({ uses }) => uses?.startsWith('actions/setup-node@'))
   if (found.length !== 1) throw Error(`expected one setup-node step, found ${found.length}`)
   return { uses: found[0]?.uses, with: found[0]?.with }
+}
+
+/** Whether a workflow waits for npm between the publication and the GitHub release. */
+export const announcesOnceServed = (workflow: string): boolean => {
+  const { jobs } = Bun.YAML.parse(workflow) as Workflow
+  return Object.values(jobs).some(({ steps }) => {
+    const at = (command: string) => steps.findIndex(({ run }) => run?.includes(command))
+    const [published, waited, announced] = [
+      at('npm publish'),
+      at('scripts/await-npm.ts'),
+      at('gh release create'),
+    ] as const
+    return published >= 0 && published < waited && waited < announced
+  })
 }
 
 /** What a project cannot do without, whatever `files` says. */
@@ -40,6 +54,8 @@ if (import.meta.main) {
     JSON.stringify(nodeSetup(readFileSync(`.github/workflows/${name}.yml`, 'utf8')))
   if (setup('publish') !== setup('publish-rehearsal'))
     throw Error(`publish.yml sets Node up with ${setup('publish')}: give the rehearsal the same`)
+  if (!announcesOnceServed(readFileSync('.github/workflows/publish.yml', 'utf8')))
+    throw Error('publish.yml creates the GitHub release without waiting for npm (await-npm.ts)')
 
   const manifest = readFileSync('package.json', 'utf8')
   try {

@@ -39,6 +39,11 @@ jobs:
           else
             npm publish --provenance --access public
           fi
+      # npm answers before it serves the package. A release announced meanwhile names a version nobody
+      # can install: it is created once npm has it, and a version already there passes at once.
+      - name: Wait until npm serves the version
+        timeout-minutes: 17
+        run: bun scripts/await-npm.ts "${GITHUB_REF_NAME#v}"
       # The GitHub release carries the version's changelog section, as the tag does.
       - name: GitHub release with the version's notes
         env:

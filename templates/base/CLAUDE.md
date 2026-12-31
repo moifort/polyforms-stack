@@ -20,6 +20,7 @@ devices, certificates, pending work) are in [project-context.md](project-context
 | Push everything that waits on `main` | `scripts/push.sh`, on the person's "push" alone |
 | GraphQL schema | `bun run generate:graphql` |
 | Schema compatibility | `bun run schema:check` |
+| The server as production starts it | `bun run build`, then `bun run bundle:check && bun run server:check` |
 | Deprecations | `bun run deprecations` |
 | Dev server | `bun run dev` |
 | Stack in sync | `bun run stack:check` |
