@@ -15,14 +15,16 @@ it accepts: nothing is promoted by hand in a console. `ios-v<version>` and
 2. **Release notes** written in the source language and translated into each served language,
    version headings everywhere, see [06-changelog.md](06-changelog.md).
 3. **Approval.** The notes in `{{REVIEW_LANGUAGE}}` are shown in the conversation and approved
-   explicitly. Corrections are carried into every language. No push on unapproved notes.
+   explicitly. Corrections are carried into every language. No push on unapproved notes. The
+   release routine the person authorised ([16-routines.md](16-routines.md)) is the one exception: it
+   writes and publishes them alone, through a pull request.
 4. **Push of `main`**: it deploys the backend, which serves the notes to the app.
 5. **Captures and store panels**, only when the person asks for them: regenerated on the
    machine, never in CI (far too slow there), committed to the repository, and uploaded by the
    release workflow from what the repository holds. See [07-appstore.md](07-appstore.md).
 6. **Tag**, posted and pushed as soon as the notes are approved. Do not hold it for outside
    conditions (a CI outage, a red run): a missing run is relaunched by hand, an unposted tag
-   blocks the chain. Never tag before the approval of step 3.
+   blocks the chain. The release routine is the exception: it waits for a green `main`. Never tag before the approval of step 3, when it is asked.
 
 ## Versioning
 

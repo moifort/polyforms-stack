@@ -24,6 +24,7 @@ decision or report externally without permission.
 | Daily health | Noon, desktop, per app | Through the observer account: spend from the billing export, performance, monitoring; fixes and pushes what is code; reports cold starts as a figure | Proposes a warm instance; reads errors (Sentry's job) |
 | Upgrades | Every morning after Renovate, cloud | Stack pull requests (label `stack`): the `stack-upgrade` skill, sync, migrations with their checks, merge when every migration is safe and CI is green | Force-merges; edits rules; touches a pull request without the `stack` label |
 | Deprecations | Monthly, cloud, per app | Runs the deprecations script, removes what is removable, raises the build floor, pushes, watches CI and Deploy | Removes anything in grace or still asked; raises the floor by hand |
+| Store release | Every day at 10:00 behind a shell gate, server, per app already on sale; private supervisor only | Fourteen days after the last release tag, when the app changed since: writes the notes in every language, merges them through a pull request, tags a green `main` (both stores, or iOS alone while Google Play is not open), follows the pipelines, then the version until it is on sale | Makes the first release of an app on a store or a new major; releases on a red `main`; moves a pushed tag; touches a price, a secret or a store listing |
 | iOS disk cleanup | Weekly, desktop, the machine | Trims old derived data, unavailable simulators, stale Swift package caches, Xcode caches; reports runtimes and `/tmp` to clean by hand | Deletes a runtime, an archive, a project or anything under `/tmp`; downloads a runtime |
 
 ## The person's requests are written down
@@ -66,7 +67,7 @@ and project at the next version.
   cleanup included) so account or lock cleanup is never killed mid-flight; routine tracking
   accepts automatic background-wake turns on the same open occurrence while continuing to reject
   manual follow-up turns.
-- A routine pushes at most three commits per pass (Sentry) or one (the others), and a report
+- A routine pushes at most three commits per pass (Sentry, store release) or one (the others), and a report
   that says "pushed" always carries the CI result per workflow.
 - A routine never asks the person in its session; a decision becomes a `decision` issue.
 - A routine reads production through the observer account, never through the person's login.

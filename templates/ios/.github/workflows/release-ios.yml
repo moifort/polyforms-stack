@@ -99,7 +99,7 @@ jobs:
   # review (auto-release on approval). No Xcode needed — runs on Linux. Tag pushes only;
   # a manual workflow_dispatch stops after upload so it can be submitted by hand.
   #
-  # The App Store panels are uploaded from the Mac before the tag, on request
+  # A project that keeps its App Store panels uploads them here, before the submission
   # (stack rule 07-appstore.md): a version without them is refused by App Review.
   submit:
     name: 🍎 iOS submit

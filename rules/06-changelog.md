@@ -45,4 +45,6 @@ How to write it:
 ## Approval
 
 The `{{REVIEW_LANGUAGE}}` entry is shown in the conversation and approved before the commit and
-the tag. See [05-release.md](05-release.md).
+the tag, in a release made with the person. The release routine they authorised
+([16-routines.md](16-routines.md)) writes its entries without that approval, and gives them in full in
+its report. See [05-release.md](05-release.md).
