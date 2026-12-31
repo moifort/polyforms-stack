@@ -116,7 +116,7 @@ Reading back stays due: a text cut short is not empty.
 A session that must stop first (a limit of rounds or time, a tool that is down) says what is left
 and is woken for it: a watch on the pull request, or the next run of the routine, which takes its
 own open pull request up before any new work. It hands back to the person only what needs the
-person: a decision, a secret, an access, a release. It then says what blocks and what it tried.
+person: a decision, a secret, an access, a release (the store release routine apart). It then says what blocks and what it tried.
 
 ## A linear main
 

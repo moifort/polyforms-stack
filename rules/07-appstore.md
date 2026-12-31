@@ -29,7 +29,8 @@ belong to another app's group: the `appstore` skill.
 ## Captures and panels
 
 Captures and marketing panels are produced **on the machine**, never in CI, every served language
-at once, and committed; the release workflow uploads what the repository holds. They are
+at once, and committed; the release workflow uploads what the repository holds, and opens the version
+in the store when none can be edited: a tag never waits for a command run on the machine. They are
 regenerated **only when the person asks for it**, never at push and not automatically at release;
 when a screen changed, propose the regeneration. The app's interface, the captions and the device
 frame never go through an image model. Panels upload **before** the submission: a version

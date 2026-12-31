@@ -9,7 +9,7 @@ description: Use when preparing an App Store or TestFlight step of a Polyforms a
 
 1. `bun run deprecations`, remove what is removable, floor raised by the script's value.
 2. Notes in `CHANGELOG.md` and each `CHANGELOG.<lang>.md` (rule 06), the review language's version shown
-   and approved in the conversation.
+   and approved in the conversation (the store release routine alone goes without).
 3. Push `main`, watch Deploy.
 4. Captures and panels only if the person asked.
 5. `git tag v<version> && git push origin v<version>`; watch Release (and Release Android, with

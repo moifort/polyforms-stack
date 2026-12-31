@@ -11,6 +11,26 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.23.0 (2026.12.31)
+
+An app already on sale can be released every two weeks by a routine, notes included.
+
+### New
+- `rules/16-routines.md`: the store release routine, run by the private supervisor. Nothing to install in a project.
+
+### Changed
+- `rules/05-release.md` and `rules/06-changelog.md`: the approval of the notes holds for a release made with the
+  person. The release routine they authorised writes and publishes its notes alone, once `main` is green.
+- `rules/19-android.md`: that routine ships both platforms without the test on the person's phone: a complete port and
+  green journeys replace it.
+- `rules/07-appstore.md`: the release workflow uploads the panels itself and opens the version in the store.
+
+### Upgrade
+- Run `bunx stack sync`.
+- Upgrade check templates/ios/.github/workflows/release-ios.yml — none: only a comment of the template changed
+- `panels-from-release` (**review**, iOS): one step of `release-ios.yml` and the version the upload script opens. A
+  project without an upload script has nothing to do.
+
 ## 1.22.0 (2026.12.31)
 
 A session starts on the latest `main`, and a change is tried on the project's local server rather than on fixtures.
