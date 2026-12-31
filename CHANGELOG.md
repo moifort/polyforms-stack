@@ -26,6 +26,7 @@ A pull request whose session has ended is no longer forgotten: the daily CI rout
 
 ### Upgrade
 - Run `bunx stack sync`. Nothing else to do in a project: the private supervisor already runs the new procedure.
+- Routine routines/ci-autofix.md: 24 hours to 20 hours without a change before a pull request is taken over
 
 ## 1.23.0 (2026.12.31)
 
