@@ -32,21 +32,9 @@ Screens drop the counts that add noise, and mockups draw tags as the app does. T
   inside `WorkingLabel`, and its working state starts on the tap.
 
 ### Upgrade
-- Run `bunx stack sync`. Then, in a project with an app (**review**), list what draws a count:
-  `grep -rnE '"×|\.count\)"' ios/*/Features ios/*/Shared --include='*.swift'`. Remove a total set
-  beside a section title, and guard a quantity with `count > 1`. Verify: `bun run ios:build`, and
-  a capture of each screen changed.
-- In `ios/<App>/Features/Auth/LoginScreen.swift` (**safe**, iOS): wrap `SignInWithAppleButton` in
-  `WorkingLabel { … }`, then apply, in order, `.foregroundStyle(<ring colour: .white on a black
-  button, .black on a white one>)`, `.environment(\.workingRingSize, 22)`, `.frame(height: <the
-  button's height>)`, `.background(<the button's colour>, in: .capsule)`, `.clipShape(.capsule)`,
-  `.actionWorking(isSigningIn)`; remove `.disabled(isSigningIn)`. Move `isSigningIn = true` from
-  `handle(_:)` to the first line of the request closure (with `error = nil`), keep only
-  `defer { isSigningIn = false }` in `handle(_:)`, and add `catch ASAuthorizationError.canceled {}`
-  before the generic `catch`. A project that already draws its own overlay over the button
-  replaces it the same way. Verify: build, run on the simulator, tap the button: the ring shows
-  after 300 ms on the button, and the button never greys; `grep -n "disabled(isSigningIn)"
-  ios/*/Features/Auth/LoginScreen.swift` answers nothing.
+- Run `bunx stack sync`.
+- `no-noisy-counts` (**review**, iOS): the totals beside a section title and the quantities of one, to remove.
+- `apple-button-ring` (**safe**, iOS): the login screen's Apple button, wrapped in the shared working state.
 
 ## 1.25.0 (2026.12.31)
 
