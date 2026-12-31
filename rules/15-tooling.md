@@ -88,7 +88,9 @@ own sites and consoles in read mode, GitHub, CI) is done without asking.
 - `gh` authenticates with a keyring token; a push changing workflow files may need SSH
   ([04-push.md](04-push.md#workflow-files)).
 - Worktrees for parallel sessions, with the gitignored files copied in
-  ([02-commits.md](02-commits.md#several-sessions-on-one-project)).
+  ([02-commits.md](02-commits.md#several-sessions-on-one-project)). `typeRoots` in `tsconfig.json` keeps the
+  types to the worktree's own packages: one under `build/` otherwise also reads those of the main checkout,
+  and the typecheck names errors CI does not have.
 - The App Store Connect API key for scripts lives in `~/.appstoreconnect/private_keys/`, shared
   by every app of the team; its id and issuer are in each project's `project-context.md`.
 

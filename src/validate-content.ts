@@ -10,7 +10,8 @@
  * - no identifier or name that belongs to one project, in anything a project receives
  *   (the denylist lives outside the published files), and no tracked file holds a string
  *   in the format of a credential;
- * - every relative link and anchor resolves;
+ * - every relative link and anchor resolves, in the package and in every project: a rule or a
+ *   routine links to one that some projects do not receive only by an exception of src/links.ts;
  * - every `bun run <script>` named exists in a template's package.json;
  * - every `stack <command>` named is a command of the CLI, unless the file says the
  *   command is not shipped yet;
@@ -23,6 +24,7 @@ import semver from 'semver'
 import { HOOK_STACKS, ROUTINE_STACKS, RULE_STACKS, SKILL_STACKS } from './catalogue'
 import { caseBoundDocSearches, unlistedReviews } from './changelog'
 import { STACKS } from './config'
+import { strandedLinks } from './links'
 import { parseFrontmatter, readMigrations } from './migrations'
 import { packageDir } from './package'
 import { refusedGhCommands } from './prose'
@@ -126,6 +128,14 @@ for (const { path, text } of prose) {
       problems.push(`${relative(path)}: no heading for ${link}`)
   }
 }
+
+problems.push(
+  ...strandedLinks(
+    prose
+      .map(({ path, text }) => ({ path: relative(path), text }))
+      .filter(({ path }) => /^(rules|routines)\//.test(path)),
+  ),
+)
 
 const scripts = new Set<string>()
 for (const path of await walk(`${root}/templates`)) {

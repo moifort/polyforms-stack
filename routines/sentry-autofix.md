@@ -105,9 +105,13 @@ to be looked at again with the person after a month (from 2027-01-29).
 5. **Before reporting nothing**, prove that events still arrive, per project that sends traces, read only:
    - `GET /organizations/polyforms/stats_v2/` over 24 h (`category=transaction`, grouped by `outcome`):
      accepted transactions of the server are not zero;
+   - `GET /organizations/polyforms/sessions/` over 14 days (`field=sum(session)`, `groupBy=release`,
+     `project=<id>`), per app: the version on sale has at least one session when the server's request logs
+     show that build over the same days. A build the server sees and Sentry does not is a finding, reported;
+     without a request either, nobody opened it. The traces cannot say it: a sample of few readers is empty;
    - `GET /organizations/polyforms/events/` with `dataset=spans` and `is_transaction:true` (the datasets
-     `transactions` and `discover` answer 410): the last version of the app seen, the scheduled jobs seen
-     with their status, and the transactions whose `span.status` is not `ok`.
+     `transactions` and `discover` answer 410): what the server ran, the scheduled jobs seen with their
+     status, and the transactions whose `span.status` is not `ok`.
 
    Traces are sampled at 10 %: a run absent from the dataset never proves it did not happen, counts are
    extrapolated, and `ok` does not say the job wrote anything. Ask for the transaction names, statuses and

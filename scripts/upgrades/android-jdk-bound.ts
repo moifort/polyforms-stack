@@ -65,4 +65,36 @@ withProject(
     assert.equal(read(renovate), old)
   },
 )
+
+// The emulators of an end-to-end suite need a JVM, and no Gradle: their JDK stays.
+const e2e = '.github/workflows/e2e.yml'
+const emulators = `# The Android phone plays elsewhere.\n${workflow('25').replace('          cache: gradle\n', '')}`
+const bound = (names: string, files: string) =>
+  old.replace(
+    '"packageRules": [\n',
+    (opening) =>
+      `${opening}    {\n      ${names},\n      "matchFileNames": ${files},\n      "allowedVersions": "/^21(\\\\.|\\\\+|$)/"\n    },\n`,
+  )
+const byDependency = '"matchDepNames": ["java-jdk"]'
+withProject({ [build]: workflow('21'), [e2e]: emulators }, ({ root, read, write }) => {
+  // Held already by the project, by dependency name and for its own file: no second rule.
+  const held = bound(byDependency, `["${build}"]`)
+  write(renovate, held)
+  migrate(root, true)
+  migrate(root, false)
+  assert.equal(read(renovate), held)
+  assert.equal(read(e2e), emulators)
+  // It leaves a workflow out: said by its name.
+  write('.github/workflows/tester.yml', workflow('21'))
+  assert.throws(() => migrate(root, false), /leaves out \.github\/workflows\/tester\.yml/)
+  // A bound of the emulators' own JDK is none of Android's.
+  write(renovate, bound(byDependency, `["${e2e}"]`).replaceAll('/^21', '/^25'))
+  migrate(root, false)
+  const [first] = rules(read(renovate))
+  assert.deepEqual((first as { matchFileNames?: string[] }).matchFileNames, [
+    '.github/workflows/*android*',
+    '.github/workflows/*apk*',
+    '.github/workflows/tester.yml',
+  ])
+})
 withProject({}, ({ root }) => migrate(root, true))

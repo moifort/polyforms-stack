@@ -333,7 +333,9 @@ constant and pass the rest apart (`logger.warn('cover lookup failed', { error, i
 Sentry groups one problem into one issue and keeps the stack. **A line without an error is grouped by
 its logger and its message** (`reportToSentry` sets the fingerprint): the stack Sentry joins to it is the
 logger's own, the same for all, and unrelated warnings would share one issue. A value inside the message
-would open one issue per value. Sentry activates only in a built
+would open one issue per value. **An error without a stack is grouped the same way, its kind added**: the
+timeout of `AbortSignal.timeout` is thrown with an empty one, and Sentry would file the slow answers of every
+service under « The operation timed out. ». Sentry activates only in a built
 bundle with its DSN set, never in local development. The logger's extras appear under `.context`
 in the event.
 

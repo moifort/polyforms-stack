@@ -58,6 +58,12 @@ build number, never the marketing version. The gate fails open: if the configura
 unreachable, the app stays usable. A deploy whose floor is above the build on sale fails: readers
 must never be blocked with no update to install.
 
+**A new version of `graphql` or of Apollo Server is asked about the operations of the builds on sale.** A
+minor version may refuse what the one before accepted (graphql 17.2 limits how often an operation reuses its
+fragments), and no test of the server sends the operations of the apps. On the branch, after `git fetch
+--tags`, `bun run graphql:replay` gives those of `main` and of every release tag to both versions. Only a
+difference counts: an old operation today's schema refuses is refused by both.
+
 | Change | Breaks installed builds | What to do |
 |---|---|---|
 | Added field, query, mutation, optional argument, enum value | No | Nothing: an unknown enum value is read as a neutral one by the app |
@@ -107,9 +113,15 @@ version on sale: before calling an iOS error a relapse, or a fix confirmed, chec
 reader's country ([sentry-autofix](../routines/sentry-autofix.md) says how).
 
 **No error is only good news when events still arrive.** Before concluding to a quiet day, read what the
-project received: the `spans` dataset says whether the server and the version on sale still send, and which
-scheduled jobs it saw. Traces are sampled (10 %): a run absent from it is never proof that it did not
-happen, and a count is an extrapolation.
+project received, each source for what it proves:
+
+- the **sessions** say whether an app still reports: over fourteen days, the version on sale has at least one
+  when the server saw requests of that build in the same days. Requests and no session is a finding. Neither
+  one nor the other is an app nobody opened. A session proves that the SDK starts and reaches Sentry, not
+  that every error caught is sent;
+- the **traces** (`spans` dataset) say what the server ran, scheduled jobs included. They are sampled (10 %): a
+  run absent from them is never proof that it did not happen, a count is an extrapolation, and an app with few
+  readers may have none for two weeks.
 
 **No issue stays open without a reason.** One whose cause is understood and needs no code change
 (a third party down, a timeout, a quota), one a deployed fix already covers, or one silent for
@@ -166,8 +178,14 @@ unavailable access explicitly and never disable existing protection.
 `package.json`, not what `bun.lock` installs: some twenty packages out of several hundred. `bun audit` reads
 the lock file, and completes the alerts:
 
-- `bun audit --prod --json` for what production runs, `bun audit --json` for the build tools too, reported
-  apart. Only the advisories not reported before are news.
+- `bun audit --prod --json` for what `package.json` declares for production, `bun audit --json` for the
+  build tools too, reported apart. Only the advisories not reported before are news.
+- **Declared for production is not shipped.** A package may be there for a build tool that a production one
+  depends on (`glob`, through `@sentry/bun`). After `bun run build`, look for it in `.output/server`: its folder
+  under `node_modules`, then a function name of the vulnerable code, since a package merged into a chunk has
+  no folder. The report has both columns, « declared in production » and « present in the server ». Absent from
+  the server, a flaw is still reported, at its own severity and without delay: the package runs during the
+  build.
 - It exits 1 both on an advisory and on a registry it cannot reach. A JSON object on the standard output, `{}`
   included, is an answer; anything else is a check that failed, said so and never counted as zero.
 - The report gives the number of packages checked (`bun pm ls --all`, its first line apart).

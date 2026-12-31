@@ -9,6 +9,7 @@ on:
       - '.github/workflows/publish.yml'
       - '.github/workflows/publish-rehearsal.yml'
       - 'scripts/rehearse-publish.ts'
+      - 'scripts/await-npm.ts'
       - 'package.json'
 
 permissions:
@@ -31,3 +32,5 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun scripts/rehearse-publish.ts
+      # The wait of publish.yml, on the version npm already has: read only.
+      - run: bun scripts/await-npm.ts "$(npm view @moifort/stack version)"

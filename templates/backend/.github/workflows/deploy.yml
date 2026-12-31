@@ -117,6 +117,11 @@ jobs:
       - name: Check the bundle loads its GraphQL schema
         run: bun run bundle:check
 
+      # A server that answers 500 to everything still opens its port, which is all Cloud Run asks
+      # before it moves the traffic.
+      - name: Check the compiled server answers
+        run: bun run server:check
+
       # The update screen sends every build below the floor to the App Store: a floor
       # above the build on sale would block users with nothing to install.
       - name: Check the build floor is on the App Store

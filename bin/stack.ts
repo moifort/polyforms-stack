@@ -5,6 +5,7 @@ import { defaultPlaceholders, requiredPlaceholders, writeConfig } from '../src/i
 import { migrationsBetween, readMigrations } from '../src/migrations'
 import { dockerChecks, iosChecks, register, reviewDependencies } from '../src/ops'
 import { packageDir, packageVersion } from '../src/package'
+import { addPending, readPending, resolvePending, settlePending } from '../src/pending'
 import { applyPlan, applyTemplates, checkPlan, planSync } from '../src/sync'
 
 const usage = `stack <command>
@@ -14,7 +15,8 @@ const usage = `stack <command>
   doctor [--fix]                                                         check compiled Bun images, service limits and the iOS strings command
   sync                                                                   render rules, routines, skills, hooks into the project
   check                                                                  non-zero when the project differs from sync
-  migrations <from> <to> [--json]                                        the migrations between two versions, for the project's stacks
+  migrations <from> <to> [--json]                                        the migrations between two versions, for the project's stacks, after those still pending
+  pending [add <id> --why <reason> | done <id>]                          the migrations an upgrade merged without; done runs the check first
   placeholders --stacks backend,ios                                      the placeholders those stacks need
 `
 
@@ -90,9 +92,14 @@ const main = async (argv: string[]): Promise<number> => {
       return 0
     }
     case 'check': {
-      const plan = await planSync(pkg, await readConfig(projectDir), version)
+      const config = await readConfig(projectDir)
+      const plan = await planSync(pkg, config, version)
       const problems = await checkPlan(projectDir, plan)
+      const listed = await readPending(projectDir)
+      const pending = resolvePending(listed, await readMigrations(pkg), config.stacks)
+      problems.push(...pending.problems)
       for (const p of problems) console.error(p)
+      for (const { id, why } of pending.left) console.log(`migration still to apply: ${id}: ${why}`)
       if (problems.length === 0) console.log(`in sync with ${version}`)
       return problems.length === 0 ? 0 : 1
     }
@@ -105,7 +112,14 @@ const main = async (argv: string[]): Promise<number> => {
       const [from, to] = positionals
       if (!from || !to) throw new Error('usage: migrations <from> <to>')
       const config = await readConfig(projectDir)
-      const list = migrationsBetween(await readMigrations(pkg), from, to, config.stacks)
+      const all = await readMigrations(pkg)
+      const { left } = resolvePending(await readPending(projectDir), all, config.stacks)
+      const between = migrationsBetween(all, from, to, config.stacks)
+      // An upgrade reads this list: what the one before left would be forgotten outside it.
+      const list = [
+        ...left.map((m) => ({ ...m, pending: true })),
+        ...between.filter(({ id }) => !left.some((m) => m.id === id)),
+      ]
       if (values.json)
         console.log(
           JSON.stringify(
@@ -114,8 +128,30 @@ const main = async (argv: string[]): Promise<number> => {
             2,
           ),
         )
-      else for (const m of list) console.log(`${m.version}  ${m.risk.padEnd(6)}  ${m.id}`)
+      else
+        for (const m of list)
+          console.log(
+            `${m.version}  ${m.risk.padEnd(6)}  ${m.id}${'pending' in m ? '  (pending)' : ''}`,
+          )
       return 0
+    }
+    case 'pending': {
+      const { positionals, values } = parseArgs({
+        args: rest,
+        options: { why: { type: 'string' } },
+        allowPositionals: true,
+      })
+      const [action, id] = positionals
+      const { stacks } = await readConfig(projectDir)
+      const project = { root: projectDir, stacks, all: await readMigrations(pkg) }
+      if (action === 'add' && id && values.why) await addPending(project, id, values.why)
+      else if (action === 'done' && id) console.log(await settlePending(project, id))
+      else if (action) throw Error('usage: pending [add <id> --why <reason> | done <id>]')
+      const { left, problems } = resolvePending(await readPending(projectDir), project.all, stacks)
+      for (const problem of problems) console.error(problem)
+      for (const { version, id, why } of left) console.log(`${version}  ${id}: ${why}`)
+      if (left.length === 0) console.log('no migration is pending')
+      return problems.length === 0 ? 0 : 1
     }
     case 'placeholders': {
       const { values } = parseArgs({ args: rest, options: { stacks: { type: 'string' } } })

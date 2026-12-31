@@ -91,6 +91,10 @@ runs is a bug, wherever it happens.
 - Over an empty screen, `EmptyState.failure(title, message, retry)`.
 - Every screen that loads is pullable: refresh is the retry.
 - A cancellation is not a failure: check it and return.
+- **A failed read is unknown, never an absence**: where the answer is kept or chooses a screen, a `try?` that
+  gives the same `nil` for "nothing" and for "not read" hides a book's rating until the next launch, or opens
+  the welcome screen to someone who has a plan. The failure stays unknown and is asked again; an absence the
+  server confirmed is asked once.
 
 ## Snapshots
 

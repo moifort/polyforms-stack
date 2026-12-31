@@ -43,13 +43,17 @@ The iOS model:
   carries an explicit source-language unit**; a key without one falls back to English on a
   source-language phone.
 - After any on-screen text change: build, then `bun run ios:strings --write` (fills the
-  source unit, drops stale keys, lists what lacks English), fill the English, rerun without
+  source unit, drops stale keys, names each string and the languages it lacks), fill them, rerun without
   `--write` until it reports every string translated, commit the catalogue with the UI change. CI
   runs the same check without `--write`.
 - The command, `scripts/check-strings.ts` and the step of `build-ios` go together: without them a
   sentence missing from the catalogue shows in the source language to everyone. `bunx stack doctor` names
   a missing command. A screen only debug builds show is left out by its file, with the reason, in the
   script's `LEFT_OUT`, never by giving up the check.
+- **Every served language is checked**, not English alone: `LANGUAGES`, at the top of the script, lists them
+  beside the source. A name or a format that reads the same everywhere carries `"shouldTranslate" : false`: it
+  needs no translation, and each run counts and names it. A string the code no longer says is looked for in
+  Kotlin before it goes: Android reads the same catalogue.
 - The catalogue tool files strings by catalogue **file name**: a copy under another name marks
   every key stale.
 - `Accept-Language` sends the app's language (`Bundle.main.preferredLocalizations.first`), not the

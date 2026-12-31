@@ -10,6 +10,9 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,
+    // This checkout's packages alone: without it, a worktree under build/ also reads the types
+    // of the main checkout's node_modules, in another version.
+    "typeRoots": ["./node_modules/@types", "./node_modules"],
     "types": ["nitropack", "bun-types"],
     "lib": ["ESNext", "DOM"]
   },

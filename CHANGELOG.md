@@ -11,6 +11,71 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.21.0 (2026.12.31)
+
+The compiled server answers before a pull request is merged, an upgrade of the stack no longer waits whole for
+its `review` migrations, and a new version of GraphQL is asked about the operations of the builds on sale.
+
+### New
+- `templates/backend/.github/workflows/test-server.yml` and `scripts/check-server-answers.ts`: `bun run
+  server:check` compiles the server with the Dockerfile's command, starts it and asks it for an answer, on the
+  pull request and in Deploy before the image leaves. A new h3 once passed every test and answered 500 to
+  everything in production.
+- `bunx stack pending`: the migrations an upgrade merged without, in `stack.pending.json`. `stack check` names them
+  at each run, `stack migrations` gives them first, and one with a check leaves the list only when it passes.
+- `templates/backend/scripts/replay-operations.ts`: `bun run graphql:replay` gives the operations of `main` and of
+  every release to two versions of `graphql` and Apollo Server, and fails on one the new version alone refuses.
+- `rules/10-ios.md` and `rules/19-android.md`: a failed read that is kept or chooses a screen is unknown, never an
+  absence.
+
+### Changed
+- `skills/stack-upgrade` and `routines/stack-upgrade.md`: two pull requests when some migrations are `review`. The
+  first holds the sync and the `safe` ones and is merged once green. A migration that touches data, Terraform
+  or a payment is always in the second.
+- `templates/ios/scripts/check-strings.ts`: every served language is asked for (`LANGUAGES`), each faulty string is
+  named with what it lacks, and those marked `shouldTranslate` false are exempted, counted and named.
+- `rules/11-ops.md` and `routines/sentry-autofix.md`: the sessions of the last fourteen days say whether an app
+  still reports, the traces what the server ran.
+- `rules/11-ops.md` and `routines/dependency-upgrade.md`: « declared in production » and « present in the server »
+  are two columns of the security report.
+- `rules/19-android.md`: the `:graphql` Gradle module is kept only when a before and after saves more than 60 s on
+  the whole build.
+- `routines/e2e-nightly.md`: the duration of each step of each journey is kept fourteen nights, on the machine.
+- `templates/ios/scripts/pre-push.sh`: thirty seconds a test on the machine that pushes. CI keeps Bun's five.
+- `templates/backend/.github/workflows/test-*.yml`: each job stops after ten minutes.
+- In this package, `bun run validate` refuses a new link from a rule or a routine to one some projects do not
+  receive, and the GitHub release waits until npm serves the version.
+
+### Fixed
+- `templates/backend/server/system/logger.ts`: an error thrown without a stack, as the timeout of a `fetch`, is
+  grouped in Sentry by its logger, its message and its kind. The slow answers of every service were one issue.
+- `templates/base/renovate.json` and the `android-jdk-bound` migration of 1.18.0: JDK 21 is held in the workflows
+  that run Gradle alone. The JDK of another workflow no longer received its fixes.
+- `templates/backend/tsconfig.json`: `typeRoots` keeps a worktree under `build/` from reading the types of the main
+  checkout.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled tasks of `dependency-upgrade`, `e2e-nightly`, `sentry-autofix`
+  and `stack-upgrade` from the rendered files.
+- This upgrade may already go in two pull requests: the CLI that keeps the list comes with it.
+- Upgrade check templates/backend/.github/workflows/deploy.yml — compiled-server-answers
+- Upgrade check templates/backend/.github/workflows/test-server.yml — compiled-server-answers
+- Upgrade check templates/backend/.github/workflows/test-unit.yml — test-job-timeouts
+- Upgrade check templates/backend/.github/workflows/test-int.yml — test-job-timeouts
+- Upgrade check templates/backend/.github/workflows/test-feat.yml — test-job-timeouts
+- `compiled-server-answers` (**review**, backend): the projects that compile their server with Bun. One workflow, one
+  step of Deploy, whose merge applies Terraform once.
+- `test-job-timeouts` (**safe**, backend): one line per test job.
+- `graphql-replay` (**safe**, backend): one script, its test and its command.
+- `type-roots-held` (**safe**, backend): one line of `tsconfig.json`.
+- `sentry-stackless-errors` (**review**, backend): one function of the logger and its test. A lookup still slow opens
+  an issue of its own, once.
+- `pre-push-test-timeout` (**safe**, iOS): three lines of `scripts/pre-push.sh`.
+- `strings-every-language` (**review**, iOS): one script, then the translations and the dead strings it finds.
+- `failed-read-unknown` (**review**, iOS, Android): a search, then the places where a failure passes for an absence.
+- `android-jdk-files` (**review**, Android): one line of the Renovate rule 1.18.0 added.
+- `e2e-step-durations` (**review**, e2e): one copy in the project's runners.
+
 ## 1.20.0 (2026.12.30)
 
 The end-to-end journeys and the monkey play on a local stack, and production gets one short journey. Played

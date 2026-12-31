@@ -54,6 +54,7 @@ jobs:
           bun run generate:graphql
           bun run build
           bun run bundle:check
+          bun run server:check
           bun run rules:check
           bun run stack:check
       # The check of the bundle must refuse a package the bundle lost, even though the project's own
@@ -66,6 +67,14 @@ jobs:
           sed -i "1i import '@pothos/core';" "$chunk"
           if bun run bundle:check > lost.log 2>&1; then cat lost.log; exit 1; fi
           grep -q "@pothos/core" lost.log
+      # The fault it is there for: a server that opens its port and answers 500 to everything.
+      - name: The server check refuses a server that only opens its port
+        working-directory: sample
+        run: |
+          bun run build
+          sed -i "1i globalThis.Response = class { constructor() { throw Error('broken on purpose') } };" .output/server/index.mjs
+          if bun run server:check > broken.log 2>&1; then cat broken.log; exit 1; fi
+          grep -q "GET /app-config: .*200 expected" broken.log
       # What needs no Mac in a project with every app: its component rules, and its workflows
       # read as GitHub reads them.
       - name: Component rules and workflow syntax of a project with every app

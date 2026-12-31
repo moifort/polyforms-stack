@@ -85,8 +85,23 @@ describe('what leaves for Sentry', () => {
     expect(sent({}, 'ranking not read').fingerprints).not.toEqual([cover])
   })
 
-  test('keeps the fingerprint an error names', () => {
+  test('groups an error without a stack by its logger, its message and its kind', async () => {
+    // The real one: the platform throws the timeout of a fetch with an empty stack.
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    const signal = AbortSignal.timeout(1)
+    signal.addEventListener('abort', () => resolve(signal.reason))
+    const error = await promise
+    expect(error).toBeInstanceOf(Error)
+
+    const [cover] = sent({ error }, 'cover lookup failed').fingerprints
+    expect(cover).toEqual(['scan', 'cover lookup failed', 'TimeoutError'])
+    expect(sent({ error }, 'award lookup failed').fingerprints).not.toEqual([cover])
+  })
+
+  test('keeps the fingerprint an error names, with or without a stack', () => {
     const error = Object.assign(new Error('quota spent'), { fingerprint: ['quota'] })
+    expect(sent({ error }).fingerprints).toEqual([['quota']])
+    error.stack = ''
     expect(sent({ error }).fingerprints).toEqual([['quota']])
   })
 
