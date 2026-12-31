@@ -8,7 +8,8 @@
  * A step that ran, another tree or a missing run still holds the version. Reads only.
  */
 import { execFileSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+
+const folder = '.github/workflows'
 
 export type Run = {
   id: number
@@ -60,6 +61,19 @@ export const startsOnMain = (source: string, changed: readonly string[]): boolea
   return changed.some((file) => globs.some((glob) => glob.match(file)))
 }
 
+/** The workflows a commit answers for: those its own files start, where a missing run shows, and those
+ *  its push did start. A push of several commits starts the workflows of all of them on the last one. */
+export const expectedOnMain = (
+  sources: Readonly<Record<string, string>>,
+  changed: readonly string[],
+  started: readonly { path: string }[],
+): string[] => {
+  const ran = new Set(started.map(({ path }) => path.split('@', 1)[0]))
+  return Object.keys(sources).filter(
+    (file) => ran.has(`${folder}/${file}`) || startsOnMain(sources[file] as string, changed),
+  )
+}
+
 if (import.meta.main) {
   const run = (command: string, ...args: string[]) =>
     execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
@@ -72,31 +86,37 @@ if (import.meta.main) {
   type ApiRun = Omit<Run, 'jobs'> & { head_sha: string; run_started_at: string }
   type ApiRuns = { workflow_runs: ApiRun[] }
   type ApiJobs = { jobs: { conclusion: string | null; steps?: unknown[] }[] }
-  const folder = '.github/workflows'
-  const checks = readdirSync(folder)
-    .filter((file) => startsOnMain(run('git', 'show', `${sha}:${folder}/${file}`), changed))
-    .map((workflow): Check => {
-      const runs = `repos/${repo}/actions/workflows/${workflow}/runs`
-      const [last] = api<ApiRuns>(
-        `${runs}?head_sha=${sha}&branch=main&per_page=50`,
-      ).workflow_runs.toSorted((a, b) => b.run_started_at.localeCompare(a.run_started_at))
-      if (!last) return { workflow }
-      const { jobs } = api<ApiJobs>(`repos/${repo}/actions/runs/${last.id}/jobs?per_page=100`)
-      const onMain: Run = {
-        id: last.id,
-        status: last.status,
-        conclusion: last.conclusion,
-        jobs: jobs.map(({ conclusion, steps = [] }) => ({ conclusion, steps: steps.length })),
-      }
-      if (!neverStarted(onMain)) return { workflow, onMain }
-      const same = api<ApiRuns>(
-        `${runs}?event=pull_request&status=success&per_page=50`,
-      ).workflow_runs.find(
-        ({ head_sha }) =>
-          api<{ tree: { sha: string } }>(`repos/${repo}/git/commits/${head_sha}`).tree.sha === tree,
-      )
-      return { workflow, onMain, sameTree: same && { id: same.id, sha: same.head_sha } }
-    })
+  const sources = Object.fromEntries(
+    // The list comes from the commit too: the checkout may be behind it.
+    run('git', 'ls-tree', '--name-only', `${sha}:${folder}`)
+      .split('\n')
+      .map((file) => [file, run('git', 'show', `${sha}:${folder}/${file}`)]),
+  )
+  const started = api<{ workflow_runs: { path: string }[] }>(
+    `repos/${repo}/actions/runs?head_sha=${sha}&branch=main&event=push&per_page=100`,
+  ).workflow_runs
+  const checks = expectedOnMain(sources, changed, started).map((workflow): Check => {
+    const runs = `repos/${repo}/actions/workflows/${workflow}/runs`
+    const [last] = api<ApiRuns>(
+      `${runs}?head_sha=${sha}&branch=main&per_page=50`,
+    ).workflow_runs.toSorted((a, b) => b.run_started_at.localeCompare(a.run_started_at))
+    if (!last) return { workflow }
+    const { jobs } = api<ApiJobs>(`repos/${repo}/actions/runs/${last.id}/jobs?per_page=100`)
+    const onMain: Run = {
+      id: last.id,
+      status: last.status,
+      conclusion: last.conclusion,
+      jobs: jobs.map(({ conclusion, steps = [] }) => ({ conclusion, steps: steps.length })),
+    }
+    if (!neverStarted(onMain)) return { workflow, onMain }
+    const same = api<ApiRuns>(
+      `${runs}?event=pull_request&status=success&per_page=50`,
+    ).workflow_runs.find(
+      ({ head_sha }) =>
+        api<{ tree: { sha: string } }>(`repos/${repo}/git/commits/${head_sha}`).tree.sha === tree,
+    )
+    return { workflow, onMain, sameTree: same && { id: same.id, sha: same.head_sha } }
+  })
   const verdicts = checks.map(verdictOn)
   for (const { ok, says } of verdicts) console.log(`${ok ? 'ok' : 'NO'}  ${says}`)
   const publishable = verdicts.length > 0 && verdicts.every(({ ok }) => ok)

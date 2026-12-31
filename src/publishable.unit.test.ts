@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type Run, startsOnMain, verdictOn } from '../scripts/publishable'
+import { expectedOnMain, type Run, startsOnMain, verdictOn } from '../scripts/publishable'
 
 const workflow = 'generated-ios.yml'
 const sameTree = { id: 7, sha: 'a'.repeat(40) }
@@ -46,4 +46,28 @@ test('the checks expected of a push are those its files start', () => {
   expect(startsOnMain(on('push: { branches: [main] }'), ['README.md'])).toBe(true)
   expect(startsOnMain(on("push: { tags: ['v*'] }"), ['README.md'])).toBe(false)
   expect(startsOnMain(on('workflow_dispatch:'), ['README.md'])).toBe(false)
+})
+
+test('a push of several commits answers for the workflows of all of them', () => {
+  const sources = {
+    'ci.yml': 'on:\n  push: { branches: [main] }\n',
+    'generated-ios.yml': "on:\n  push: { branches: [main], paths: ['templates/ios/**'] }\n",
+    'publish.yml': "on:\n  push: { tags: ['v*'] }\n",
+  }
+  const lastCommit = ['rules/07-appstore.md']
+  const path = '.github/workflows/generated-ios.yml'
+  expect(expectedOnMain(sources, lastCommit, [])).toEqual(['ci.yml'])
+  // Its own files start it: a run that is missing still shows.
+  expect(expectedOnMain(sources, ['templates/ios/a.ts'], [])).toEqual([
+    'ci.yml',
+    'generated-ios.yml',
+  ])
+  // A workflow of the same name from elsewhere is not ours.
+  const foreign = [{ path: 'org/repo/.github/workflows/publish.yml@refs/heads/main' }]
+  expect(expectedOnMain(sources, lastCommit, foreign)).toEqual(['ci.yml'])
+  expect(expectedOnMain(sources, lastCommit, [{ path }])).toEqual(['ci.yml', 'generated-ios.yml'])
+  expect(expectedOnMain(sources, lastCommit, [{ path: `${path}@refs/heads/main` }])).toEqual([
+    'ci.yml',
+    'generated-ios.yml',
+  ])
 })
