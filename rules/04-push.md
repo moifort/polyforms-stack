@@ -118,6 +118,16 @@ and is woken for it: a watch on the pull request, or the next run of the routine
 own open pull request up before any new work. It hands back to the person only what needs the
 person: a decision, a secret, an access, a release (the store release routine apart). It then says what blocks and what it tried.
 
+**A pull request left for the person says so in its body**, on its first line:
+`Waits for the owner: <the decision, in one sentence>`. Without that line, one left open reads as
+forgotten: green for days, and nobody knows whether to merge it.
+
+**An owner that is gone is replaced.** A pull request an agent opened and nothing has touched since the day
+before is taken over by the [CI and pull requests routine](../routines/ci-autofix.md): lost checks run again,
+causes and conflicts repaired, then merged under the rules of whoever opened it. What needs the person (that first line, a
+draft, a visible change, infrastructure, access, spending, data, what only a deployment can prove) is brought
+to green and given to them, never merged for them. A pull request the person wrote is not taken over.
+
 ## A linear main
 
 `main` has no merge commit. Work lands by rebase or fast-forward; a pull request is merged by

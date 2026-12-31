@@ -11,6 +11,22 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.24.0 (2026.12.31)
+
+A pull request whose session has ended is no longer forgotten: the daily CI routine takes it over.
+
+### Changed
+- `rules/04-push.md`, « A pull request has one owner until main is green »: an owner that is gone is replaced after a
+  day, and a pull request left for the person says so on the first line of its body, `Waits for the owner: …`. Three
+  had stayed open for days: one green with nobody to merge it, one whose iOS checks GitHub had cancelled for lack of a
+  machine, one left for a decision nobody had been told about. All three were behind `main` by then.
+- `routines/ci-autofix.md`: a session's pull request counts as a routine's, a conflict is repaired, and what is the
+  person's to decide is brought to green, then reported instead of merged. In a supervised project, one such pull
+  request starts the pass even when `main` is green.
+
+### Upgrade
+- Run `bunx stack sync`. Nothing else to do in a project: the private supervisor already runs the new procedure.
+
 ## 1.23.0 (2026.12.31)
 
 An app already on sale can be released every two weeks by a routine, notes included.

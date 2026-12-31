@@ -6,9 +6,12 @@ cadence: "once a day at 11:00 (Paris), behind a gate script"
 title: CI and pull requests (daily)
 ---
 
-For supervised projects check failing workflows only in this repository. Leave all
-dependency and stack updates, including existing PRs and their checks, to their respective
-upgrade routines. The standalone procedure below applies only outside supervision.
+For supervised projects work in this repository only: its failing workflows first, then the open
+pull requests an agent opened and nothing has touched since the day before, as in step 5.4 without
+its 7-day rule. No pull request is closed there and no branch deleted. A red `main` or one such pull request
+is enough to start the pass. Leave all dependency and stack updates, including existing PRs and their
+checks, to their respective upgrade routines, and the pull requests of the release and design routines
+to them. The rest of the standalone procedure below applies only outside supervision.
 
 Keep every CI of the repositories checked out under `{{CODE_DIR}}` green, without the person:
 repair any workflow left red on the default branch or a release tag, whatever started it (a push,
@@ -50,7 +53,7 @@ The person authorised this routine, without asking them, to:
   branch;
 - push fixes onto a dependency pull request's branch, and onto a red branch of a routine whose
   session is gone (step 5);
-- on a `claude/*` branch whose routine session is gone (step 5): rerun a check that was cancelled,
+- on an agent's branch whose session is gone (step 5): rerun a check that was cancelled,
   timed out or never ran, open the pull request a branch was left without, merge it under its own
   routine's rules, and delete the branch once the default branch contains all of it;
 - close **any** pull request with no commit for 7 days, a person's included (Renovate's apart),
@@ -187,14 +190,16 @@ Only when `daily` is true. For every repository:
    (`claude/ci-*` this one, `claude/sentry-*` Sentry triage, `claude/android-*` the Android
    catch-up...). Its owner is **gone** when no session of that routine is running (`tmux ls`, the
    routine's lock or state file) and the branch has not moved for 24 hours; otherwise it is left to
-   its owner, untouched. Any other branch is **a person's**: never pushed to, rerun, merged or
+   its owner, untouched. **A session's pull request** follows the same rule: its branch starts with
+   `claude/` or `ops/`, or its body carries the agent's signature (`Generated with [Claude Code]`), and it
+   comes from this repository, never from a fork. Any other branch is **a person's**: never pushed to, rerun, merged or
    opened as a pull request; it is closed or deleted only by the 7-day rule (steps 4 and 5).
 4. **Every other open pull request**, whatever its checks say. Read them all
    (`gh pr view <n> --json statusCheckRollup`; an error of `gh` is not a missing check,
    [04-push](../rules/04-push.md#who-pushes-to-main)) and the workflows its changes should
    trigger. A check is green only when it succeeded: **cancelled, timed out, skipped where the
    change should run it, pending or queued for more than 6 hours, or missing is not green**, like an
-   empty check list. For a routine's pull request whose owner is gone:
+   empty check list. For a routine's or a session's pull request whose owner is gone:
    - a check red: diagnose it (step 2), fix it on its branch (step 3 from its worktree), then its
      own routine's rules for merging;
    - a check cancelled, timed out or stuck: rerun it (`gh run rerun <id>`, `gh run cancel` first
@@ -203,8 +208,17 @@ Only when `daily` is true. For every repository:
      the pull request (`gh pr close <n> && gh pr reopen <n>`), which fires its `pull_request`
      workflows again. Cancelled again on the same commit: sort it (step 2; a concurrency group, a
      runner timeout), never a third blind rerun;
-   - every check green: its own routine's rules for merging (Sentry triage: a check built the code
-     it changes, iOS included), then watch the default branch as in step 4.3.
+   - in conflict, or behind the default branch: merge the default branch into it, never a rebase nor a
+     force push of a branch someone else pushed. Keep what both sides meant, look for what changed around it
+     since, and let every check run on that head;
+   - every check green on a head that contains the default branch: its own routine's rules for merging
+     (Sentry triage: a check built the code it changes, iOS included), then watch the default branch as in
+     step 4.3;
+   - **the person's to decide**: the body starts with `Waits for the owner:`, it is a draft, or it changes what
+     people see or feel, a choice of product, infrastructure, access, secrets, spending, stored data or an AI
+     model, or only a deployment or a release can prove it. Bring it to green and up to date, never merge it, and
+     put it at the top of the report: the link, what it changes in plain words, since when it waits, a
+     recommendation.
    A person's pull request is listed: number, title, age, the state of its checks.
    **A pull request with no commit for 7 days**, Renovate's apart, whoever opened it, that the
    rules above did not merge in this pass (a person's, one left for the person, one still red
