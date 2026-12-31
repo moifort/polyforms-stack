@@ -125,6 +125,10 @@ inline from `.preview` with one closure overridden; `Boom`, `Flag`, `Calls` from
 
 ## Screenshot
 
+Where the project has a local server, the real app is captured on it: built, installed on the reference
+simulator, launched on that server with a seeded account, the page reached by taps. Otherwise, or for a state
+that server cannot give:
+
 1. A temporary launch argument in `App.swift` that shows the page with its fixtures
    (`if CommandLine.arguments.contains("-shot-orders") { OrdersPage(orders: Order.previews, ...) }`).
 2. Build into the default derived data, or the worktree's fixed one, never a new path per
