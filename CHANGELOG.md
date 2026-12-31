@@ -11,6 +11,20 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.28.0 (2026.12.31)
+
+An app that runs on the iPad is tested there every night, and owes the App Store its iPad panels.
+
+### New
+- `routines/e2e-nightly.md`, « The iOS side »: the tablet's own journey, last part of the nightly run: rotation, sidebar,
+  the action a tablet puts elsewhere. On the fixtures, on an iPad simulator the Mac already has, once the phone's is off.
+- `rules/07-appstore.md`, « Captures and panels »: the 13" iPad panels, without which the submission is refused.
+
+### Upgrade
+- Run `bunx stack sync`.
+- `tablet-journey` (**review**, iOS): the iPad's journey and panels, for an app that runs on the iPad. Nothing to do in
+  a project whose app is for the iPhone alone.
+
 ## 1.27.0 (2026.12.31)
 
 Every agent and every routine is proactive: it acts on what it sees instead of waiting to be told, within the rights it

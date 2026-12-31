@@ -36,6 +36,12 @@ when a screen changed, propose the regeneration. The app's interface, the captio
 frame never go through an image model. Panels upload **before** the submission: a version
 already in review refuses new captures. How they are made, and the traps: the `appstore` skill.
 
+**An app that runs on the iPad owes the 13" iPad panels too** (2064x2752 upright), in every language: App Store Connect
+refuses the submission without them, at the last step of the release. They are made and committed with the change
+that opens the app to the iPad, and the upload checks every set, sizes included, before it touches the store. Opening
+an app to the iPad is a one-way door: Apple refuses an update that drops a device family. It waits for the
+person's yes.
+
 ## Listing
 
 The listing, its translations, its subscription names and the privacy answers live in the

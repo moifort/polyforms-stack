@@ -169,6 +169,14 @@ Android run, as a second task of this routine (`<app>-e2e-ios`, 5:45, Opus).
   and replays the suite there until it is green, with no maximum number of replays
   ([04-push](../rules/04-push.md#a-pull-request-has-one-owner-until-main-is-green)). It stops at
   a report only for what needs the person: a product choice, a secret, an access, a new cost.
+- **An app that runs on the iPad plays a journey of its own there** (`grep 'TARGETED_DEVICE_FAMILY = .*2'` on the
+  project file), as the last part of the same run and with the same build. It goes where the tablet differs from the
+  phone, and nowhere else: the main page held upright then wide, the sidebar and one of its lists, the action a tablet
+  puts elsewhere and the sheet it opens. It plays on the fixtures, without an account or a server: the phone's journeys
+  already prove those. The runner takes an iPad simulator the Mac already has, the smallest, never creates one, and
+  turns the phone's off first: one simulator at a time. A missing iPad is a red with its reason, never a silent
+  skip. An iPad regression is otherwise seen by nobody: neither the unit tests nor the phone's journeys draw that
+  layout.
 - **A simulator shared with other projects** holds their photos too, some dated later than the
   test's own: the e2e build finds its test photo by what it is (its size), never as the newest, and
   the suite stops before the scan, with a clear message, when it is not there: another photo would not
