@@ -244,7 +244,8 @@ bun run ios:build
   the failed run, where a truncated log view cannot hide them. The same script without
   `--annotate` reads a downloaded job log locally.
 - **A screen is captured in the real app, on the project's local server**
-  ([01-workflow.md](01-workflow.md#screenshot-after-every-ui-change)), where the project has one. A fixture screen is written only for
+  ([01-workflow.md](01-workflow.md#screenshot-after-every-ui-change)), where the project has one:
+  `scripts/local-app.sh` opens it there, signed in. A fixture screen is written only for
   the store's and the site's images, and for a state that server cannot give (a third party's connection, a
   refused permission, a release on a given day). A fixture screen for a page the local server shows is deleted:
   it is a second copy of the page to maintain, and it stays right when the page breaks.

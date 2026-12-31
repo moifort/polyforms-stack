@@ -85,3 +85,50 @@ jobs:
           cp ../stack/.github/workflows/*.yml .github/workflows/
           lint=$(sed -n 's#.*uses: docker://\(rhysd/actionlint.*\)#\1#p' .github/workflows/workflow-lint.yml)
           docker run --rm -v "$PWD:/repo:ro" -w /repo "$lint" -color -shellcheck= -pyflakes=
+
+  # The local server of a project with the e2e stack: started, asked as its accounts, stopped, and its
+  # port given back.
+  generated-local-server:
+    name: 🖥️ Generated local server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: stack
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: (cd stack && bun install --frozen-lockfile)
+      - name: Generate
+        run: |
+          mkdir -p sample && cd sample && git init -q
+          bun ../stack/bin/stack.ts init --stacks backend,ios,ai,e2e --set APP_NAME=Sample --set APP_SLUG=sample
+          sed -i "s#\"@moifort/stack\": \"[^\"]*\"#\"@moifort/stack\": \"file:../stack\"#" package.json
+          bun install
+      - name: Check
+        working-directory: sample
+        run: |
+          bun run lint
+          bun run typecheck
+          bun run test:unit
+          bun run rules:check
+          bun run stack:check
+          bash -n scripts/local-app.sh
+      - name: Start it and ask it
+        working-directory: sample
+        run: |
+          bun run local "bun run local:ask a '{ me { userId } }' && bun scripts/e2e-check.ts e2e-b@sample.test"
+          # The command's failure is the server's: a check that always passes would not say so.
+          status=0; bun run local 'exit 7' || status=$?
+          test "$status" = 7
+          # The second start of the day reads the data the first one kept, and a build replaces the server.
+          bun run local "bun run local --rebuild && bun scripts/e2e-check.ts e2e-b@sample.test"
+          for port in 3101 3201 8201 9201 9301; do
+            if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then echo "$port is still held"; exit 1; fi
+          done
+      - name: What it said
+        if: failure()
+        run: find ~/.cache/sample-local -maxdepth 2 -name '*.log' -exec tail -n +1 {} +

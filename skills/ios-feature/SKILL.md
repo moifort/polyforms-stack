@@ -125,8 +125,9 @@ inline from `.preview` with one closure overridden; `Boom`, `Flag`, `Calls` from
 
 ## Screenshot
 
-Where the project has a local server, the real app is captured on it: built, installed on the reference
-simulator, launched on that server with a seeded account, the page reached by taps. Otherwise, or for a state
+Where the project has a local server (`e2e` stack), the real app is captured on it: `scripts/local-app.sh` starts the
+server, builds, installs on the reference simulator and opens the app signed in as a seeded account
+(`--account`, `--appearance`, `--language`). The page is then reached by taps, and `--shot <out.png>` captures it. Otherwise, or for a state
 that server cannot give:
 
 1. A temporary launch argument in `App.swift` that shows the page with its fixtures

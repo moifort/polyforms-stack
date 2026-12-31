@@ -1,5 +1,7 @@
 {
   "scripts": {
-    "e2e": "scripts/e2e.sh"
+    "e2e": "scripts/e2e.sh",
+    "local": "bun --no-env-file scripts/local.ts",
+    "local:ask": "bun --no-env-file scripts/local/ask.ts"
   }
 }

@@ -46,7 +46,11 @@ await getAuth().createUser({
 })
 
 // The second reader of the journeys, there before the first one signs up.
-const reader = { uid: 'e2e-b', email: 'e2e-b@{{APP_SLUG}}.test', firstName: 'E2E-B' }
+const reader = {
+  uid: 'e2e-b',
+  email: 'e2e-b@{{APP_SLUG}}.test',
+  firstName: 'E2E-B',
+}
 await getAuth().createUser({
   uid: reader.uid,
   email: reader.email,
