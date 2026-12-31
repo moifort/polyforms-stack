@@ -15,7 +15,9 @@ Applies to a project that keeps its App Store panels in the repository with a sc
 3. After the upload, wait until every panel's `assetDeliveryState` is `COMPLETE`, and stop on `FAILED`: a submission
    sent sooner is refused.
 4. In the `submit` job of `.github/workflows/release-ios.yml`, run the script without `--check`, before the submission,
-   with `APP_VERSION` set to the version of the tag. A version in review refuses new panels.
+   with `APP_VERSION` set to the version of the tag. Give the step `if: env.SUBMIT == 'true'`, like the key it needs: a
+   version in review refuses new panels. The job installs Ruby alone: add `oven-sh/setup-bun` and the
+   dependencies the script imports, under the same condition.
 
 Verify: `actionlint .github/workflows/release-ios.yml`, the typecheck, then the next release tag, which submits
 without a command run on the machine.
