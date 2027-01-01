@@ -31,6 +31,18 @@ workflows alone; every place now moves together.
 - Upgrade check templates/e2e/scripts/e2e.sh — android-jdk-25
 - Upgrade check templates/e2e/scripts/local/emulators.ts — android-jdk-25
 
+## 1.29.1 (2027.01.01)
+
+Every routine report opens with the current date and explains its gains in plain, non-technical words.
+
+### Changed
+- `rules/16-routines.md`: require every routine report to start with the current date and include a
+  plain-language explanation of what changed with concrete before/after figures in everyday units
+  (seconds, percentage, euros) alongside any technical table.
+
+### Upgrade
+- Run `bunx stack sync`.
+
 ## 1.29.0 (2027.01.01)
 
 Every interface, app, site or mockup, is drawn by the same design rules, and none looks generated.
