@@ -1,7 +1,8 @@
 name: Release Android
 
 # One tag ships both apps: `v<version>` starts this workflow and release-ios.yml with the same
-# version. `android-v<version>` ships Android alone, to rerun a release that failed here only.
+# version. `android-v<version>` ships Android alone, by choice or to rerun a release that failed
+# here only.
 # A tag goes to production, bundle and store listing together, and Google publishes it once its
 # review passes. A manual run only reaches a testing track.
 on:

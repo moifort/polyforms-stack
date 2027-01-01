@@ -46,6 +46,10 @@ domains, no business logic of its own), and `infrastructure/{repository.ts, grap
   after slice). A failure a lookup swallows still counts toward giving up on its source: one that
   turns its own timeouts into an empty list is asked again by every slice. What was not found in
   time is looked up later, never kept as absent.
+- **Identical paid requests that arrive together make one call**, through `sharedCalls` of
+  `server/system/shared-call.ts`: a cache written after the answer does not stop the second one. The key holds
+  all that changes the answer, a failure is not kept, and only the first request is counted. Two instances pay
+  one call each.
 - **An address this code did not write** (answered by a model, linked by a page, typed by a person) is
   downloaded by `fetchPublic` of `server/utils/fetch.ts`: private hosts refused, at every redirect
   too, and the body cut at the size the caller gives.

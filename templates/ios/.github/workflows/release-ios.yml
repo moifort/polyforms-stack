@@ -1,8 +1,8 @@
 name: Release
 
 # One tag ships every app: `v<version>` starts this workflow and, with the android stack,
-# release-android.yml with the same version. `ios-v<version>` ships iOS alone, to rerun a
-# release that failed here only.
+# release-android.yml with the same version. `ios-v<version>` ships iOS alone, by choice
+# or to rerun a release that failed here only.
 on:
   push:
     tags: ['v*', 'ios-v*']

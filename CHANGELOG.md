@@ -11,6 +11,26 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.32.0 (2027.01.01)
+
+One platform can be released alone by choice, and a paid request sent twice at the same moment is paid once.
+
+### New
+- `templates/backend/server/system/shared-call.ts`, `rules/13-ai.md` and `rules/09-backend.md`: `sharedCalls` makes
+  identical paid requests wait for the same answer. A photo sent twice within 0.2 s was read and counted twice.
+
+### Changed
+- `rules/05-release.md`, `rules/19-android.md` and the `appstore` skill: three tags. `v<version>` ships iOS and Android,
+  `ios-v<version>` and `android-v<version>` one platform, whenever it is wanted and not only after a failed run. A
+  release asked for without more is `v<version>`, still refused on Android until the app is on sale there.
+- `routines/data-catch-up.md`: a source that gives a range fills nothing in a field that holds one value.
+
+### Upgrade
+- Run `bunx stack sync`, then update the scheduled task of `data-catch-up` from the rendered file.
+- Upgrade check templates/ios/.github/workflows/release-ios.yml — none: only a comment of the template changed
+- Upgrade check templates/android/.github/workflows/release-android.yml — none: only a comment of the template changed
+- `paid-calls-shared` (**review**, AI): one file and its test, then the paid calls behind a cache. No answer changes.
+
 ## 1.31.0 (2027.01.01)
 
 A late answer no longer leaves one account's screens to the next, a phone is alerted for one account only, and the

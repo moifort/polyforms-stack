@@ -1,10 +1,19 @@
 # Release
 
-A release is one git tag `v<version>`, for every app of the project. The tag does everything:
-build, upload, TestFlight and submission for iOS, the App Bundle and the store listing sent to Google
-Play's review for Android, both with the same version and the same notes. Each store publishes by itself once
-it accepts: nothing is promoted by hand in a console. `ios-v<version>` and
-`android-v<version>` rerun one platform alone, when its run failed and the other one shipped.
+A release is one git tag, and the tag does everything:
+
+| Tag | Ships |
+|---|---|
+| `v<version>` | iOS and Android, same version and same notes. What « release » means when nothing more is said |
+| `ios-v<version>` | iOS alone |
+| `android-v<version>` | Android alone |
+
+The person chooses one platform freely, not only after a run that failed. `v<version>` is refused on Android as
+long as the variable `PLAY_RELEASE_STATUS` is not `completed`: until Play has the app on sale, a release is
+`ios-v<version>`.
+
+A tag covers build, upload, TestFlight and submission for iOS, the App Bundle and the store listing sent to Google
+Play's review for Android. Each store publishes by itself once it accepts: nothing is promoted by hand in a console.
 
 ## The order
 

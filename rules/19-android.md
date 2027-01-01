@@ -204,7 +204,7 @@ forgotten. It only reports, and sees neither a drawing nor a behaviour that diff
 - **A release never cancels a review.** By default the Play API drops the review under way when an edit is
   committed, a build for a testing track included: `play-release.ts` commits with `ERROR_IF_IN_REVIEW` and fails
   instead. A `v*` tag sends nothing when Google already has the version, so it can be posted again for the
-  other store; `android-v*` sends it again, after a refusal. `r0adkll/upload-google-play` can do neither: never use it.
+  other store; `android-v*` ships Android alone, and sends it again after a refusal. `r0adkll/upload-google-play` can do neither: never use it.
 - The account of the workflow has, on this app alone, the rights to release to production, to release to
   testing tracks and to manage the store presence. Only a job of the GitHub environment `google-play` signs in
   as it, and that environment is open to `main` and the release tags alone. Whoever can push a `v*` tag can
