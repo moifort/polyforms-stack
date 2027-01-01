@@ -12,7 +12,8 @@ replace a native component to apply a value below.
 ## Order of work
 
 1. Read the board, the shared components and the colour roles. Reuse before inventing.
-2. Gather two or three references, and start from a layout people know from similar products.
+2. Gather two or three references (from the catalogues below or real products in the same field), and
+   start from a layout people know.
 3. Draw the structure alone, without colour or font. Name the one thing seen first.
 4. When the question is open, draw several directions that really differ, then combine the best parts.
 5. Apply type, colour, then motion.
@@ -20,6 +21,54 @@ replace a native component to apply a value below.
 
 Use the exact word in a brief or a comment: overshoot, stagger, optical centre, eased gradient, tabular
 figures, scrim, popover. "Make it pop" says nothing.
+
+## Reference catalogues
+
+**Browse to study, never download.** Open these sites to watch how layouts, transitions and animations
+behave (timings, curves, choreography, spacing, state changes), then build natively in the project's own
+stack (SwiftUI, Kotlin, static HTML/CSS/JS). Never install their packages, copy React/Tailwind/shadcn
+code, pull their skills or MCP servers, or let a showcase effect override the validated board, native
+platform controls, reduced motion or rule 20-interface's « Never the generated look » (skip gratuitous
+shaders, click sounds or slow entrance animations on everyday screens).
+
+**Order of priority**: start with the real shipped apps and high-craft references below (structure,
+hierarchy, native feel); turn to the motion playgrounds only afterwards, to study a specific transition,
+micro-interaction or chart animation in isolation.
+
+### 1. Real mobile apps and native motion (start here for iOS and Android)
+
+| Site | What to look at |
+|---|---|
+| `https://60fps.design` | Real iOS app animations recorded and broken down frame by frame |
+| `https://mobbin.com` | Real shipped iOS, Android and web app screens and user flows |
+| `https://developer.apple.com/design/awards/` | Apple Design Award winners and finalists for native craft and fluid motion |
+| `https://refero.design` | Real shipped web and iOS pages, states and UI patterns |
+
+### 2. Web craft and landing pages (start here for `site/` and mockups)
+
+| Site | What to look at |
+|---|---|
+| `https://rauno.me/craft` | Live interaction and micro-animation studies (feel, physics, restraint) |
+| `https://minimal.gallery` | Clean, restrained modern websites (antidote to the generated look) |
+| `https://siteinspire.com` | Curated editorial and product website layouts |
+
+### 3. Motion, transition and component playgrounds (specific animations only)
+
+Use these to inspect an isolated transition, reveal or chart animation, never as an overall aesthetic
+model for a Polyforms app:
+
+| Site | What to look at |
+|---|---|
+| `https://motionsites.ai` | Website animations, page transitions, 3D hero concepts and video backgrounds |
+| `https://horizonx.so` | Shader backgrounds, textures, carousels, mockups and landing templates |
+| `https://libraries.dev` | Effects for AI surfaces (animated borders, thinking indicators, voice visualisers, image reveals; includes SwiftUI alongside web) |
+| `https://bencho.dev` | Small interactive blocks and tweakable micro-interactions (heat maps, widgets) |
+| `https://boardui.com` | Data-rich dashboard layouts and chart cards |
+| `https://beui.dev` | Creative animated components (shelves, interactive cards) |
+| `https://transitions.dev` | View and state transition patterns and custom transition mechanics |
+| `https://uiarc.dev` | Curated animated components and landing blocks |
+| `https://kobra.systems` | Motion components with interaction sound design, keyboard navigation and RTL layouts |
+| `https://evilcharts.com` | Chart layouts and polished animate-in data transitions |
 
 ## Layout values
 

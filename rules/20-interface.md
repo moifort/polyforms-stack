@@ -64,6 +64,6 @@ choice the person validated:
 
 Made-up figures, customers or reviews are never used, validated or not.
 
-Instead: two or three real references before drawing, a layout people already know, the structure before
-the fonts and colours, several distinct directions when the question is open, and one idea that belongs
-to this product alone.
+Instead: two or three real references before drawing (the `interface-design` skill lists inspiration
+catalogues), a layout people already know, the structure before the fonts and colours, several distinct
+directions when the question is open, and one idea that belongs to this product alone.

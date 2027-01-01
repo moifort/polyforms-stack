@@ -11,6 +11,24 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.33.0 (2027.01.01)
+
+The interface design skill now lists reference catalogues to study animations, transitions and real app
+craft before drawing.
+
+### New
+- `skills/interface-design/SKILL.md` (Reference catalogues): curated sites ordered by priority: first real
+  mobile apps and native motion (`60fps.design`, `mobbin.com`, Apple Design Awards, `refero.design`), then
+  web craft (`rauno.me/craft`, `minimal.gallery`, `siteinspire.com`), and finally motion/component
+  playgrounds (`motionsites.ai`, `horizonx.so`, `libraries.dev`, `bencho.dev`, `boardui.com`, `beui.dev`,
+  `transitions.dev`, `uiarc.dev`, `kobra.systems`, `evilcharts.com`) for isolated transitions and effects.
+  Framed as browse-only visual and animation inspiration: never download packages, templates, skills or
+  MCP servers from them.
+- `rules/20-interface.md`: points the reference step to the catalogues in `interface-design`.
+
+### Upgrade
+- Run `bunx stack sync`. Nothing else to do in a project.
+
 ## 1.32.0 (2027.01.01)
 
 One platform can be released alone by choice, and a paid request sent twice at the same moment is paid once.
