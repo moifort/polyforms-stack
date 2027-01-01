@@ -13,7 +13,8 @@ description: Use when preparing an App Store or TestFlight step of a Polyforms a
 3. Push `main`, watch Deploy.
 4. Captures and panels only if the person asked.
 5. `git tag v<version> && git push origin v<version>`; watch Release (and Release Android, with
-   the android stack) to the end. `ios-v<version>` reruns iOS alone.
+   the android stack) to the end. When the person asks for one platform, `ios-v<version>` or
+   `android-v<version>` ships it alone.
 
 ## Secrets the iOS workflows read
 

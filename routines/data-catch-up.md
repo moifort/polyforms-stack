@@ -98,6 +98,9 @@ least one page they can name.
 - A value fills an empty field only; what a reader, a scan or an import set is never replaced.
 - Genre from the project's closed list; at most three subgenres, title-cased, in the edition's
   language.
+- **A range fills nothing** in a field that holds one value: neither its middle nor one of its ends. The field is
+  listed among those left empty, with the source, and one that meets ranges most of the time is named in the
+  report, so that it is no longer searched.
 - Year: the work's first publication, never the edition's.
 - Synopsis: two or three sentences in your own words, in the reader's language; never a
   publisher's or a store's blurb copied or reworded, no invented plot. No reliable source: left
