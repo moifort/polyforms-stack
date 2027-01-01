@@ -84,6 +84,12 @@ and project at the next version.
   manual follow-up turns.
 - A routine pushes at most three commits per pass (Sentry, store release) or one (the others), and a report
   that says "pushed" always carries the CI result per workflow.
+- **Readable reports, dated and plain.** Every routine report opens with the current date (the
+  heading returned by the supervisor when there is one, otherwise the day's full date) so runs in
+  one thread can be told apart at a glance. Alongside any technical table, it explains what
+  changed in plain, non-technical words for someone who has not read the code, naming the
+  concrete effect with before/after figures in everyday units (for example, "50 % faster at
+  startup, from 10 s to 1 s", "4× faster opening the list", or "€12/month saved").
 - A routine never asks the person in its session; a decision becomes a `decision` issue.
 - A routine reads production through the observer account, never through the person's login.
 - **A routine proves where it stands before it works.** The Bun it runs is the project's:
