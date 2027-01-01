@@ -2,7 +2,7 @@
 
 `bun run local` starts the whole project on the machine: the server of the checkout, compiled, its own Auth and
 Firestore emulators, several accounts and simulated models. Nothing reaches production and nothing is billed.
-It needs `bun` and a JDK 21 or later, no `.env` and no key. The first start on a machine prepares the
+It needs `bun` and a JDK 25 or later, no `.env` and no key. The first start on a machine prepares the
 emulators, for about a minute; the first of the day writes its data; the next ones take some ten seconds.
 
 ```sh

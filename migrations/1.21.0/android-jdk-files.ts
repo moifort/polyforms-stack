@@ -9,10 +9,10 @@ import {
   type Rule,
 } from '../1.18.0/android-jdk-bound'
 
-type Piece = { start: number; end: number; rule: Rule }
+export type Piece = { start: number; end: number; rule: Rule }
 
 /** Where each rule of `packageRules` stands in the text, which keeps the layout of the others. */
-const rulesIn = (source: string): Piece[] => {
+export const rulesIn = (source: string): Piece[] => {
   const opening = /"packageRules":\s*\[/.exec(source)
   const pieces: Piece[] = []
   if (!opening) return pieces
