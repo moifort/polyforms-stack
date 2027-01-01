@@ -146,7 +146,7 @@ forgotten. It only reports, and sees neither a drawing nor a behaviour that diff
 
 ## Tooling
 
-- JDK 21 (`JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`), one
+- JDK 25 (`JAVA_HOME=$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home`), one
   emulator created once and reused, like the iOS simulator. The workflows (`java-version`) and
   `jvmToolchain` say the same number, and `renovate.json` holds `java-jdk` to it: moving to another JDK is
   one change of all of them. The Renovate rule names the workflows that run Gradle (`matchFileNames`), a new

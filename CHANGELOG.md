@@ -11,6 +11,26 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.30.0 (2027.01.01)
+
+Android builds on JDK 25, and Java 21 can leave every machine. 1.18.0 had held it to 21 because Renovate moved the
+workflows alone; every place now moves together.
+
+### Changed
+- `rules/19-android.md` (Tooling), `templates/base/renovate.json` and `templates/android/…/release-android.yml`: JDK 25
+  in the workflows, in Gradle and in the Renovate bound.
+- `routines/e2e-nightly.md`, `rules/15-tooling.md` and `templates/e2e/`: Maestro, the emulators and the local server run
+  on Java 25, the oldest the local server accepts.
+
+### Upgrade
+- Run `bunx stack sync`.
+- `android-jdk-25` (**review**, Android): install Java 25 on the machines first. The next release is built on 25: a
+  release build is part of the proof, and so is a whole end-to-end suite.
+- Upgrade check templates/base/renovate.json — android-jdk-25
+- Upgrade check templates/android/.github/workflows/release-android.yml — android-jdk-25
+- Upgrade check templates/e2e/scripts/e2e.sh — android-jdk-25
+- Upgrade check templates/e2e/scripts/local/emulators.ts — android-jdk-25
+
 ## 1.29.1 (2027.01.01)
 
 Every routine report opens with the current date and explains its gains in plain, non-technical words.

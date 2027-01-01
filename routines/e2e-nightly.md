@@ -24,8 +24,8 @@ trigger included: the cadence is the fallback time.
   charge limited to 80 %, no screen lock, "Stay awake" off: the script wakes it for the run and
   puts it back to sleep. The container reaches it through the USB bus mounted as a volume
   (`/dev/bus/usb`, device cgroup rule `c 189:* rmw`) and a host udev rule giving the vendor id
-  mode 0666. adb, a Java 21 runtime and the Maestro CLI live in the persistent tools volume
-  (`/opt/outils/{android,jre21,maestro}`), adb's key in the routine's data directory, so the
+  mode 0666. adb, a Java 25 runtime and the Maestro CLI live in the persistent tools volume
+  (`/opt/outils/{android,jre25,maestro}`), adb's key in the routine's data directory, so the
   phone's "always allow" survives a container rebuild.
 - **The phone lent to a workstation, never shared.** A development session on the person's
   computer may borrow the test phone as if it were on its own USB (adb, logcat, screencap,
