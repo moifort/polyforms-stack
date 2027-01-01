@@ -46,7 +46,15 @@ export type Order = {
 // primitives.ts
 export const Quantity = (value: unknown) =>
   make<QuantityType>()(z.number().int().min(1).max(999).parse(value))
+
+// Called for each row of a list or each document read: the schema is kept, not built again.
+const orderIdSchema = z.string().regex(/^[A-Za-z0-9-]{1,200}$/)
+export const OrderId = (value: unknown) => make<OrderIdType>()(orderIdSchema.parse(value))
 ```
+
+The first form is the rule, the second the exception: every schema kept is built at each cold start. A unit
+test holds it, `expect(OrderId.toString()).not.toMatch(/\bz\b|\.string\(/)`, and a `bun --cpu-prof-md` of the list
+shows no Zod `init` under a constructor of the domain.
 
 Never `as Quantity` on untrusted input: the constructor. Generic brands (`UserId`, `Count`,
 `Eur`, `Year`, `Day`) come from `~/domain/shared`.
@@ -133,6 +141,7 @@ run twice, it changes nothing the second time. The Deploy workflow runs it; neve
 ## Checklist
 
 - [ ] Types branded, absence optional, `userId` on private documents
+- [ ] The schema of a constructor called per row kept in the module, the list measured before and after
 - [ ] One constructor per brand, one GraphQL scalar per brand (graphql skill)
 - [ ] Repository private, memoised reads evicted on write
 - [ ] Outcomes as literals, mapped exhaustively in the resolver

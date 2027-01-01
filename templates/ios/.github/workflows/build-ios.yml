@@ -292,7 +292,10 @@ jobs:
   # Debug build. Side by side, the two jobs wait for two of the few xcode-27 runners, and
   # GitHub cancels the one it cannot place within fifteen minutes. A project with runners
   # to spare drops `needs` and the two conditions on it. arm64 only and without dSYMs,
-  # which the archive alone needs; its own compilation cache.
+  # which the archive alone needs; its own compilation cache. File by file and without
+  # optimising: what it looks for is settled when the sources are type-checked under
+  # Release's conditions, and a whole module never comes back from the cache. The archive
+  # and `bun run ios:release-check` keep the optimised build.
   ios-release:
     name: 📱 iOS Release
     needs: ios
@@ -335,7 +338,7 @@ jobs:
           xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
           echo "SPM_HASH=$spm_hash" >> "$GITHUB_ENV"
           echo "SPM_KEY=spm-sim-v2-${spm_hash}" >> "$GITHUB_ENV"
-          echo "CAS_KEY=cas-ios-rel-v2-${xcode}-${spm_hash}-$(date -u +%G-W%V)" >> "$GITHUB_ENV"
+          echo "CAS_KEY=cas-ios-rel-v3-${xcode}-${spm_hash}-$(date -u +%G-W%V)" >> "$GITHUB_ENV"
           echo "CI_CACHE_BUCKET=${{ vars.GCP_PROJECT_ID }}-ci-cache" >> "$GITHUB_ENV"
 
       - name: Authenticate to GCS CI cache
@@ -429,6 +432,9 @@ jobs:
             -showBuildTimingSummary \
             ARCHS=arm64 \
             ONLY_ACTIVE_ARCH=YES \
+            SWIFT_COMPILATION_MODE=singlefile \
+            SWIFT_OPTIMIZATION_LEVEL=-Onone \
+            GCC_OPTIMIZATION_LEVEL=0 \
             DEBUG_INFORMATION_FORMAT=dwarf \
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \

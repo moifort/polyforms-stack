@@ -47,6 +47,9 @@ where a feature is designed, built and validated; Android follows.
   ([10-ios.md](10-ios.md#signing-out-leaves-nothing-of-the-account)): a gesture made during the wait
   stays, and signing out cancels the reminders, the `AlarmManager` alarms and the widgets of the
   account, which a reboot must not bring back.
+- **A late answer never writes back the snapshots of the account that left** ([10-ios.md](10-ios.md#snapshots)):
+  they are written from a scope that belongs to the account, taken before the request and cancelled before the
+  folder is cleared. The write asks whether that scope is still active under the lock the clearing takes.
 - **A failed read is unknown, never an absence** ([10-ios.md](10-ios.md#loading-and-failures)): a
   `runCatching { … }.getOrNull()` whose result is kept, or chooses the screen, gives the failure its own state
   and asks again.
@@ -67,6 +70,8 @@ where a feature is designed, built and validated; Android follows.
   cannot open on what the alert announced. Nothing the alert does not already show, under FCM's
   4 KB. A server test reads `data.kind` and `data.body`.
 
+- **The FCM token is sent again at each change of account**, not only in `onNewToken`, which a sign-in does
+  not call ([10-ios.md](10-ios.md#signing-out-leaves-nothing-of-the-account)).
 - **A notification's tag names an object, never a kind**, for the alerts the app draws itself in the
   foreground as for those of the server ([09-backend.md](09-backend.md#scheduled-routes)): Android
   replaces the unread alert that has the same tag.

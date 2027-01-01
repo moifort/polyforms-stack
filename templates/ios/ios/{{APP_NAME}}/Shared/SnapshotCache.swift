@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// What a screen showed last time, kept on disk so a relaunch opens on it
 /// instead of on a loader. The screens it is used for change
@@ -42,19 +43,18 @@ struct SnapshotCache<Value: Codable & Sendable>: Sendable {
         return stored.value
     }
 
-    /// Overwrite the snapshot with what is on screen. A failure is swallowed
-    /// on purpose: a snapshot that cannot be written costs a loader on the
-    /// next launch, nothing more.
-    func write(_ value: Value) {
+    /// Overwrite the snapshot with what is on screen. `session` is read from
+    /// `SnapshotCaches.session` before the request that answered `value`: an
+    /// answer that lands after the sign-out is the previous account's, and is
+    /// dropped. A failure is swallowed on purpose: a snapshot that cannot be
+    /// written costs a loader on the next launch, nothing more.
+    func write(_ value: Value, askedIn session: SnapshotCaches.Session) {
         #if DEBUG
         if Showcase.isOn { return }
         #endif
         guard let data = try? JSONEncoder().encode(Stored(version: version, value: value))
         else { return }
-        try? FileManager.default.createDirectory(
-            at: SnapshotCaches.folder, withIntermediateDirectories: true
-        )
-        try? data.write(to: file, options: .atomic)
+        SnapshotCaches.keep(data, in: file, askedIn: session)
     }
 
     private struct Stored: Codable {
@@ -72,7 +72,36 @@ enum SnapshotCaches {
         URL.cachesDirectory.appending(path: "snapshots", directoryHint: .isDirectory)
     }
 
+    /// The session a value was asked in, to hand back when it is written.
+    struct Session: Equatable, Sendable {
+        fileprivate let number: Int
+    }
+
+    /// Counts the sessions this launch has ended. Its lock also covers the folder:
+    /// a write checks its session and lands before a `clear()`, or not at all.
+    private static let ended = Mutex(0)
+
+    /// Read it before the request, never at the time of writing: by then the next
+    /// account may have signed in, and the late answer would pass for its own.
+    static var session: Session {
+        Session(number: ended.withLock { $0 })
+    }
+
     static func clear() {
-        try? FileManager.default.removeItem(at: folder)
+        ended.withLock { number in
+            number += 1
+            try? FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    /// The only way into the folder, for whatever else a feature keeps there.
+    static func keep(_ data: Data, in file: URL, askedIn session: Session) {
+        ended.withLock { number in
+            guard number == session.number else { return }
+            try? FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(), withIntermediateDirectories: true
+            )
+            try? data.write(to: file, options: .atomic)
+        }
     }
 }

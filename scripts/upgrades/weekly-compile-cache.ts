@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { migrate } from '../../migrations/1.18.0/weekly-compile-cache'
 import { appliedTwice, shipped, withProject } from './old-project'
 
@@ -10,10 +9,10 @@ const old = shipped('v1.16.0', `ios/${path}`).replaceAll(
 )
 withProject({ [path]: old }, ({ root, read, write }) => {
   const upgraded = appliedTwice(migrate, root, read, path)
-  // The project's own timeout stays, and the rest is what the package ships.
+  // The project's own timeout stays, and the rest is what the package shipped with it.
   assert.equal(upgraded.match(/timeout-minutes: 50/g)?.length, 2)
-  const today = readFileSync(`templates/ios/${path}`, 'utf8').replace(/\{\{[A-Z_]+\}\}/g, 'sample')
-  assert.equal(upgraded.replaceAll('timeout-minutes: 50', 'timeout-minutes: 45'), today)
+  const then = shipped('v1.19.0', `ios/${path}`)
+  assert.equal(upgraded.replaceAll('timeout-minutes: 50', 'timeout-minutes: 45'), then)
 
   // A key or a save written another way is left to a person.
   for (const custom of [

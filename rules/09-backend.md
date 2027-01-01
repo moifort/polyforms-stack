@@ -49,6 +49,10 @@ domains, no business logic of its own), and `infrastructure/{repository.ts, grap
 - **An address this code did not write** (answered by a model, linked by a page, typed by a person) is
   downloaded by `fetchPublic` of `server/utils/fetch.ts`: private hosts refused, at every redirect
   too, and the body cut at the size the caller gives.
+- **A value taken from an outside source needs a second sign that it is the same object**: a title or a name
+  that matches is one; the author, the identifier, the vintage or a written threshold is the other, and the
+  field stays empty without it. A comic was once given the rating of an art book whose title held its own. The
+  test gives a namesake and expects no value: it fails when the second sign is removed.
 - **Secrets kept for a user** (device credentials, refresh tokens) are sealed by a vault built
   with `credentialsVault` of `server/system/secret-box.ts`, one key per integration, so each can
   rotate or lose its key without the others.
@@ -67,6 +71,11 @@ validating Zod constructor in `primitives.ts` and one GraphQL scalar per brand, 
 constructor rather than restating the rule. Generic brands (user id, amount, year, percentage)
 live in the shared domain. Dates stay native. Validation happens once, at the boundary, at
 construction: the rest of the code works on valid values. Never `as MyType` on untrusted input.
+
+**A constructor called for each row of a list, or each document read, keeps its Zod schema in a constant of
+the module**: building one costs twenty times or more what checking a value does, and made up a third of a list
+of a hundred rows. The others build theirs inside the function: they run once per input, and keeping them all
+lengthens every cold start. The list is measured before and after; both forms are in the `domain` skill.
 
 No `null` in the domain: absence is an optional field, converted only at the API and storage
 boundaries.
@@ -214,6 +223,14 @@ cancels the old one (a progress, a count), and it then names the object. A unit 
 message and refuses a tag equal to the kind. The route answers quickly, doing the
 work in bounded batches.
 
+**A phone is alerted for one account, the last that signed in on it.** Signing out off the network never tells
+the server, and the alerts of the one who left would show to the next. Registering a device therefore takes it
+from every other account. Simplest is one document per device, keyed by a hash of its token and naming its
+account: the last one wins by itself. Where tokens are a list in the account's document, they are repeated in
+a field of plain strings, since Firestore finds no field inside an array of objects, and the other accounts
+are searched at each registration. A token is never logged. Its test registers a phone for A then for B: A's
+alerts no longer reach it, and A's other device still gets them.
+
 A pass logs **what it obtained, not only what it asked**: `lookedUp` 40 and `priced` 21, at `info`,
 without a name or an id. A pass that pays for empty answers looks healthy otherwise.
 
@@ -283,6 +300,9 @@ readers together, and dirties what they share.
   lost. The monkey sends no random key (`--pct-anyevent 0`), the shade is closed for the whole run whatever Do
   Not Disturb the owner has on, and on a personal phone the monkey plays only when asked, after a run watched
   with the owner showed that nothing starts.
+- **A step whose element is missing fails the journey.** An `optional: true`, or a `runFlow` whose `when` skips a
+  step the journey expects, says in a comment why it may be absent: an optional confirmation once hid a tap
+  that had landed beside its button.
 - **It is proven by a whole run.** The stack booting and one query answering prove neither the seed nor the
   journeys: a suite moved to it is delivered on its first whole green run.
 - Allow three minutes for the server to answer on a small ARM machine, and keep the emulators' temporary
