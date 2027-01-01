@@ -12,6 +12,7 @@ export const RULE_STACKS: Record<string, Stack[]> = {
   '17-landing.md': ['site'],
   '18-design.md': ['ios', 'android'],
   '19-android.md': ['android'],
+  '20-interface.md': ['ios', 'android', 'site'],
 }
 
 export const ROUTINE_STACKS: Record<string, Stack[]> = {
@@ -28,6 +29,7 @@ export const SKILL_STACKS: Record<string, Stack[]> = {
   graphql: ['backend'],
   'ios-feature': ['ios'],
   'ios-simulator': ['ios'],
+  'interface-design': ['ios', 'android', 'site'],
   appstore: ['ios'],
   'ai-calls': ['ai'],
   'cold-start': ['backend'],

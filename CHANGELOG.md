@@ -11,6 +11,20 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.29.0 (2027.01.01)
+
+Every interface, app, site or mockup, is drawn by the same design rules, and none looks generated.
+
+### New
+- `rules/20-interface.md` (iOS, Android, site): hierarchy and space, type, colour, motion, controls and states, and
+  the signs of a generated page to avoid. The validated board and the platform's rules win over it.
+- `interface-design` skill: its long form, with the values, the CSS, the SwiftUI and a review in eight questions.
+
+### Upgrade
+- Run `bunx stack sync`.
+- `interface-review` (**review**, iOS and site): one pass over the existing screens and pages. What changes no look is
+  fixed at once, the rest is listed for the person.
+
 ## 1.28.0 (2026.12.31)
 
 An app that runs on the iPad is tested there every night, and owes the App Store its iPad panels.

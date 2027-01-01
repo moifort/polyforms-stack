@@ -142,5 +142,5 @@ Before starting, look at what is installed and invoke what matches the task. Nev
 or document a skill without checking it exists on the machine. The skills this package ships are
 in `.claude/skills/` after `sync`, for the stacks the project has: `domain`, `graphql` and
 `cold-start` (backend), `ios-feature`, `ios-simulator` and `appstore` (iOS), `ai-calls` (AI),
-`stack-install` and `stack-upgrade`. A rule names the skill that holds its long form; the skill
+`interface-design` (app or site), `stack-install` and `stack-upgrade`. A rule names the skill that holds its long form; the skill
 is read when the task needs it.

@@ -20,10 +20,10 @@ What each stack brings today. Every project gets the process rules (`00` to `06`
 | Stack | Rules | Routines, skills, hook | Templates |
 |---|---|---|---|
 | `backend` | `09`, `11`, `12`, `14` | `daily-health`, `data-catch-up`, `deprecations`; `domain`, `graphql`, `cold-start` | The server, Terraform, workflows, scripts |
-| `ios` | `07`, `10`, `12`, `18` | `deprecations`, `ios-disk-cleanup`; `ios-feature`, `ios-simulator`, `appstore`; the push hook | The app, workflows, fastlane, scripts |
-| `android` | `18`, `19` | `android-catch-up`, `e2e-nightly` | The components check only |
+| `ios` | `07`, `10`, `12`, `18`, `20` | `deprecations`, `ios-disk-cleanup`; `ios-feature`, `ios-simulator`, `appstore`, `interface-design`; the push hook | The app, workflows, fastlane, scripts |
+| `android` | `18`, `19`, `20` | `android-catch-up`, `e2e-nightly`; `interface-design` | The components check only |
 | `ai` | `13` | `ai-calls` | None |
-| `site` | `17` | None | None |
+| `site` | `17`, `20` | `interface-design` | None |
 | `paid` | None | None | None |
 | `admin` | None | None | None |
 | `e2e` | None | `e2e-nightly` | The local stack: `scripts/e2e.sh` (emulators, server), its seed and the check of the seed |
