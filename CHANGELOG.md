@@ -11,6 +11,43 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.31.0 (2027.01.01)
+
+A late answer no longer leaves one account's screens to the next, a phone is alerted for one account only, and the
+Release check of a pull request takes less than half the time.
+
+### New
+- `rules/09-backend.md`, « Scheduled routes », `rules/10-ios.md` and `rules/19-android.md`: a phone gets the alerts of
+  the last account that signed in on it. A sign-out off the network left it to the one before.
+- `rules/09-backend.md`, « External APIs »: a value found by a name or a title is kept only when a second sign says
+  it is the same object.
+- `rules/09-backend.md` and `rules/10-ios.md`: a step of an end-to-end test whose element is missing fails; an
+  optional one says why.
+
+### Changed
+- `templates/ios/.github/workflows/build-ios.yml` and `rules/12-ci.md`: the Release compile of a pull request goes file
+  by file and optimises nothing. On one project, from some five minutes to two. The archive and `bun run
+  ios:release-check` keep the real build.
+- `rules/09-backend.md`, « Types », and the `domain` skill: a constructor called for each row of a list keeps its Zod
+  schema. The others do not, so that a cold start stays short.
+
+### Fixed
+- `templates/ios/…/Shared/SnapshotCache.swift`: an answer that came after the sign-out wrote the screen of the account
+  that had left back on disk. A write now names the session its value was asked in (`write(_:askedIn:)`).
+
+### Upgrade
+- Run `bunx stack sync`.
+- Upgrade check templates/ios/.github/workflows/build-ios.yml — release-check-singlefile
+- `release-check-singlefile` (**review**, iOS): three settings and one cache key of the job `ios-release`. Its first
+  run compiles cold.
+- `snapshots-of-the-session` (**review**, iOS, Android): the projects that keep screens on disk. The compiler names
+  every call to change. Nothing already on disk is touched.
+- `phone-of-one-account` (**review**, backend, iOS, Android): the projects whose server sends notifications. One
+  indexed query per registration where the tokens are a list.
+- `optional-steps-explained` (**review**, iOS, e2e): a search, then each step that skips itself.
+- `row-schemas-kept` (**review**, backend): a profile of the longest list, then the constructors it names.
+- The second sign asks for no migration: no value already written is read again, and the next match by text follows it.
+
 ## 1.29.1 (2027.01.01)
 
 Every routine report opens with the current date and explains its gains in plain, non-technical words.

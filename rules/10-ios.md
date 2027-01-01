@@ -104,8 +104,12 @@ must be exact at opening (a quota, a subscription, an inventory count, a cart): 
 there misleads. When it applies: read synchronously in the ViewModel's `init`, written after each
 successful load off the main actor, one file per view and filter, **never more than the first
 page**, versioned (bump when the type changes shape; an older file is ignored), cleared at
-sign-out and account deletion. The refresh that follows animates rows into place. Images are
-cached by what they are, not by their signed URL. No normalised client cache beyond this.
+sign-out and account deletion. **A write says in which session its value was asked**: `SnapshotCaches.session`
+is read before the request and handed to `write(_:askedIn:)`, which drops the answer of an account that has
+left. Read at the time of writing, it would be the next account's. Every file of that folder goes through
+`SnapshotCaches.keep`, and a copy kept in memory follows the same rule. The refresh that follows
+animates rows into place. Images are cached by what they are, not by their signed URL. No normalised client
+cache beyond this.
 
 **The first frame reads and decodes no picture from disk.** That synchronous read is for a small file of
 rows. A blurred background or a wall of covers shows at once what memory holds, else its placeholder,
@@ -136,6 +140,11 @@ ends the Live Activities and empties the widgets, beside the snapshots. Nothing 
 at launch or from a local journal, while nobody is signed in. A generic notification that names
 nothing of the account may stay. Unit test: sign out, then relaunch, nothing pending.
 
+**The push token is sent again at each change of account**, not only when it changes: an app that skips a
+token it already sent leaves the phone to the account that signed out. What it remembers having sent is
+forgotten at sign-out, which also asks the server to forget the device. That call can fail off the network:
+the server takes the phone from the other accounts when the next one registers it.
+
 ## Previews and tests
 
 Every view has a `#Preview`: atoms, molecules, organisms, pages, one per state that matters.
@@ -154,6 +163,9 @@ field; every page goes through it. The caret may have moved, so nothing more is 
 it again. Never a second tap on the button, which would hide a real defect, and no assertion is removed.
 The script that runs the suite exports the captures of a scenario green on its second try too, or the
 cause of the first is lost.
+
+**A step whose element is missing fails the scenario**, never an `if field.waitForExistence(…)` that skips the
+entry and stays green; a step truly optional (a system window, a fallback) says why in a comment above it.
 
 ## Design conventions
 
