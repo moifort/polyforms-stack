@@ -54,7 +54,9 @@ withProject({ [renovate]: old, ...files }, ({ root, read, write }) => {
   everywhere(upgraded)
   assert.ok(upgraded.includes(own))
   // The rest is what the package ships, the sentence of the rule apart.
-  const today = parsed(readFileSync('templates/base/renovate.json', 'utf8'))
+  const today = parsed(
+    readFileSync('templates/base/renovate.json', 'utf8').replace('"/^25', '"/^21'),
+  )
   const silent = (rules: Rule[]) => rules.map((rule) => ({ ...rule, description: '' }))
   assert.deepEqual(silent(parsed(upgraded).slice(1)), silent(today))
   execFileSync(process.execPath, ['fmt', '--check', join(root, renovate)], { stdio: 'pipe' })

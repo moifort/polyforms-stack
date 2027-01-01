@@ -30,7 +30,7 @@ port_taken() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
 # macOS ships a /usr/bin/java that only prints an error: a JDK is one that answers.
 if ! java -version >/dev/null 2>&1; then
-  for candidate in ${JAVA_HOME:+"$JAVA_HOME/bin"} /opt/homebrew/opt/openjdk@21/bin /opt/homebrew/opt/openjdk/bin /usr/local/opt/openjdk/bin; do
+  for candidate in ${JAVA_HOME:+"$JAVA_HOME/bin"} /opt/homebrew/opt/openjdk@25/bin /opt/homebrew/opt/openjdk/bin /usr/local/opt/openjdk/bin; do
     if "$candidate/java" -version >/dev/null 2>&1; then
       export PATH="$candidate:$PATH"
       break

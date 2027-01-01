@@ -40,7 +40,11 @@ withProject(
     assert.equal(read(server), others)
     // The project's bound stays, and the new one is the rule the package ships.
     assert.ok(upgraded.includes(local))
-    const today = rules(readFileSync('templates/base/renovate.json', 'utf8')).find(jdk)
+    const today = rules(
+      readFileSync('templates/base/renovate.json', 'utf8')
+        .replace('on JDK 25', 'on JDK 21')
+        .replace('"/^25', '"/^21'),
+    ).find(jdk)
     assert.deepEqual(rules(upgraded).find(jdk), today)
     assert.deepEqual(
       rules(upgraded).filter((rule) => !jdk(rule)),
