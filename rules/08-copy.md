@@ -54,6 +54,7 @@ The iOS model:
   beside the source. A name or a format that reads the same everywhere carries `"shouldTranslate" : false`: it
   needs no translation, and each run counts and names it. A string the code no longer says is looked for in
   Kotlin before it goes: Android reads the same catalogue.
+- A translation is checked on the screen too, before each release: [05-release.md](05-release.md#every-language-before-the-tag).
 - The catalogue tool files strings by catalogue **file name**: a copy under another name marks
   every key stale.
 - `Accept-Language` sends the app's language (`Bundle.main.preferredLocalizations.first`), not the

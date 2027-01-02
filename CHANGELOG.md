@@ -11,6 +11,23 @@ upgrades to it:
 The upgrade routine reads the **Upgrade** part first, and the release tag carries the whole
 section as its message.
 
+## 1.34.0 (2027.01.02)
+
+A release now checks every language before its tag: the texts are translated, and the screens hold with them.
+
+### New
+- `rules/05-release.md`, « Every language before the tag », `rules/08-copy.md` and the `appstore` skill: before the
+  notes, every text is checked in each served language, the server's, Android's and the stores' included, then the
+  screens changed since the previous release are opened in each one. A missing text or a broken screen holds the
+  tag. CI already refused a string without its translation; nothing looked at whether it fitted.
+
+### Upgrade
+- Run `bunx stack sync`, then compare three lists, which must name the same languages: `SERVED_LANGUAGES` in
+  `stack.config.json`, `SUPPORTED_LANGUAGES` in `server/domain/shared/language.ts` and `LANGUAGES` in
+  `scripts/check-strings.ts` (the source language is not in this last one). Correct the one that lags, then sync again.
+- A project with a script that opens the app in a given language names its command in its iOS guide. Verify:
+  `bun run ios:strings` reports every string translated.
+
 ## 1.33.0 (2027.01.01)
 
 The interface design skill now lists reference catalogues to study animations, transitions and real app
